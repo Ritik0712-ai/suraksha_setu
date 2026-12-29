@@ -4,9 +4,15 @@ import React from "react";
 import * as Linking from "expo-linking";
 import i18n from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
+import { useToast } from "@/stores/toast";
 import CyberCentreScreen from "../../app/cyber/index";
 import FakeCallScreen from "../../app/fake-call";
 import PortalAerospaceScreen from "../../app/portal/aerospace";
+
+jest.mock("@/api/endpoints", () => ({
+  aerialApi: { surveys: jest.fn(async () => []) },
+  cyberApi: { analyze: jest.fn(), feedback: jest.fn() },
+}));
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
@@ -87,6 +93,10 @@ describe("End-to-end screen interactions (Cyber Centre, Fake Call, Aerospace)", 
     expect(i18n.resolvedLanguage).toBe("en");
   });
 
+  afterEach(() => {
+    useToast.getState().clear();
+  });
+
   test("Cyber Suraksha Centre analyzes synthetic phishing SMS without opening any URL", async () => {
     const { getByText } = await render(<CyberCentreScreen />);
     await fireEvent.press(getByText("Try synthetic scam sample"));
@@ -117,24 +127,33 @@ describe("End-to-end screen interactions (Cyber Centre, Fake Call, Aerospace)", 
   });
 
   test("Fake Call transitions from setup to incoming call and active call screen offline", async () => {
-    const { getByText } = await render(<FakeCallScreen />);
-    await fireEvent.press(getByText("Start"));
-    expect(getByText("Incoming call")).toBeTruthy();
+    const { getByText, unmount } = await render(<FakeCallScreen />);
+    try {
+      await fireEvent.press(getByText("Start"));
+      expect(getByText("Incoming call")).toBeTruthy();
 
-    await fireEvent.press(getByText("Answer"));
-    expect(getByText("00:00")).toBeTruthy();
-    expect(getByText("End call")).toBeTruthy();
+      await fireEvent.press(getByText("Answer"));
+      expect(getByText("00:00")).toBeTruthy();
+      expect(getByText("End call")).toBeTruthy();
+    } finally {
+      await unmount();
+    }
   });
 
   test("Aerospace Monitoring renders simulation disclaimer and photogrammetry outputs", async () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const { getByText } = await render(
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    const { getByText, unmount } = await render(
       <QueryClientProvider client={qc}>
         <PortalAerospaceScreen />
       </QueryClientProvider>,
     );
-    expect(getByText(/NOT UAV flight control/i)).toBeTruthy();
-    expect(getByText("1.64 cm/px")).toBeTruthy();
-    expect(getByText("90 m × 60 m")).toBeTruthy();
+    try {
+      expect(getByText(/NOT UAV flight control/i)).toBeTruthy();
+      expect(getByText("1.64 cm/px")).toBeTruthy();
+      expect(getByText("90 m × 60 m")).toBeTruthy();
+    } finally {
+      await unmount();
+      qc.clear();
+    }
   });
 });

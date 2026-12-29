@@ -46,15 +46,10 @@ const wrap = (node: React.ReactElement) => (
 
 describe("Emergency Practice Mode isolation & flow", () => {
   beforeEach(async () => {
-    jest.useFakeTimers();
     await i18n.changeLanguage("en");
     usePreferences.setState({ language: "en", textSize: "md", themeMode: "light" });
     mockPush.mockClear();
     mockReplace.mockClear();
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
   });
 
   test("source file strictly forbids real SOS API, SMS, socket, or offline queue imports", () => {
@@ -71,39 +66,46 @@ describe("Emergency Practice Mode isolation & flow", () => {
   });
 
   test("walks through countdown -> cancel -> location preview -> ack -> safe resolution with simulation banner", async () => {
-    const { getByText, getAllByText } = await render(wrap(<SosPracticeScreen />));
+    const { getByText, getAllByText, unmount } = await render(wrap(<SosPracticeScreen />));
+    try {
+      expect(getByText(/SIMULATION MODE/i)).toBeTruthy();
 
-    expect(getByText(/SIMULATION MODE/i)).toBeTruthy();
+      await fireEvent.press(getByText("Start Practice Countdown"));
+      expect(getByText(/Cancel \(Practice\)/)).toBeTruthy();
 
-    await fireEvent.press(getByText("Start Practice Countdown"));
-    expect(getByText(/Cancel \(Practice\)/)).toBeTruthy();
+      // Cancel during countdown -> Step 2
+      await fireEvent.press(getByText("Cancel (Practice)"));
+      expect(getByText(/Practice countdown cancelled/i)).toBeTruthy();
+      expect(getByText(/SIMULATION MODE/i)).toBeTruthy();
 
-    // Cancel during countdown -> Step 2
-    await fireEvent.press(getByText("Cancel (Practice)"));
-    expect(getByText(/Practice countdown cancelled/i)).toBeTruthy();
-    expect(getByText(/SIMULATION MODE/i)).toBeTruthy();
+      // Advance -> Step 3 (synthetic location & SMS preview)
+      await fireEvent.press(getByText("Continue"));
+      expect(getAllByText(/Mahodiya Village Centre/i).length).toBeGreaterThanOrEqual(2);
+      expect(getByText(/never sent/i)).toBeTruthy();
 
-    // Advance -> Step 3 (synthetic location & SMS preview)
-    await fireEvent.press(getByText("Continue"));
-    expect(getAllByText(/Mahodiya Village Centre/i).length).toBeGreaterThanOrEqual(2);
-    expect(getByText(/never sent/i)).toBeTruthy();
+      // Advance -> Step 4 (simulated ack)
+      await fireEvent.press(getByText("Continue"));
+      await fireEvent.press(getByText("Simulate responder acknowledgement"));
+      expect(getByText(/Acknowledged \(Simulation Example\)/i)).toBeTruthy();
 
-    // Advance -> Step 4 (simulated ack)
-    await fireEvent.press(getByText("Continue"));
-    await fireEvent.press(getByText("Simulate responder acknowledgement"));
-    expect(getByText(/Acknowledged \(Simulation Example\)/i)).toBeTruthy();
-
-    // Advance -> Step 5 (I am safe)
-    await fireEvent.press(getByText("Continue"));
-    await fireEvent.press(getByText("I am safe (Practice)"));
-    expect(getByText(/Practice completed/i)).toBeTruthy();
-    expect(getByText(/Open REAL SOS screen/i)).toBeTruthy();
+      // Advance -> Step 5 (I am safe)
+      await fireEvent.press(getByText("Continue"));
+      await fireEvent.press(getByText("I am safe (Practice)"));
+      expect(getByText(/Practice completed/i)).toBeTruthy();
+      expect(getByText(/Open REAL SOS screen/i)).toBeTruthy();
+    } finally {
+      await unmount();
+    }
   });
 
   test("renders bilingual Hindi simulation labels when switched to Hindi", async () => {
     await i18n.changeLanguage("hi");
     usePreferences.setState({ language: "hi" });
-    const { getByText } = await render(wrap(<SosPracticeScreen />));
-    expect(getByText(/सिमुलेशन मोड/)).toBeTruthy();
+    const { getByText, unmount } = await render(wrap(<SosPracticeScreen />));
+    try {
+      expect(getByText(/सिमुलेशन मोड/)).toBeTruthy();
+    } finally {
+      await unmount();
+    }
   });
 });

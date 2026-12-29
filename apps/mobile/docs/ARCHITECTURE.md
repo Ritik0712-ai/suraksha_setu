@@ -67,9 +67,9 @@ Root `<Stack>` explicitly sets `presentation: "card"` as the default; only `sos/
    - `src/config/env.ts` forces `useMocks = false` and rejects non-HTTPS/loopback/emulator/RFC1918 URLs in release builds.
    - `src/api/endpoints.ts` loads `mockAdapter` lazily only inside literal `__DEV__` branches; `app/auth/login.tsx` gates demo shortcuts behind literal `__DEV__`.
    - `app.config.ts` (`withReleaseSigning`) reads `SURAKSHA_UPLOAD_*` credentials strictly from user-local Gradle properties or environment variables and throws a `GradleException` if missing on release tasks (never falling back to `debug.keystore`). See [SIGNING_AND_RECOVERY.md](SIGNING_AND_RECOVERY.md).
-   - `app.config.ts` also registers `withAndroidShortcuts` (4 static bilingual long-press launcher shortcuts: SOS confirmation-only, Fake Call, Cyber Check, Emergency Directory), blocks `SYSTEM_ALERT_WINDOW` and `REQUEST_INSTALL_PACKAGES`, and applies `withR8KeepRules` (`expo.modules.haptics.arguments.**` enum classes).
+   - `app.config.ts` also registers `withReleaseOptimizations` (persisting `reactNativeArchitectures=armeabi-v7a,arm64-v8a`, `android.enableMinifyInReleaseBuilds=true`, `android.enableShrinkResourcesInReleaseBuilds=true`, `expo.gif.enabled=false`, and `expo.useLegacyPackaging=false` in `android/gradle.properties`), `withAndroidShortcuts` (4 static bilingual long-press launcher shortcuts: SOS confirmation-only, Fake Call, Cyber Check, Emergency Directory), blocks `SYSTEM_ALERT_WINDOW` and `REQUEST_INSTALL_PACKAGES`, and applies `withR8KeepRules` (`expo.modules.haptics.arguments.**` enum classes).
    - `app/_layout.tsx` sets `refetchOnWindowFocus: false` on React Query to avoid redundant network traffic during foreground switches.
-   - Versioning convention: `versionName` = semantic beta/release string (`1.0.0-beta.2`), `versionCode` = `MAJOR*10000 + MINOR*100 + PATCH` (`10002`).
+   - Versioning convention: `versionName` = semantic beta/release string (`1.0.0-beta.3`), `versionCode` = `MAJOR*10000 + MINOR*100 + PATCH` (`10003`).
 3. **Offline Resilience**:
    - Helplines (`shared/constants.json`), Fake Call, Cyber local heuristic analyzer, and cached published schemes work completely offline.
    - Known citizens retain minimal SOS fallback metadata (name + emergency contacts, wiped on logout) so user-initiated SOS SMS and 112 calling work without network.
