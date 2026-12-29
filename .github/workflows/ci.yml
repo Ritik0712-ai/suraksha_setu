@@ -31,9 +31,9 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run i18n:check
-      - run: npm test -w apps/web
+      - run: npm test -w apps/web -- --maxWorkers=2
       # API tests with the coverage gate (apps/api/vitest.config.js)
-      - run: npm run test:coverage -w apps/api
+      - run: npm run test:coverage -w apps/api -- --maxWorkers=2
       - run: npm run build -w apps/web
       - run: npm audit --omit=dev --audit-level=high
 
@@ -62,9 +62,19 @@ jobs:
         run: |
           DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')" \
             python manage.py check --deploy --fail-level WARNING
-      # docs/02 SEC-17: known vulnerabilities in the AI service's dependencies
-      - name: pip-audit
-        run: pip install pip-audit && pip-audit -r requirements.txt
+  ai-security:
+    name: AI dependencies (pip-audit release gate)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # Independent release gate; dependency advisories remain failures but do not hide E2E results.
+      - run: pip install pip-audit && pip-audit -r requirements.txt
 
   e2e:
     name: End-to-end (Playwright, 360 × 640, Hindi)

@@ -1,6 +1,6 @@
 # Expansion progress tracker
 
-Baseline: 29 Dec 2026, SSD and GitHub `main` `7bddbe5f63dc2c1b7738775e703b7f73c993fc3d`, clean and equal. Branch `feat/multidisciplinary-expansion`. Baseline contract published in `72c8d9e`. Current revision `1.1.0-expansion`. No production release authorized.
+Baseline: 29 Dec 2026, SSD and GitHub `main` `7bddbe5f63dc2c1b7738775e703b7f73c993fc3d`, clean and equal. Branch `feat/multidisciplinary-expansion`. Baseline contract published in `72c8d9e`; implementation checkpoint `8742e19`, draft review [PR #16](https://github.com/Ritik0712-ai/suraksha_setu/pull/16). Current revision `1.1.0-expansion`. No production release authorized.
 
 | Feature | Owner | Status | Evidence / remaining checks |
 | --- | --- | --- | --- |
