@@ -91,7 +91,16 @@ jobs:
         with:
           path: ~/.cache/mongodb-binaries
           key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - run: docker pull mongo:8
+      - name: Extract official MongoDB database tools for local rehearsal
+        run: |
+          docker pull mongo:8
+          tools_container=$(docker create mongo:8)
+          trap 'docker rm "$tools_container" >/dev/null' EXIT
+          mkdir -p "$RUNNER_TEMP/mongo-tools"
+          docker cp "$tools_container:/usr/bin/mongodump" "$RUNNER_TEMP/mongo-tools/mongodump"
+          docker cp "$tools_container:/usr/bin/mongorestore" "$RUNNER_TEMP/mongo-tools/mongorestore"
+          chmod +x "$RUNNER_TEMP/mongo-tools/mongodump" "$RUNNER_TEMP/mongo-tools/mongorestore"
+          echo "$RUNNER_TEMP/mongo-tools" >> "$GITHUB_PATH"
       - run: node e2e/staging-db.js
         env:
           STAGING_ARCHIVE: "1"

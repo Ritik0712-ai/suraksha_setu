@@ -64,6 +64,12 @@ await User.create({
   emergencyContacts: [{ name: "Ramesh", relation: "husband", phone: "+919812300000" }],
 });
 
+// Broad route sweeps use their own identities and retain the production-equivalent rate limit.
+for (const [key, account] of Object.entries(ACCOUNTS)) {
+  if (!key.startsWith("review")) continue;
+  await User.create({ ...account, passwordHash, jurisdictionId: village._id, consent });
+}
+
 // Schemes are drafts until verified; the E2E catalogue publishes them so screens have data.
 await seedSchemes(await seed("schemes.json"));
 await Scheme.updateMany(

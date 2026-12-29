@@ -31,7 +31,7 @@ export async function login(page, who = "citizen") {
   await page.getByLabel("मोबाइल नंबर").fill(local(ACCOUNTS[who].phone));
   await page.getByLabel("पासवर्ड", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "लॉग इन करें" }).click();
-  if (who === "citizen")
+  if (who === "citizen" || ACCOUNTS[who].role === "citizen")
     await expect(page.getByRole("heading", { name: /नमस्ते, Sunita/ })).toBeVisible();
   else await expect(page).toHaveURL(/\/portal/);
 }

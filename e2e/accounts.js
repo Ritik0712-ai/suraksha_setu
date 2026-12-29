@@ -9,6 +9,10 @@ export const ACCOUNTS = {
   admin: { name: "Admin One", phone: "+919000000001" },
   authority: { name: "GP Secretary", phone: "+919000000101" },
   citizen: { name: "Sunita Devi", phone: "+919876543210" },
+  reviewCitizenHi: { name: "Sunita Review Hindi", phone: "+919000001001", role: "citizen" },
+  reviewCitizenEn: { name: "Sunita Review English", phone: "+919000001002", role: "citizen" },
+  reviewAdminHi: { name: "Review Admin Hindi", phone: "+919000001003", role: "admin" },
+  reviewAdminEn: { name: "Review Admin English", phone: "+919000001004", role: "admin" },
 };
 
 /** "+919876543210" → "9876543210" (what a person types in the login form). */

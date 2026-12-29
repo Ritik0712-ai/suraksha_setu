@@ -185,26 +185,13 @@ try {
     const plain = join(temp, "dump.archive.gz");
     const encrypted = join(temp, "dump.archive.gz.gpg");
     const run = (command, args, input) => {
-      const result = spawnSync(command, args, { encoding: "utf8", input });
+      const result = spawnSync(command, args, { encoding: "utf8", input, timeout: 90_000 });
       const details = String(result.stderr ?? result.error?.message ?? "")
         .replace(/mongodb(?:\+srv)?:\/\/[^\s"']+/g, "[synthetic database URI]")
         .replaceAll(rootPassword, "[redacted]")
         .replaceAll(backupPassword, "[redacted]");
       assert.equal(result.status, 0, `${command} failed: ${details}`);
     };
-    const docker = (args) =>
-      run("docker", [
-        "run",
-        "--rm",
-        "--network",
-        "host",
-        "--user",
-        `${process.getuid()}:${process.getgid()}`,
-        "-v",
-        `${temp}:/backup`,
-        "mongo:8",
-        ...args,
-      ]);
     const gpg = (args) =>
       run(
         "gpg",
@@ -222,20 +209,18 @@ try {
         pass,
       );
     try {
-      docker([
-        "mongodump",
-        `--uri=${uri("stage_backup", backupPassword)}`,
+      run("mongodump", [
+        `--uri=${uri("stage_backup", backupPassword)}&serverSelectionTimeoutMS=10000`,
         `--db=${dbName}`,
-        "--archive=/backup/dump.archive.gz",
+        `--archive=${plain}`,
         "--gzip",
       ]);
       gpg(["--symmetric", "--cipher-algo", "AES256", "--output", encrypted, plain]);
       rmSync(plain);
       gpg(["--decrypt", "--output", plain, encrypted]);
-      docker([
-        "mongorestore",
-        `--uri=${uri("stage_root", rootPassword)}`,
-        "--archive=/backup/dump.archive.gz",
+      run("mongorestore", [
+        `--uri=${uri("stage_root", rootPassword)}&serverSelectionTimeoutMS=10000`,
+        `--archive=${plain}`,
         "--gzip",
         `--nsInclude=${dbName}.*`,
         `--nsFrom=${dbName}.*`,

@@ -53,7 +53,7 @@ async function visit(page, path, lang) {
 for (const lang of ["hi", "en"]) {
   test(`review citizen modules in ${lang} at 360px`, async ({ page }) => {
     test.setTimeout(180_000);
-    await login(page, "citizen");
+    await login(page, lang === "hi" ? "reviewCitizenHi" : "reviewCitizenEn");
     await page.evaluate((lang) => localStorage.setItem("ss_lang", lang), lang);
     for (const path of citizenPaths) await visit(page, path, lang);
     await visit(page, "/cyber", lang);
@@ -63,7 +63,7 @@ for (const lang of ["hi", "en"]) {
     page,
   }) => {
     test.setTimeout(180_000);
-    await login(page, "admin");
+    await login(page, lang === "hi" ? "reviewAdminHi" : "reviewAdminEn");
     await page.evaluate((lang) => localStorage.setItem("ss_lang", lang), lang);
     if (lang === "en") await page.setViewportSize({ width: 1280, height: 900 });
     for (const path of staffPaths) await visit(page, path, lang);

@@ -2,9 +2,10 @@ openapi: 3.1.0
 info:
   title: Suraksha Setu shared REST API
   version: 1.1.0-expansion
-  description: Shared contract for reviewed feature branch feat/multidisciplinary-expansion. Features gated by
-    EXPANSION_ENABLED; production main remains 7bddbe5. Source validators and response serializers are
-    authoritative for existing legacy routes. See mobile-integration.md and feature-status.md.
+  description: Shared contract for reviewed feature branch feat/multidisciplinary-expansion. Features
+    gated by EXPANSION_ENABLED; production main remains 7bddbe5. Source validators and response
+    serializers are authoritative for existing legacy routes. See mobile-integration.md and
+    feature-status.md.
 servers:
   - url: https://suraksha-setu-api-jrcl.onrender.com/api/v1
   - url: http://10.0.2.2:5000/api/v1
@@ -381,8 +382,9 @@ components:
       required:
         - category
       additionalProperties: false
-      description: Optional clientRequestId identifies one submission for the signed-in citizen; same normalized
-        payload replays existing response (201), different payload returns 409. Preserve uploadId for retries.
+      description: Optional clientRequestId identifies one submission for the signed-in citizen; same
+        normalized payload replays existing response (201), different payload returns 409. Preserve
+        uploadId for retries.
     CyberResult:
       type: object
       properties:
@@ -686,6 +688,831 @@ components:
         - plan
         - observations
       additionalProperties: true
+    LocalizedText:
+      type: object
+      properties:
+        hi: &a17
+          type: string
+        en: *a17
+      required:
+        - hi
+        - en
+    LatLng:
+      type: object
+      properties:
+        lat: &a17
+          type: number
+        lng: *a17
+      required:
+        - lat
+        - lng
+    EmergencyContact:
+      type: object
+      properties:
+        id: &a17
+          type: string
+        name: *a17
+        relation:
+          type: string
+          enum:
+            - mother
+            - father
+            - husband
+            - wife
+            - brother
+            - sister
+            - son
+            - daughter
+            - friend
+            - other
+        phone: *a17
+        email:
+          anyOf:
+            - *a17
+            - type: "null"
+      required:
+        - id
+        - name
+        - relation
+        - phone
+        - email
+    NotificationItem:
+      type: object
+      properties:
+        id: &a17
+          type: string
+        type: *a17
+        templateKey: *a17
+        params:
+          type: object
+          additionalProperties: true
+        link:
+          anyOf:
+            - *a17
+            - type: "null"
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - templateKey
+        - params
+        - link
+        - read
+        - createdAt
+    ComplaintCard:
+      type: object
+      properties:
+        id: &a17
+          type: string
+        complaintNo: *a17
+        category:
+          type: string
+          enum:
+            - road_damage
+            - garbage
+            - streetlight
+            - waterlogging
+            - water_supply
+            - encroachment
+            - other
+        status:
+          type: string
+          enum:
+            - SUBMITTED
+            - VERIFIED
+            - ASSIGNED
+            - IN_PROGRESS
+            - RESOLVED
+            - REJECTED
+        imageUrl:
+          anyOf:
+            - *a17
+            - type: "null"
+        landmark:
+          anyOf:
+            - *a17
+            - type: "null"
+        village:
+          anyOf:
+            - $ref: "#/components/schemas/LocalizedText"
+            - type: "null"
+        department:
+          anyOf:
+            - $ref: "#/components/schemas/LocalizedText"
+            - type: "null"
+        supporterCount:
+          type: integer
+        createdAt: &a18
+          type: string
+          format: date-time
+        updatedAt: *a18
+      required:
+        - id
+        - complaintNo
+        - category
+        - status
+        - imageUrl
+        - landmark
+        - village
+        - department
+        - supporterCount
+        - createdAt
+        - updatedAt
+    ComplaintTimelineEvent:
+      type: object
+      properties:
+        type: &a18
+          type: string
+        fromStatus:
+          anyOf:
+            - &a17
+              type: string
+              enum:
+                - SUBMITTED
+                - VERIFIED
+                - ASSIGNED
+                - IN_PROGRESS
+                - RESOLVED
+                - REJECTED
+            - type: "null"
+        toStatus:
+          anyOf:
+            - *a17
+            - type: "null"
+        text:
+          anyOf:
+            - *a18
+            - type: "null"
+        visibility: *a18
+        actorRole: *a18
+        at:
+          type: string
+          format: date-time
+      required:
+        - type
+        - fromStatus
+        - toStatus
+        - text
+        - visibility
+        - actorRole
+        - at
+    CitizenComplaintDetail:
+      type: object
+      properties:
+        id: &a17
+          type: string
+        complaintNo: *a17
+        category:
+          type: string
+          enum:
+            - road_damage
+            - garbage
+            - streetlight
+            - waterlogging
+            - water_supply
+            - encroachment
+            - other
+        status:
+          type: string
+          enum:
+            - SUBMITTED
+            - VERIFIED
+            - ASSIGNED
+            - IN_PROGRESS
+            - RESOLVED
+            - REJECTED
+        imageUrl:
+          anyOf:
+            - *a17
+            - type: "null"
+        landmark:
+          anyOf:
+            - *a17
+            - type: "null"
+        village:
+          anyOf:
+            - $ref: "#/components/schemas/LocalizedText"
+            - type: "null"
+        department:
+          anyOf:
+            - type: object
+              properties:
+                id: *a17
+                name:
+                  $ref: "#/components/schemas/LocalizedText"
+              required:
+                - id
+                - name
+            - type: "null"
+        supporterCount: &a19
+          type: integer
+        createdAt: &a18
+          type: string
+          format: date-time
+        updatedAt: *a18
+        categorySource: *a17
+        description:
+          anyOf:
+            - *a17
+            - type: "null"
+        location:
+          anyOf:
+            - $ref: "#/components/schemas/LatLng"
+            - type: "null"
+        locationAccuracyM:
+          anyOf:
+            - type: number
+            - type: "null"
+        onBehalfOf:
+          anyOf:
+            - type: object
+              properties:
+                name: *a17
+              required:
+                - name
+            - type: "null"
+        statusChangedAt: *a18
+        resolutionImageUrl:
+          anyOf:
+            - *a17
+            - type: "null"
+        rejection:
+          anyOf:
+            - type: object
+              properties:
+                code: *a17
+                text: *a17
+              required:
+                - code
+            - type: "null"
+        reopenCount: *a19
+        resolvedAt:
+          anyOf:
+            - *a18
+            - type: "null"
+        canReopen:
+          type: boolean
+        reopenUntil:
+          anyOf:
+            - *a18
+            - type: "null"
+        timeline:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComplaintTimelineEvent"
+      required:
+        - id
+        - complaintNo
+        - category
+        - status
+        - imageUrl
+        - landmark
+        - village
+        - department
+        - supporterCount
+        - createdAt
+        - updatedAt
+        - categorySource
+        - description
+        - location
+        - locationAccuracyM
+        - onBehalfOf
+        - statusChangedAt
+        - resolutionImageUrl
+        - rejection
+        - reopenCount
+        - resolvedAt
+        - canReopen
+        - reopenUntil
+        - timeline
+    ClassificationUpload:
+      type: object
+      properties:
+        uploadId: &a17
+          type: string
+        imageUrl: *a17
+        suggestion:
+          anyOf:
+            - type: object
+              properties:
+                category: &a18
+                  type: string
+                  enum:
+                    - road_damage
+                    - garbage
+                    - streetlight
+                    - waterlogging
+                    - water_supply
+                    - encroachment
+                    - other
+                confidence: &a19
+                  type: number
+                top3:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      category: *a18
+                      confidence: *a19
+                    required:
+                      - category
+                      - confidence
+                modelVersion: *a17
+              required:
+                - category
+                - confidence
+                - top3
+                - modelVersion
+            - type: "null"
+      required:
+        - uploadId
+        - imageUrl
+        - suggestion
+    DonorProfile:
+      type: object
+      properties:
+        id: &a17
+          type: string
+        bloodGroup: *a17
+        lastDonatedAt:
+          anyOf:
+            - &a18
+              type: string
+              format: date-time
+            - type: "null"
+        eligibleFrom: *a18
+        eligibleNow: &a19
+          type: boolean
+        available: *a19
+        location:
+          $ref: "#/components/schemas/LatLng"
+        village:
+          anyOf:
+            - $ref: "#/components/schemas/LocalizedText"
+            - type: "null"
+        displayName: *a17
+        consentAt: *a18
+        viewsThisMonth:
+          type: integer
+      required:
+        - id
+        - bloodGroup
+        - lastDonatedAt
+        - eligibleFrom
+        - eligibleNow
+        - available
+        - location
+        - village
+        - displayName
+        - consentAt
+        - viewsThisMonth
+    DonorSearchResult:
+      type: object
+      properties:
+        id: &a17
+          type: string
+        bloodGroup: *a17
+        displayName: *a17
+        village:
+          anyOf:
+            - $ref: "#/components/schemas/LocalizedText"
+            - type: "null"
+        distanceM:
+          type: integer
+        lastDonatedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        compatible:
+          type: boolean
+        maskedPhone:
+          anyOf:
+            - *a17
+            - type: "null"
+      required:
+        - id
+        - bloodGroup
+        - displayName
+        - village
+        - distanceM
+        - lastDonatedAt
+        - compatible
+        - maskedPhone
+    ChatSession:
+      type: object
+      properties:
+        id: &a17
+          type: string
+        mode: *a17
+        letterType:
+          anyOf:
+            - *a17
+            - type: "null"
+        schemeId:
+          anyOf:
+            - *a17
+            - type: "null"
+        title: *a17
+        messageCount:
+          type: integer
+        lastMessageAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - mode
+        - letterType
+        - schemeId
+        - title
+        - messageCount
+        - lastMessageAt
+    ChatMessage:
+      type: object
+      properties:
+        id: &a17
+          type: string
+        role: *a17
+        text: *a17
+        intent:
+          anyOf:
+            - *a17
+            - type: "null"
+        cards:
+          type: array
+          items:
+            type: object
+            properties:
+              slug: *a17
+              name:
+                $ref: "#/components/schemas/LocalizedText"
+              benefitShort:
+                $ref: "#/components/schemas/LocalizedText"
+            required:
+              - slug
+              - name
+              - benefitShort
+        letter:
+          anyOf:
+            - type: object
+              additionalProperties: true
+            - type: "null"
+        letterEdited:
+          anyOf:
+            - type: object
+              additionalProperties: true
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+        chips:
+          type: array
+          items: *a17
+      required:
+        - id
+        - role
+        - text
+        - intent
+        - cards
+        - letter
+        - letterEdited
+        - createdAt
+    ChatSessionDetail:
+      allOf:
+        - $ref: "#/components/schemas/ChatSession"
+        - type: object
+          properties:
+            messages:
+              type: array
+              items:
+                $ref: "#/components/schemas/ChatMessage"
+            remainingToday:
+              type: integer
+          required:
+            - messages
+            - remainingToday
+    SchemeCard:
+      type: object
+      properties:
+        id: &a17
+          type: string
+        slug: *a17
+        name:
+          $ref: "#/components/schemas/LocalizedText"
+        benefitShort:
+          $ref: "#/components/schemas/LocalizedText"
+        categories:
+          type: array
+          items: *a17
+        level: *a17
+        state:
+          anyOf:
+            - *a17
+            - type: "null"
+      required:
+        - id
+        - slug
+        - name
+        - benefitShort
+        - categories
+        - level
+        - state
+    SavedSchemeCard:
+      type: object
+      properties:
+        id: &a17
+          type: string
+        slug: *a17
+        name:
+          $ref: "#/components/schemas/LocalizedText"
+        benefitShort:
+          $ref: "#/components/schemas/LocalizedText"
+        categories:
+          type: array
+          items: *a17
+        level: *a17
+        state:
+          anyOf:
+            - *a17
+            - type: "null"
+        documentsTotal: &a18
+          type: integer
+        documentsReady: *a18
+        checkedDocuments:
+          type: array
+          items: *a17
+        missingDocuments:
+          type: array
+          items:
+            type: object
+            properties:
+              key: *a17
+              label:
+                $ref: "#/components/schemas/LocalizedText"
+            required:
+              - key
+              - label
+        updated:
+          type: boolean
+      required:
+        - id
+        - slug
+        - name
+        - benefitShort
+        - categories
+        - level
+        - state
+        - documentsTotal
+        - documentsReady
+        - checkedDocuments
+        - missingDocuments
+        - updated
+    PublicTrackingActive:
+      type: object
+      properties:
+        firstName: &a17
+          type: string
+        status: *a17
+        lastLocation:
+          $ref: "#/components/schemas/LatLng"
+        lastAccuracyM:
+          anyOf:
+            - &a18
+              type: number
+            - type: "null"
+        approximate:
+          type: boolean
+        updatedAt: &a19
+          type: string
+          format: date-time
+        trail:
+          type: array
+          items:
+            type: object
+            properties:
+              lat: *a18
+              lng: *a18
+              at: *a19
+            required:
+              - lat
+              - lng
+              - at
+      required:
+        - firstName
+        - status
+        - lastLocation
+        - lastAccuracyM
+        - approximate
+        - updatedAt
+        - trail
+    PublicTrackingClosed:
+      type: object
+      properties:
+        firstName: &a17
+          type: string
+        status: *a17
+        resolvedAt:
+          type: string
+          format: date-time
+      required:
+        - firstName
+        - status
+        - resolvedAt
+    SosOwnerView:
+      type: object
+      properties:
+        id: &a21
+          type: string
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - ACKNOWLEDGED
+            - RESOLVED_SAFE
+            - RESOLVED_BY_AUTHORITY
+            - FALSE_ALARM
+            - AUTO_CLOSED
+        triggeredAt: &a20
+          type: string
+          format: date-time
+        lastUpdateAt: *a20
+        locationSource: *a21
+        approximate: &a22
+          type: boolean
+        lastLocation:
+          $ref: "#/components/schemas/LatLng"
+        lastAccuracyM:
+          anyOf:
+            - type: number
+            - type: "null"
+        trackUrl: *a21
+        smsRecipients:
+          type: array
+          items: *a21
+        smsBody: *a21
+        contacts:
+          type: array
+          items:
+            type: object
+            properties:
+              name: *a21
+              relation: *a21
+              phone: *a21
+              emailed: *a22
+            required:
+              - name
+              - relation
+              - phone
+              - emailed
+        emailTargets: &a23
+          type: integer
+        emailedCount: *a23
+        acknowledgedBy:
+          anyOf:
+            - type: object
+              properties:
+                name: *a21
+              required:
+                - name
+            - type: "null"
+        acknowledgedAt:
+          anyOf:
+            - *a20
+            - type: "null"
+        resolvedAt:
+          anyOf:
+            - *a20
+            - type: "null"
+        closeOutcome:
+          anyOf:
+            - *a21
+            - type: "null"
+      required:
+        - id
+        - status
+        - triggeredAt
+        - lastUpdateAt
+        - locationSource
+        - approximate
+        - lastLocation
+        - lastAccuracyM
+        - trackUrl
+        - smsRecipients
+        - smsBody
+        - contacts
+        - emailTargets
+        - emailedCount
+        - acknowledgedBy
+        - acknowledgedAt
+        - resolvedAt
+        - closeOutcome
+    SosHistoryItem:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - ACKNOWLEDGED
+            - RESOLVED_SAFE
+            - RESOLVED_BY_AUTHORITY
+            - FALSE_ALARM
+            - AUTO_CLOSED
+        triggeredAt: &a20
+          type: string
+          format: date-time
+        resolvedAt:
+          anyOf:
+            - *a20
+            - type: "null"
+        durationSec:
+          anyOf:
+            - type: integer
+            - type: "null"
+      required:
+        - id
+        - status
+        - triggeredAt
+        - resolvedAt
+        - durationSec
+    SosStaffView:
+      type: object
+      properties:
+        id: &a20
+          type: string
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - ACKNOWLEDGED
+            - RESOLVED_SAFE
+            - RESOLVED_BY_AUTHORITY
+            - FALSE_ALARM
+            - AUTO_CLOSED
+        user:
+          type: object
+          properties:
+            name: *a20
+            maskedPhone:
+              anyOf:
+                - *a20
+                - type: "null"
+          required:
+            - name
+            - maskedPhone
+        village:
+          anyOf:
+            - $ref: "#/components/schemas/LocalizedText"
+            - type: "null"
+        jurisdictionId: *a20
+        triggeredAt: &a21
+          type: string
+          format: date-time
+        lastUpdateAt: *a21
+        lastLocation:
+          $ref: "#/components/schemas/LatLng"
+        lastAccuracyM:
+          anyOf:
+            - type: number
+            - type: "null"
+        locationSource: *a20
+        approximate: &a22
+          type: boolean
+        flaggedForReview: *a22
+        acknowledgedAt:
+          anyOf:
+            - *a21
+            - type: "null"
+        resolvedAt:
+          anyOf:
+            - *a21
+            - type: "null"
+        closeOutcome:
+          anyOf:
+            - *a20
+            - type: "null"
+      required:
+        - id
+        - status
+        - user
+        - village
+        - jurisdictionId
+        - triggeredAt
+        - lastUpdateAt
+        - lastLocation
+        - lastAccuracyM
+        - locationSource
+        - approximate
+        - flaggedForReview
+        - acknowledgedAt
+        - resolvedAt
+        - closeOutcome
   responses:
     Success:
       description: Success (data envelope; see operation source for payload)
@@ -785,6 +1612,96 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: object
+                  properties:
+                    hi:
+                      type: string
+                      minLength: 1
+                      maxLength: 120
+                    en:
+                      type: string
+                      minLength: 1
+                      maxLength: 120
+                  required:
+                    - hi
+                    - en
+                type:
+                  type: string
+                  enum:
+                    - hospital
+                    - phc_chc
+                    - police
+                    - ambulance
+                    - fire
+                    - pharmacy
+                    - blood_bank
+                address:
+                  type: object
+                  properties:
+                    hi:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                    en:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                  required:
+                    - hi
+                    - en
+                phones:
+                  minItems: 1
+                  maxItems: 4
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^\+?[\d\s-]{3,20}$
+                lat:
+                  type: number
+                  minimum: 6
+                  maximum: 37.5
+                lng:
+                  type: number
+                  minimum: 68
+                  maximum: 97.5
+                is24x7:
+                  type: boolean
+                notes:
+                  anyOf:
+                    - type: object
+                      properties:
+                        hi:
+                          type: string
+                          minLength: 1
+                          maxLength: 200
+                        en:
+                          type: string
+                          minLength: 1
+                          maxLength: 200
+                      required:
+                        - hi
+                        - en
+                    - type: "null"
+                verifiedOn: {}
+                active:
+                  default: true
+                  type: boolean
+              required:
+                - name
+                - type
+                - address
+                - phones
+                - lat
+                - lng
+                - verifiedOn
   /admin/emergency-services/import:
     post:
       summary: POST /admin/emergency-services/import
@@ -796,6 +1713,19 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                csv:
+                  type: string
+                  minLength: 1
+                  maxLength: 200000
+              required:
+                - csv
   /admin/emergency-services/template.csv:
     get:
       summary: GET /admin/emergency-services/template.csv
@@ -822,6 +1752,96 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: object
+                  properties:
+                    hi:
+                      type: string
+                      minLength: 1
+                      maxLength: 120
+                    en:
+                      type: string
+                      minLength: 1
+                      maxLength: 120
+                  required:
+                    - hi
+                    - en
+                type:
+                  type: string
+                  enum:
+                    - hospital
+                    - phc_chc
+                    - police
+                    - ambulance
+                    - fire
+                    - pharmacy
+                    - blood_bank
+                address:
+                  type: object
+                  properties:
+                    hi:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                    en:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                  required:
+                    - hi
+                    - en
+                phones:
+                  minItems: 1
+                  maxItems: 4
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^\+?[\d\s-]{3,20}$
+                lat:
+                  type: number
+                  minimum: 6
+                  maximum: 37.5
+                lng:
+                  type: number
+                  minimum: 68
+                  maximum: 97.5
+                is24x7:
+                  type: boolean
+                notes:
+                  anyOf:
+                    - type: object
+                      properties:
+                        hi:
+                          type: string
+                          minLength: 1
+                          maxLength: 200
+                        en:
+                          type: string
+                          minLength: 1
+                          maxLength: 200
+                      required:
+                        - hi
+                        - en
+                    - type: "null"
+                verifiedOn: {}
+                active:
+                  default: true
+                  type: boolean
+              required:
+                - name
+                - type
+                - address
+                - phones
+                - lat
+                - lng
+                - verifiedOn
   /admin/jurisdictions:
     get:
       summary: GET /admin/jurisdictions
@@ -1136,6 +2156,18 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+                  description: Indian mobile number, local ten-digit or +91 E.164 form.
+              required:
+                - phone
   /auth/password/reset:
     post:
       summary: POST /auth/password/reset
@@ -1148,6 +2180,41 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              anyOf:
+                - type: object
+                  properties:
+                    token:
+                      type: string
+                      minLength: 20
+                      maxLength: 200
+                    password:
+                      type: string
+                      minLength: 8
+                      description: At least 8 characters, at most 72 UTF-8 bytes, not digits only.
+                  required:
+                    - token
+                    - password
+                - type: object
+                  properties:
+                    phone:
+                      type: string
+                      description: Indian mobile number, local ten-digit or +91 E.164 form.
+                    code:
+                      type: string
+                      pattern: ^\d{6}$
+                    password:
+                      type: string
+                      minLength: 8
+                      description: At least 8 characters, at most 72 UTF-8 bytes, not digits only.
+                  required:
+                    - phone
+                    - code
+                    - password
   /auth/refresh:
     post:
       summary: POST /auth/refresh
@@ -1184,20 +2251,61 @@ paths:
       summary: POST /chat/sessions
       x-source: apps/api/src/modules/chat/routes.js
       responses:
-        "200":
-          $ref: "#/components/responses/Success"
         "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ChatSessionDetail"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode:
+                  type: string
+                  enum:
+                    - general
+                    - scheme_help
+                    - letter
+                schemeId:
+                  type: string
+                letterType:
+                  type: string
+                  enum:
+                    - panchayat_complaint
+                    - bdo_application
+                    - certificate_application
+                    - general_application
+              required:
+                - mode
+              description: scheme_help requires schemeId; letter requires letterType.
     get:
       summary: GET /chat/sessions
       x-source: apps/api/src/modules/chat/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ChatSession"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
   /chat/sessions/{id}:
@@ -1212,9 +2320,16 @@ paths:
       x-source: apps/api/src/modules/chat/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ChatSessionDetail"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
     delete:
@@ -1222,9 +2337,21 @@ paths:
       x-source: apps/api/src/modules/chat/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      deleted:
+                        type: boolean
+                    required:
+                      - deleted
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
   /chat/sessions/{id}/messages:
@@ -1239,11 +2366,48 @@ paths:
       x-source: apps/api/src/modules/chat/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      session:
+                        $ref: "#/components/schemas/ChatSession"
+                      userMessage:
+                        $ref: "#/components/schemas/ChatMessage"
+                      reply:
+                        $ref: "#/components/schemas/ChatMessage"
+                      remainingToday:
+                        type: integer
+                    required:
+                      - session
+                      - userMessage
+                      - reply
+                      - remainingToday
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                skipEmergencyCheck:
+                  default: false
+                  type: boolean
+              required:
+                - text
   /chat/sessions/{id}/messages/{messageId}/letter:
     parameters:
       - name: id
@@ -1261,11 +2425,60 @@ paths:
       x-source: apps/api/src/modules/chat/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ChatMessage"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                to:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+                subject:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 3000
+                place:
+                  default: ""
+                  type: string
+                  maxLength: 120
+                date:
+                  default: ""
+                  type: string
+                  maxLength: 20
+                applicantName:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                mobile:
+                  anyOf:
+                    - type: string
+                      pattern: ^\d{10}$
+                    - type: string
+                      const: ""
+              required:
+                - to
+                - subject
+                - body
+                - applicantName
   /chat/warmup:
     get:
       summary: GET /chat/warmup
@@ -1289,6 +2502,27 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                  maxLength: 500
+                path:
+                  type: string
+                  maxLength: 200
+                stack:
+                  type: string
+                  maxLength: 2000
+                release:
+                  type: string
+                  maxLength: 40
+              required:
+                - message
   /complaints:
     get:
       summary: GET /complaints
@@ -1300,14 +2534,93 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: departmentId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: villageId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            description: ISO date or datetime
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            description: ISO date or datetime
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 20
+        - name: sort
+          in: query
+          required: false
+          schema:
+            default: created
+            type: string
+            enum:
+              - created
+              - age
+              - updated
+        - name: order
+          in: query
+          required: false
+          schema:
+            default: desc
+            type: string
+            enum:
+              - asc
+              - desc
+        - name: page
+          in: query
+          required: false
+          schema:
+            default: 1
+            type: integer
+            minimum: 1
+            maximum: 1000
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 20
+            type: number
     post:
       summary: POST /complaints
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        "200":
-          $ref: "#/components/responses/Success"
         "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CitizenComplaintDetail"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
       requestBody:
@@ -1334,10 +2647,17 @@ paths:
                   format: binary
                   description: JPEG PNG or WebP up to 5 MiB
       responses:
-        "200":
-          $ref: "#/components/responses/Success"
         "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ClassificationUpload"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
   /complaints/classify/warmup:
@@ -1360,17 +2680,126 @@ paths:
           description: Binary or CSV download
         default:
           $ref: "#/components/responses/Error"
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: departmentId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: villageId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            description: ISO date or datetime
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            description: ISO date or datetime
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 20
+        - name: sort
+          in: query
+          required: false
+          schema:
+            default: created
+            type: string
+            enum:
+              - created
+              - age
+              - updated
+        - name: order
+          in: query
+          required: false
+          schema:
+            default: desc
+            type: string
+            enum:
+              - asc
+              - desc
+        - name: page
+          in: query
+          required: false
+          schema:
+            default: 1
+            type: integer
+            minimum: 1
+            maximum: 1000
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 20
+            type: number
   /complaints/mine:
     get:
       summary: GET /complaints/mine
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ComplaintCard"
+                      nextPage:
+                        anyOf:
+                          - type: integer
+                          - type: "null"
+                    required:
+                      - items
+                      - nextPage
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - open
+              - resolved
+              - rejected
+        - name: page
+          in: query
+          required: false
+          schema:
+            default: 1
+            type: integer
+            minimum: 1
+            maximum: 500
   /complaints/nearby:
     get:
       summary: GET /complaints/nearby
@@ -1382,6 +2811,41 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      parameters:
+        - name: category
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - road_damage
+              - garbage
+              - streetlight
+              - waterlogging
+              - water_supply
+              - encroachment
+              - other
+        - name: lat
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: -90
+            maximum: 90
+        - name: lng
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: -180
+            maximum: 180
+        - name: accuracyM
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100000
   /complaints/route-preview:
     get:
       summary: GET /complaints/route-preview
@@ -1393,6 +2857,34 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      parameters:
+        - name: category
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - road_damage
+              - garbage
+              - streetlight
+              - waterlogging
+              - water_supply
+              - encroachment
+              - other
+        - name: lat
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: -90
+            maximum: 90
+        - name: lng
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: -180
+            maximum: 180
   /complaints/{id}:
     parameters:
       - name: id
@@ -1405,9 +2897,20 @@ paths:
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    anyOf:
+                      - $ref: "#/components/schemas/CitizenComplaintDetail"
+                      - type: object
+                        description: In-scope authority/admin staffView, see apps/api/src/modules/complaints/views.js.
+                        additionalProperties: true
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
   /complaints/{id}/assign:
@@ -1427,6 +2930,25 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                departmentId:
+                  type: string
+                assigneeId:
+                  type:
+                    - string
+                    - "null"
+                publicNote:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+              required:
+                - departmentId
   /complaints/{id}/assign-options:
     parameters:
       - name: id
@@ -1461,6 +2983,25 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                category:
+                  type: string
+                  enum:
+                    - road_damage
+                    - garbage
+                    - streetlight
+                    - waterlogging
+                    - water_supply
+                    - encroachment
+                    - other
+              required:
+                - category
   /complaints/{id}/notes:
     parameters:
       - name: id
@@ -1478,6 +3019,25 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                visibility:
+                  type: string
+                  enum:
+                    - public
+                    - internal
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+              required:
+                - visibility
+                - text
   /complaints/{id}/reopen:
     parameters:
       - name: id
@@ -1490,11 +3050,31 @@ paths:
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CitizenComplaintDetail"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+              required:
+                - reason
   /complaints/{id}/resolution-photo:
     parameters:
       - name: id
@@ -1542,6 +3122,20 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target:
+                  type: string
+                  enum:
+                    - citizen
+                    - onBehalf
+              required:
+                - target
   /complaints/{id}/status:
     parameters:
       - name: id
@@ -1559,6 +3153,48 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - SUBMITTED
+                    - VERIFIED
+                    - ASSIGNED
+                    - IN_PROGRESS
+                    - RESOLVED
+                    - REJECTED
+                publicNote:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                internalNote:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                rejection:
+                  type: object
+                  properties:
+                    code:
+                      type: string
+                      enum:
+                        - duplicate
+                        - not_civic_issue
+                        - outside_area
+                        - inappropriate
+                        - other
+                    text:
+                      type: string
+                      maxLength: 300
+                  required:
+                    - code
+              required:
+                - status
   /complaints/{id}/support:
     parameters:
       - name: id
@@ -1592,9 +3228,16 @@ paths:
       x-source: apps/api/src/modules/donors/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/DonorProfile"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
     put:
@@ -1602,11 +3245,78 @@ paths:
       x-source: apps/api/src/modules/donors/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/DonorProfile"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/DonorProfile"
+                required:
+                  - data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bloodGroup:
+                  type: string
+                  enum:
+                    - A+
+                    - A-
+                    - B+
+                    - B-
+                    - AB+
+                    - AB-
+                    - O+
+                    - O-
+                lastDonatedAt:
+                  anyOf:
+                    - {}
+                    - type: "null"
+                location:
+                  anyOf:
+                    - type: object
+                      properties:
+                        lat:
+                          type: number
+                          minimum: -90
+                          maximum: 90
+                        lng:
+                          type: number
+                          minimum: -180
+                          maximum: 180
+                      required:
+                        - lat
+                        - lng
+                    - type: "null"
+                available:
+                  default: true
+                  type: boolean
+                consent:
+                  type: boolean
+                  const: true
+              required:
+                - bloodGroup
+                - lastDonatedAt
+                - location
+                - consent
     delete:
       summary: DELETE /donors/me
       x-source: apps/api/src/modules/donors/routes.js
@@ -1623,22 +3333,108 @@ paths:
       x-source: apps/api/src/modules/donors/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/DonorProfile"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                available:
+                  type: boolean
+              required:
+                - available
   /donors/search:
     get:
       summary: GET /donors/search
       x-source: apps/api/src/modules/donors/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      donors:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/DonorSearchResult"
+                      radiusKm:
+                        type: number
+                      groups:
+                        type: array
+                        items:
+                          type: string
+                    required:
+                      - donors
+                      - radiusKm
+                      - groups
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      parameters:
+        - name: bloodGroup
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - A+
+              - A-
+              - B+
+              - B-
+              - AB+
+              - AB-
+              - O+
+              - O-
+        - name: lat
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: -90
+            maximum: 90
+        - name: lng
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: -180
+            maximum: 180
+        - name: radiusKm
+          in: query
+          required: false
+          schema:
+            default: 25
+            type: number
+        - name: includeCompatible
+          in: query
+          required: false
+          schema:
+            default: "true"
+            type: string
+            enum:
+              - "0"
+              - "1"
+              - "true"
+              - "false"
   /donors/{donorId}:
     parameters:
       - name: donorId
@@ -1668,11 +3464,46 @@ paths:
       x-source: apps/api/src/modules/donors/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      phone:
+                        type: string
+                      revealsLeftToday:
+                        type: integer
+                    required:
+                      - phone
+                      - revealsLeftToday
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bloodGroupSearched:
+                  type: string
+                  enum:
+                    - A+
+                    - A-
+                    - B+
+                    - B-
+                    - AB+
+                    - AB-
+                    - O+
+                    - O-
+              required:
+                - bloodGroupSearched
   /emergency/helplines:
     get:
       summary: GET /emergency/helplines
@@ -1697,6 +3528,42 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      parameters:
+        - name: lat
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: -90
+            maximum: 90
+        - name: lng
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: -180
+            maximum: 180
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - hospital
+              - phc_chc
+              - police
+              - ambulance
+              - fire
+              - pharmacy
+              - blood_bank
+        - name: radiusKm
+          in: query
+          required: false
+          schema:
+            default: 25
+            type: number
+            minimum: 1
+            maximum: 50
   /events:
     post:
       summary: POST /events
@@ -1709,6 +3576,35 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - app_install
+                    - emergency_call_tap
+                anonId:
+                  type: string
+                  pattern: ^[A-Za-z0-9_-]{8,64}$
+                props:
+                  type: object
+                  propertyNames:
+                    type: string
+                    maxLength: 30
+                  additionalProperties:
+                    anyOf:
+                      - type: string
+                        maxLength: 40
+                      - type: number
+                      - type: boolean
+                      - type: "null"
+              required:
+                - type
   /feedback:
     post:
       summary: POST /feedback
@@ -1720,6 +3616,26 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target:
+                  type: string
+                  enum:
+                    - sahayak_reply
+                    - scheme
+                targetId:
+                  type: string
+                helpful:
+                  type: boolean
+              required:
+                - target
+                - targetId
+                - helpful
   /feedback/mine:
     get:
       summary: GET /feedback/mine
@@ -1731,6 +3647,21 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      parameters:
+        - name: target
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - sahayak_reply
+              - scheme
+        - name: ids
+          in: query
+          required: true
+          schema:
+            type: string
+            description: Comma-separated object IDs, maximum 50.
   /files/{name}:
     parameters:
       - name: name
@@ -1764,33 +3695,143 @@ paths:
       security: []
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: &a17
+                          type: string
+                        name:
+                          $ref: "#/components/schemas/LocalizedText"
+                        type: *a17
+                        parentId:
+                          anyOf:
+                            - *a17
+                            - type: "null"
+                      required:
+                        - id
+                        - name
+                        - type
+                        - parentId
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      parameters:
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - state
+              - district
+              - block
+              - gram_panchayat
+              - village
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 60
   /notifications:
     get:
       summary: GET /notifications
       x-source: apps/api/src/modules/notifications/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/NotificationItem"
+                      nextPage:
+                        anyOf:
+                          - &a17
+                            type: integer
+                          - type: "null"
+                      unread: *a17
+                    required:
+                      - items
+                      - nextPage
+                      - unread
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            default: 1
+            type: integer
+            minimum: 1
+            maximum: 100
   /notifications/read:
     post:
       summary: POST /notifications/read
       x-source: apps/api/src/modules/notifications/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      marked: &a17
+                        type: integer
+                      unread: *a17
+                    required:
+                      - marked
+                      - unread
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              anyOf:
+                - type: object
+                  properties:
+                    ids:
+                      minItems: 1
+                      maxItems: 100
+                      type: array
+                      items:
+                        type: string
+                  required:
+                    - ids
+                - type: object
+                  properties:
+                    all:
+                      type: boolean
+                      const: true
+                  required:
+                    - all
   /schemes:
     get:
       summary: GET /schemes
@@ -1798,11 +3839,50 @@ paths:
       security: []
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SchemeCard"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - women
+              - farmers
+              - health
+              - housing
+              - education
+              - pension
+              - employment
+              - social_security
+              - financial_inclusion
+        - name: level
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - central
+              - state
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
   /schemes/eligibility:
     post:
       summary: POST /schemes/eligibility
@@ -1815,6 +3895,86 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                answers:
+                  type: object
+                  properties:
+                    forWhom:
+                      type: string
+                      enum:
+                        - self
+                        - family_member
+                    gender:
+                      type: string
+                      enum:
+                        - female
+                        - male
+                        - other
+                    ageBand:
+                      type: string
+                      enum:
+                        - lt_18
+                        - 18_20
+                        - 21_40
+                        - 41_60
+                        - gt_60
+                    maritalStatus:
+                      type: string
+                      enum:
+                        - married
+                        - widowed
+                        - divorced_separated
+                        - unmarried
+                    occupation:
+                      type: string
+                      enum:
+                        - farmer_own_land
+                        - farmer_no_land
+                        - labourer
+                        - homemaker
+                        - student
+                        - self_employed
+                        - salaried
+                        - none
+                    incomeBand:
+                      type: string
+                      enum:
+                        - lt_1l
+                        - 1l_2_5l
+                        - 2_5l_5l
+                        - gt_5l
+                        - dont_know
+                    socialCategory:
+                      type: string
+                      enum:
+                        - sc
+                        - st
+                        - obc
+                        - general
+                        - undisclosed
+                    rationCard:
+                      type: string
+                      enum:
+                        - bpl_antyodaya
+                        - other
+                        - none
+                        - dont_know
+                    disability:
+                      type: string
+                      enum:
+                        - yes
+                        - no
+                  additionalProperties: false
+                save:
+                  type: boolean
+              required:
+                - answers
   /schemes/{slug}:
     parameters:
       - name: slug
@@ -1839,9 +3999,203 @@ paths:
       x-source: apps/api/src/modules/sos/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: &a21
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - ACTIVE
+                          - ACKNOWLEDGED
+                          - RESOLVED_SAFE
+                          - RESOLVED_BY_AUTHORITY
+                          - FALSE_ALARM
+                          - AUTO_CLOSED
+                      triggeredAt: &a20
+                        type: string
+                        format: date-time
+                      lastUpdateAt: *a20
+                      locationSource: *a21
+                      approximate: &a22
+                        type: boolean
+                      lastLocation:
+                        $ref: "#/components/schemas/LatLng"
+                      lastAccuracyM:
+                        anyOf:
+                          - type: number
+                          - type: "null"
+                      trackUrl: *a21
+                      smsRecipients:
+                        type: array
+                        items: *a21
+                      smsBody: *a21
+                      contacts:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            name: *a21
+                            relation: *a21
+                            phone: *a21
+                            emailed: *a22
+                          required:
+                            - name
+                            - relation
+                            - phone
+                            - emailed
+                      emailTargets: &a23
+                        type: integer
+                      emailedCount: *a23
+                      acknowledgedBy:
+                        anyOf:
+                          - type: object
+                            properties:
+                              name: *a21
+                            required:
+                              - name
+                          - type: "null"
+                      acknowledgedAt:
+                        anyOf:
+                          - *a20
+                          - type: "null"
+                      resolvedAt:
+                        anyOf:
+                          - *a20
+                          - type: "null"
+                      closeOutcome:
+                        anyOf:
+                          - *a21
+                          - type: "null"
+                      existing: *a22
+                    required:
+                      - id
+                      - status
+                      - triggeredAt
+                      - lastUpdateAt
+                      - locationSource
+                      - approximate
+                      - lastLocation
+                      - lastAccuracyM
+                      - trackUrl
+                      - smsRecipients
+                      - smsBody
+                      - contacts
+                      - emailTargets
+                      - emailedCount
+                      - acknowledgedBy
+                      - acknowledgedAt
+                      - resolvedAt
+                      - closeOutcome
+                      - existing
+                required:
+                  - data
         "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: &a21
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - ACTIVE
+                          - ACKNOWLEDGED
+                          - RESOLVED_SAFE
+                          - RESOLVED_BY_AUTHORITY
+                          - FALSE_ALARM
+                          - AUTO_CLOSED
+                      triggeredAt: &a20
+                        type: string
+                        format: date-time
+                      lastUpdateAt: *a20
+                      locationSource: *a21
+                      approximate: &a22
+                        type: boolean
+                      lastLocation:
+                        $ref: "#/components/schemas/LatLng"
+                      lastAccuracyM:
+                        anyOf:
+                          - type: number
+                          - type: "null"
+                      trackUrl: *a21
+                      smsRecipients:
+                        type: array
+                        items: *a21
+                      smsBody: *a21
+                      contacts:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            name: *a21
+                            relation: *a21
+                            phone: *a21
+                            emailed: *a22
+                          required:
+                            - name
+                            - relation
+                            - phone
+                            - emailed
+                      emailTargets: &a23
+                        type: integer
+                      emailedCount: *a23
+                      acknowledgedBy:
+                        anyOf:
+                          - type: object
+                            properties:
+                              name: *a21
+                            required:
+                              - name
+                          - type: "null"
+                      acknowledgedAt:
+                        anyOf:
+                          - *a20
+                          - type: "null"
+                      resolvedAt:
+                        anyOf:
+                          - *a20
+                          - type: "null"
+                      closeOutcome:
+                        anyOf:
+                          - *a21
+                          - type: "null"
+                      existing: *a22
+                    required:
+                      - id
+                      - status
+                      - triggeredAt
+                      - lastUpdateAt
+                      - locationSource
+                      - approximate
+                      - lastLocation
+                      - lastAccuracyM
+                      - trackUrl
+                      - smsRecipients
+                      - smsBody
+                      - contacts
+                      - emailTargets
+                      - emailedCount
+                      - acknowledgedBy
+                      - acknowledgedAt
+                      - resolvedAt
+                      - closeOutcome
+                      - existing
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
       requestBody:
@@ -1856,22 +4210,61 @@ paths:
       x-source: apps/api/src/modules/sos/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SosStaffView"
+                required:
+                  - data
         "201":
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      parameters:
+        - name: window
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - 24h
   /sos/mine:
     get:
       summary: GET /sos/mine
       x-source: apps/api/src/modules/sos/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SosHistoryItem"
+                required:
+                  - data
         "201":
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      parameters:
+        - name: open
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - "1"
+              - "true"
   /sos/{id}:
     parameters:
       - name: id
@@ -1884,7 +4277,18 @@ paths:
       x-source: apps/api/src/modules/sos/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    anyOf:
+                      - $ref: "#/components/schemas/SosOwnerView"
+                      - $ref: "#/components/schemas/SosStaffView"
+                required:
+                  - data
         "201":
           $ref: "#/components/responses/Success"
         default:
@@ -1923,6 +4327,25 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                outcome:
+                  type: string
+                  enum:
+                    - citizen_safe_confirmed
+                    - responder_reached
+                    - false_alarm
+                    - could_not_reach
+                note:
+                  type: string
+                  maxLength: 500
+              required:
+                - outcome
   /sos/{id}/location:
     parameters:
       - name: id
@@ -1935,7 +4358,21 @@ paths:
       x-source: apps/api/src/modules/sos/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      ok:
+                        type: boolean
+                    required:
+                      - ok
+                required:
+                  - data
         "201":
           $ref: "#/components/responses/Success"
         default:
@@ -1976,7 +4413,16 @@ paths:
       x-source: apps/api/src/modules/sos/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SosOwnerView"
+                required:
+                  - data
         "201":
           $ref: "#/components/responses/Success"
         default:
@@ -1998,6 +4444,31 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              anyOf:
+                - type: object
+                  properties:
+                    target:
+                      type: string
+                      const: user
+                  required:
+                    - target
+                - type: object
+                  properties:
+                    target:
+                      type: string
+                      const: contact
+                    index:
+                      type: integer
+                      minimum: 0
+                      maximum: 4
+                  required:
+                    - target
+                    - index
   /track/{token}:
     parameters:
       - name: token
@@ -2011,9 +4482,18 @@ paths:
       security: []
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    oneOf:
+                      - $ref: "#/components/schemas/PublicTrackingActive"
+                      - $ref: "#/components/schemas/PublicTrackingClosed"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
   /users/me:
@@ -2022,11 +4502,63 @@ paths:
       x-source: apps/api/src/modules/users/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/User"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 60
+                language:
+                  type: string
+                  enum:
+                    - hi
+                    - en
+                textSize:
+                  type: string
+                  enum:
+                    - sm
+                    - md
+                    - lg
+                gender:
+                  anyOf:
+                    - type: string
+                      enum:
+                        - female
+                        - male
+                        - other
+                        - undisclosed
+                    - type: "null"
+                email:
+                  anyOf:
+                    - type: string
+                      maxLength: 254
+                      format: email
+                      pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+                    - type: "null"
+                jurisdictionId:
+                  type: string
+                villageOther:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+              additionalProperties: false
     delete:
       summary: DELETE /users/me
       x-source: apps/api/src/modules/users/routes.js
@@ -2037,27 +4569,94 @@ paths:
           $ref: "#/components/responses/Success"
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+              required:
+                - password
   /users/me/contacts:
     get:
       summary: GET /users/me/contacts
       x-source: apps/api/src/modules/users/contacts.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/EmergencyContact"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
     post:
       summary: POST /users/me/contacts
       x-source: apps/api/src/modules/users/contacts.js
       responses:
-        "200":
-          $ref: "#/components/responses/Success"
         "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/EmergencyContact"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                relation:
+                  type: string
+                  enum:
+                    - mother
+                    - father
+                    - husband
+                    - wife
+                    - brother
+                    - sister
+                    - son
+                    - daughter
+                    - friend
+                    - other
+                phone:
+                  type: string
+                  description: Indian mobile number, local ten-digit or +91 E.164 form.
+                email:
+                  anyOf:
+                    - type: string
+                      maxLength: 254
+                      format: email
+                      pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+                    - type: "null"
+              required:
+                - name
+                - relation
+                - phone
   /users/me/contacts/{contactId}:
     parameters:
       - name: contactId
@@ -2070,19 +4669,73 @@ paths:
       x-source: apps/api/src/modules/users/contacts.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/EmergencyContact"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                relation:
+                  type: string
+                  enum:
+                    - mother
+                    - father
+                    - husband
+                    - wife
+                    - brother
+                    - sister
+                    - son
+                    - daughter
+                    - friend
+                    - other
+                phone:
+                  type: string
+                  description: Indian mobile number, local ten-digit or +91 E.164 form.
+                email:
+                  anyOf:
+                    - type: string
+                      maxLength: 254
+                      format: email
+                      pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+                    - type: "null"
+              additionalProperties: false
     delete:
       summary: DELETE /users/me/contacts/{contactId}
       x-source: apps/api/src/modules/users/contacts.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      ok:
+                        type: boolean
+                    required:
+                      - ok
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
   /users/me/password:
@@ -2108,9 +4761,18 @@ paths:
       x-source: apps/api/src/modules/schemes/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SavedSchemeCard"
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
   /users/me/saved-schemes/{schemeId}:
@@ -2125,11 +4787,40 @@ paths:
       x-source: apps/api/src/modules/schemes/routes.js
       responses:
         "200":
-          $ref: "#/components/responses/Success"
-        "201":
-          $ref: "#/components/responses/Success"
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      schemeId: &a17
+                        type: string
+                      checkedDocuments:
+                        type: array
+                        items: *a17
+                    required:
+                      - schemeId
+                      - checkedDocuments
+                required:
+                  - data
         default:
           $ref: "#/components/responses/Error"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                checkedDocuments:
+                  maxItems: 30
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^[a-z0-9_]+$
     delete:
       summary: DELETE /users/me/saved-schemes/{schemeId}
       x-source: apps/api/src/modules/schemes/routes.js
@@ -2353,7 +5044,8 @@ paths:
   /cyber/analyze:
     post:
       summary: POST /cyber/analyze
-      description: Prefer shared/cyberAnalysis.js locally; no external reputation query. Submit text only with consent.
+      description: Prefer shared/cyberAnalysis.js locally; no external reputation query. Submit text only
+        with consent.
       x-status: implemented-staging
       x-role: public
       x-source: apps/api/src/modules/cyber/routes.js
@@ -3309,8 +6001,8 @@ paths:
   /aerial/surveys/{id}/observations/{observationId}/image:
     post:
       summary: Attach an authorized sample image for reviewer validation
-      description: Staff owner or admin with complaint scope. JPEG, PNG, WebP magic bytes; 5 MiB max. Only one image
-        per observation; explicit consent and attribution. Review reset on upload.
+      description: Staff owner or admin with complaint scope. JPEG, PNG, WebP magic bytes; 5 MiB max. Only
+        one image per observation; explicit consent and attribution. Review reset on upload.
       x-status: implemented-staging
       x-feature: aerialMonitoring
       x-source: apps/api/src/modules/aerial/routes.js
