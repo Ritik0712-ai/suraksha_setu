@@ -13,7 +13,10 @@
     "departments": "विभाग",
     "jurisdictions": "क्षेत्र",
     "audit": "ऑडिट लॉग",
-    "profile": "मेरी प्रोफ़ाइल"
+    "profile": "मेरी प्रोफ़ाइल",
+    "mfa": "दो-कारक प्रमाणीकरण",
+    "security": "सुरक्षा संचालन",
+    "aerial": "हवाई निगरानी"
   },
   "roles": {
     "authority": "अधिकारी",

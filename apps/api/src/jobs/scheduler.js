@@ -3,7 +3,7 @@ import { logger } from "../lib/logger.js";
 import { autoCloseStaleSos } from "./sosJobs.js";
 import { cleanupStaleUploads } from "./uploadJobs.js";
 import { keepAwakeTick } from "./keepAwake.js";
-import { retainAuditLogs, retainComplaints, retainSos } from "./retention.js";
+import { retainAuditLogs, retainComplaints, retainSos, retainSurveys } from "./retention.js";
 
 /** Background jobs (docs/02 §4.1 node-cron). Runs only in the server process, never in tests. */
 export function startJobs({ realtime, storage, publicUrl, retentionEnabled }) {
@@ -40,9 +40,13 @@ function scheduleRetention(storage) {
   const retention = cron.schedule(
     "25 10 * * *",
     async () => {
-      const results = await Promise.allSettled([retainSos(), retainComplaints({ storage })]);
+      const results = await Promise.allSettled([
+        retainSos(),
+        retainComplaints({ storage }),
+        retainSurveys({ storage }),
+      ]);
       results.forEach((result, index) => {
-        const job = index === 0 ? "SOS" : "complaints";
+        const job = ["SOS", "complaints", "surveys"][index];
         if (result.status === "fulfilled") logger.info({ job, ...result.value }, "retention run");
         else logger.error({ job, errorType: result.reason?.name }, "retention failed");
       });

@@ -586,3 +586,30 @@ describe("me too: nearby open complaints and support", () => {
     expect(res.status).toBe(409);
   });
 });
+
+it("replays the same account-bound client request without duplicating a complaint and detects conflicting payloads", async () => {
+  const body = {
+    category: "water_supply",
+    location: HERE,
+    clientRequestId: "5d234b7f-0d80-4a0e-b88c-5c9910f0d1d1",
+  };
+  const a = await file(body);
+  const b = await file(body);
+  expect(a.status).toBe(201);
+  expect(b.body.data.id).toBe(a.body.data.id);
+  expect(await Complaint.countDocuments()).toBe(1);
+  expect((await file({ ...body, description: "changed" })).status).toBe(409);
+});
+it("records original evidence and detects storage-byte tampering without exposing it to another citizen", async () => {
+  const upload = await uploadWith(SUGGESTION);
+  const made = await file({ uploadId: upload.uploadId, category: "water_supply", location: HERE });
+  expect(made.status).toBe(201);
+  const path = `/complaints/${made.body.data.id}/evidence-integrity`;
+  expect((await as("get", path)).body.data.original.status).toBe("verified");
+  const stored = await Upload.findById(upload.uploadId);
+  ctx.storage.files.get(stored.publicId).buffer = PNG;
+  expect((await as("get", path)).body.data.original.status).toBe("mismatch");
+  await createUser({ phone: "+919876543211", jurisdictionId: j.village._id });
+  const other = await loginAs(ctx.api, "9876543211");
+  expect((await other("get", path)).status).toBe(404);
+});

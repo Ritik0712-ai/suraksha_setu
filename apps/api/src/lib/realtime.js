@@ -1,7 +1,7 @@
 import { Server } from "socket.io";
 import { logger } from "./logger.js";
 import { verifyAccessToken } from "./tokens.js";
-import { loadUser } from "../middleware/auth.js";
+import { assertNativeSession, loadUser } from "../middleware/auth.js";
 
 // Rooms (docs/02 §7.4, docs/05 §7.6):
 //   user:<id>  every logged-in user          → notification:new, sos:acknowledged, sos:updated
@@ -16,7 +16,12 @@ function emitterFor(io) {
   return {
     /** To every officer whose jurisdiction is in the document's ancestors, plus admins. */
     toScope(doc, event, payload) {
-      const rooms = [...ids(doc.jurisdictionAncestors).map((id) => `jur:${id}`), "admin"];
+      const rooms = ["admin"];
+      for (const id of ids(doc.jurisdictionAncestors)) {
+        if (event.startsWith("complaint:") && doc.departmentId)
+          rooms.push(`jur:${id}:all`, `jur:${id}:dept:${doc.departmentId}`);
+        else rooms.push(`jur:${id}`);
+      }
       io.to(rooms).emit(event, payload);
     },
     toUser(userId, event, payload) {
@@ -40,7 +45,9 @@ export function createRealtime(httpServer, env) {
       const user = await loadUser(payload.sub);
       if (!user || user.status !== "active" || user.tokenVersion !== payload.ver)
         return next(new Error("UNAUTHENTICATED"));
+      await assertNativeSession(payload);
       socket.data.user = user;
+      socket.data.auth = payload;
       next();
     } catch (err) {
       next(new Error(err.code ?? "UNAUTHENTICATED"));
@@ -51,8 +58,45 @@ export function createRealtime(httpServer, env) {
     const user = socket.data.user;
     socket.join(`user:${user._id}`);
     if (user.role === "admin") socket.join("admin");
-    if (user.role === "authority")
-      for (const j of ids(user.authority?.jurisdictionIds)) socket.join(`jur:${j}`);
+    if (user.role === "authority") {
+      for (const j of ids(user.authority?.jurisdictionIds)) {
+        socket.join(`jur:${j}`);
+        socket.join(
+          user.authority?.departmentId
+            ? `jur:${j}:dept:${user.authority.departmentId}`
+            : `jur:${j}:all`,
+        );
+      }
+    }
+    const token = socket.data.auth;
+    const expiry = setTimeout(
+      () => socket.disconnect(true),
+      Math.max(0, token.exp * 1000 - Date.now()),
+    );
+    const check = setInterval(async () => {
+      try {
+        const fresh = await loadUser(token.sub);
+        if (
+          !fresh ||
+          fresh.status !== "active" ||
+          fresh.tokenVersion !== token.ver ||
+          fresh.role !== user.role ||
+          JSON.stringify(fresh.authority) !== JSON.stringify(user.authority)
+        ) {
+          socket.disconnect(true);
+          return;
+        }
+        await assertNativeSession(token);
+      } catch {
+        socket.disconnect(true);
+      }
+    }, 15_000);
+    expiry.unref?.();
+    check.unref?.();
+    socket.once("disconnect", () => {
+      clearTimeout(expiry);
+      clearInterval(check);
+    });
     logger.debug({ role: user.role }, "socket connected");
   });
 

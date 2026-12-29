@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import {
   AssignmentRounded,
+  SecurityRounded,
   BloodtypeRounded,
   CallRounded,
   FactCheckRounded,
@@ -13,6 +14,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useFeatures } from "../expansion/useFeatures.js";
 import { sosApi } from "../../api/endpoints.js";
 import { isSignedIn, useSession } from "../../stores/session.js";
 import { SahayakIcon } from "../../components/icons/index.jsx";
@@ -102,7 +104,13 @@ export default function HomePage() {
   const status = useSession((s) => s.status);
   const user = useSession((s) => s.user);
   const authed = isSignedIn(status);
-  const tiles = authed ? CITIZEN_TILES : GUEST_TILES;
+  const features = useFeatures();
+  const tiles = [
+    ...(authed ? CITIZEN_TILES : GUEST_TILES),
+    ...(features.cyberCentre
+      ? [{ to: "/cyber", key: "modules.cyber", icon: SecurityRounded }]
+      : []),
+  ];
   const firstName = user?.name?.split(/\s+/)[0];
   const isCitizen = status === "authed" && user?.role === "citizen";
   const openSos = useQuery({

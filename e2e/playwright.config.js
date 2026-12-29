@@ -27,8 +27,8 @@ export default defineConfig({
       command: "node e2e/stack.js",
       cwd: "..",
       url: `http://localhost:${API_PORT}/api/v1/health`,
-      timeout: 180_000,
-      reuseExistingServer: !process.env.CI,
+      timeout: 300_000,
+      reuseExistingServer: false,
       stdout: "pipe",
     },
     {
@@ -36,8 +36,8 @@ export default defineConfig({
       cwd: "..",
       env: { VITE_PROXY_TARGET: `http://localhost:${API_PORT}` },
       url: `http://localhost:${WEB_PORT}`,
-      timeout: 180_000,
-      reuseExistingServer: !process.env.CI,
+      timeout: 300_000,
+      reuseExistingServer: false,
     },
   ],
 });

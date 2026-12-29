@@ -29,6 +29,17 @@ const schema = z.object({
   // Set by Render itself (the service's public https URL). The API pings it in the daytime to
   // stay awake on the free plan (src/jobs/keepAwake.js); unset locally, so nothing is pinged.
   RENDER_EXTERNAL_URL: optional,
+  AUDIT_INTEGRITY_KEY: optional.refine((v) => !v || v.length >= 32, "use at least 32 characters"),
+  DATA_ENCRYPTION_KEYS: optional,
+  DATA_ENCRYPTION_ACTIVE_KEY: optional,
+  STAFF_MFA_REQUIRED: z
+    .enum(["0", "1"])
+    .default("0")
+    .transform((v) => v === "1"),
+  EXPANSION_ENABLED: z
+    .enum(["0", "1"])
+    .default("0")
+    .transform((v) => v === "1"),
   DATA_RETENTION_ENABLED: z
     .enum(["0", "1"])
     .default("0")

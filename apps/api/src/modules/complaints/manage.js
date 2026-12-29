@@ -1,3 +1,6 @@
+import { complaintPriority } from "../../../../../shared/complaintPriority.js";
+import { keyring, open } from "../../lib/protectedData.js";
+import { evidenceFor } from "../../lib/evidence.js";
 import { toCsv } from "../../lib/csv.js";
 import { AppError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
@@ -67,12 +70,13 @@ function tableRow(c, maps) {
     categorySource: c.categorySource,
     aiAccepted: c.categorySource === "ai_accepted",
     ageDays: ageDays(c),
+    priority: complaintPriority(c),
     reopenCount: c.reopenCount,
   };
 }
 
 /** Authority/admin side of complaints (docs/03 A-02, A-03). */
-export function createComplaintManager({ realtime, storage, mailer }) {
+export function createComplaintManager({ realtime, storage, mailer, env }) {
   async function load(user, id) {
     const c = await Complaint.findById(id).lean();
     if (!c) throw new AppError("NOT_FOUND", "complaint_not_found");
@@ -380,7 +384,11 @@ export function createComplaintManager({ realtime, storage, mailer }) {
     }
     const previous = c.resolutionImagePublicId;
     const updated = await write(c, {
-      set: { resolutionImageUrl: stored.url, resolutionImagePublicId: stored.publicId },
+      set: {
+        resolutionImageUrl: stored.url,
+        resolutionImagePublicId: stored.publicId,
+        resolutionEvidence: await evidenceFor(storage, stored, image.buffer, image.mime),
+      },
       events: [event(user, "resolution_photo", {})],
     }).catch(async (err) => {
       await storage.destroy(stored.publicId).catch(() => {});
@@ -394,6 +402,11 @@ export function createComplaintManager({ realtime, storage, mailer }) {
   async function revealPhone(user, id, target) {
     const c = await load(user, id);
     if (target === "onBehalf") {
+      if (c.onBehalfOf?.encryptedPhone) {
+        const ring = keyring(env);
+        if (!ring) throw new AppError("INTERNAL");
+        return open(c.onBehalfOf.encryptedPhone, ring, `complaint-phone:${c.complaintNo}`);
+      }
       if (!c.onBehalfOf?.phone) throw new AppError("NOT_FOUND");
       return c.onBehalfOf.phone;
     }

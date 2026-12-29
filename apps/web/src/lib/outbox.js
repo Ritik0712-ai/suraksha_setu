@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useSession } from "../stores/session.js";
 import { apiError } from "../api/client.js";
 
 // Complaints saved on the phone when the network dropped, sent automatically once it is back
@@ -10,8 +11,6 @@ import { apiError } from "../api/client.js";
 
 const DB = "ss_outbox";
 const STORE = "complaints";
-// Server keeps an unattached photo ~23 h (api jobs/uploadJobs.js); re-upload after 20 h.
-const UPLOAD_FRESH_MS = 20 * 3600 * 1000;
 
 let memory = [];
 let dbPromise = null;
@@ -109,7 +108,7 @@ export async function queueComplaint({ userId, body, photo = null, uploadedAt = 
   const item = {
     id: `c${Date.now()}${Math.random().toString(36).slice(2, 6)}`,
     userId,
-    body,
+    body: { ...body, clientRequestId: body.clientRequestId ?? globalThis.crypto.randomUUID() },
     photo,
     uploadedAt,
     savedAt: Date.now(),
@@ -129,20 +128,26 @@ const isUploadProblem = (e) => e.details?.some?.((d) => d.field === "uploadId");
 async function sendOne(item) {
   // Looked up at send time (the module is already loaded; this also lets tests mock it).
   const { complaintsApi } = await import("../api/endpoints.js");
-  let body = { ...item.body };
-  const stale = !item.uploadedAt || Date.now() - item.uploadedAt > UPLOAD_FRESH_MS;
-  if (item.photo && (!body.uploadId || stale)) {
-    const res = await complaintsApi.classify(item.photo);
+  let body = {
+    ...item.body,
+    clientRequestId: item.body.clientRequestId ?? globalThis.crypto.randomUUID(),
+  };
+  if (item.photo && !body.uploadId) {
+    const res = await complaintsApi.classify(item.photo, { expectedUserId: item.userId });
     body = { ...body, uploadId: res.uploadId };
   }
+  item.body = body;
+  await putItem(item);
   try {
-    return await complaintsApi.create(body);
+    return await complaintsApi.create(body, { expectedUserId: item.userId });
   } catch (err) {
     const e = apiError(err);
     // The uploaded photo expired on the server: send it again once.
     if (!e.network && isUploadProblem(e) && item.photo && body.uploadId === item.body.uploadId) {
-      const res = await complaintsApi.classify(item.photo);
-      return complaintsApi.create({ ...body, uploadId: res.uploadId });
+      const res = await complaintsApi.classify(item.photo, { expectedUserId: item.userId });
+      item.body = { ...body, uploadId: res.uploadId };
+      await putItem(item);
+      return complaintsApi.create(item.body, { expectedUserId: item.userId });
     }
     throw err;
   }
@@ -161,6 +166,7 @@ export async function flushOutbox(userId) {
   const sent = [];
   try {
     for (const item of items) {
+      if (useSession.getState().user?.id !== userId) break;
       try {
         const created = await sendOne(item);
         await deleteItem(item.id);

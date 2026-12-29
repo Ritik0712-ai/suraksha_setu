@@ -12,6 +12,7 @@ const UploadSchema = new Schema(
     purpose: { type: String, enum: C.uploadPurposes, required: true },
     imageUrl: { type: String, required: true },
     publicId: { type: String, required: true },
+    evidence: Schema.Types.Mixed,
     bytes: Number,
     width: Number,
     height: Number,

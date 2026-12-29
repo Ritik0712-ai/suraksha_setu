@@ -19,3 +19,10 @@ export { AuditLog } from "./AuditLog.js";
 export { UsageEvent } from "./UsageEvent.js";
 export { Counter } from "./Counter.js";
 export { Feedback } from "./Feedback.js";
+
+export { CyberFeedback } from "./CyberFeedback.js";
+
+export { SecurityIncident } from "./SecurityIncident.js";
+export { IntegrityEntry } from "./IntegrityEntry.js";
+
+export { Survey } from "./Survey.js";

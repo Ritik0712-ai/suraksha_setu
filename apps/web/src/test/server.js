@@ -43,6 +43,7 @@ export const apiErr = (status, code, message, details) =>
 
 // Default: logged out, healthy API.
 export const handlers = [
+  http.get("*/api/v1/features", () => HttpResponse.json({ data: {} })),
   http.get("*/ai-wake", () => HttpResponse.json({ status: "ok" })),
   http.get("*/api/v1/feedback/mine", () => HttpResponse.json({ data: {} })),
   http.get("*/api/v1/complaints/nearby", () => HttpResponse.json({ data: [] })),

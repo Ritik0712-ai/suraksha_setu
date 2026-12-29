@@ -1,6 +1,10 @@
 // User-facing API messages in both languages (docs/02 §7.1: errors come back in the request
 // language). Wording follows docs/03 so the UI can show them as-is.
 export const MESSAGES = {
+  idempotency_conflict: {
+    en: "This request ID was already used for different complaint data.",
+    hi: "यह अनुरोध आईडी अलग शिकायत के लिए पहले उपयोग हो चुकी है।",
+  },
   validation: {
     en: "Please check the highlighted fields.",
     hi: "कृपया चिह्नित जानकारी जाँचें।",
@@ -12,6 +16,18 @@ export const MESSAGES = {
   unauthenticated: {
     en: "Please log in again.",
     hi: "कृपया फिर से लॉग इन करें।",
+  },
+  mfa_required: {
+    en: "Enter a valid authenticator or recovery code.",
+    hi: "मान्य प्रमाणक या रिकवरी कोड दर्ज करें।",
+  },
+  mfa_unavailable: {
+    en: "Staff authentication enrollment is unavailable.",
+    hi: "कर्मचारी प्रमाणीकरण नामांकन उपलब्ध नहीं है।",
+  },
+  mfa_enrollment_required: {
+    en: "Contact the project team to enroll staff authentication.",
+    hi: "कर्मचारी प्रमाणीकरण नामांकन के लिए परियोजना टीम से संपर्क करें।",
   },
   token_expired: {
     en: "Your session has expired. Please log in again.",

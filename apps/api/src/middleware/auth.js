@@ -1,5 +1,6 @@
 import { AppError } from "../lib/errors.js";
 import { verifyAccessToken } from "../lib/tokens.js";
+import { Session } from "../models/Session.js";
 import { User } from "../models/User.js";
 
 // docs/05 §7.4: verify the access token, then load { _id, role, status, tokenVersion, authority }
@@ -28,6 +29,18 @@ export function readAccessToken(req, env) {
   return verifyAccessToken(token, env.JWT_ACCESS_SECRET);
 }
 
+export async function assertNativeSession(payload) {
+  if (!payload.nativeFamilyId) return;
+  const active = await Session.exists({
+    userId: payload.sub,
+    familyId: payload.nativeFamilyId,
+    channel: "native",
+    revokedAt: null,
+    expiresAt: { $gt: new Date() },
+  });
+  if (!active) throw new AppError("UNAUTHENTICATED");
+}
+
 export function requireAuth(env) {
   return async (req, _res, next) => {
     try {
@@ -36,6 +49,8 @@ export function requireAuth(env) {
       if (!user || user.status !== "active" || user.tokenVersion !== payload.ver)
         throw new AppError("UNAUTHENTICATED");
 
+      await assertNativeSession(payload);
+      req.auth = payload;
       req.user = user;
       next();
     } catch (err) {

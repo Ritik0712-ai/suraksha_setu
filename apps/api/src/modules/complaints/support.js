@@ -15,7 +15,7 @@ const OPEN = C.complaintStatus.filter((s) => s !== "RESOLVED" && s !== "REJECTED
 
 export function createSupportService() {
   /** GET /complaints/nearby — open, same category, ≤ 500 m (or the citizen's village). */
-  async function nearby(user, { category, lat, lng }) {
+  async function nearby(user, { category, lat, lng, accuracyM }) {
     let center = lat !== undefined ? toPoint({ lat, lng }) : null;
     if (!center) {
       const home = await Jurisdiction.findById(user.jurisdictionId).select("centroid").lean();
@@ -47,6 +47,12 @@ export function createSupportService() {
         distanceM(here, { lat: c.location.coordinates[1], lng: c.location.coordinates[0] }),
       ),
       supporterCount: c.supporterCount ?? 0,
+      duplicateHint: {
+        categoryMatch: true,
+        distanceUncertain: lat === undefined || accuracyM === undefined || accuracyM > 100,
+        accuracyM: accuracyM ?? null,
+        advisory: true,
+      },
       supportedByMe: (c.supporters ?? []).some((id) => String(id) === me),
       createdAt: c.createdAt,
     }));

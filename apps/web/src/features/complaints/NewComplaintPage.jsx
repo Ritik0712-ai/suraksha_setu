@@ -474,12 +474,12 @@ function ReviewStep({ goTo, onSubmitted, onQueued, onMeToo }) {
   const userId = useSession((x) => x.user?.id ?? null);
 
   // No internet: save the complaint (and photo) on this phone; OutboxRunner sends it later.
-  const saveForLater = async () => {
+  const saveForLater = async (body) => {
     let photo = draft.offlinePhoto;
     if (!photo && draft.photo) photo = await compressPhoto(draft.photo.file).catch(() => null);
     await queueComplaint({
       userId,
-      body: buildComplaintBody(draft),
+      body,
       photo,
       uploadedAt: draft.upload?.at ?? null,
     });
@@ -489,16 +489,21 @@ function ReviewStep({ goTo, onSubmitted, onQueued, onMeToo }) {
   const submit = async () => {
     setBusy(true);
     setError(null);
+    const body = {
+      ...buildComplaintBody(draft),
+      clientRequestId: draft.clientRequestId ?? globalThis.crypto.randomUUID(),
+    };
+    draft.update({ clientRequestId: body.clientRequestId });
     try {
       if (draft.offlinePhoto || (typeof navigator !== "undefined" && navigator.onLine === false))
         throw Object.assign(new Error("offline"), { offline: true });
-      const created = await complaintsApi.create(buildComplaintBody(draft));
+      const created = await complaintsApi.create(body, { expectedUserId: userId });
       onSubmitted(created);
     } catch (err) {
       const e = apiError(err);
       if (e.network && userId) {
         try {
-          await saveForLater();
+          await saveForLater(body);
           return;
         } catch {
           // fall through to the error below

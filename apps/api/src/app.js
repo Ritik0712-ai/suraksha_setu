@@ -9,6 +9,12 @@ import { createMailer } from "./lib/mailer.js";
 import { createAuthLimiters } from "./middleware/rateLimits.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 import { createAuthService } from "./modules/auth/service.js";
+import { aerialRouter } from "./modules/aerial/routes.js";
+import { securityObserver } from "./modules/security/events.js";
+import { securityRouter } from "./modules/security/routes.js";
+import { mfaRouter } from "./modules/security/mfaRoutes.js";
+import { cyberRouter } from "./modules/cyber/routes.js";
+import { nativeAuthRouter } from "./modules/auth/native.js";
 import { authRouter } from "./modules/auth/routes.js";
 import { usersRouter } from "./modules/users/routes.js";
 import { adminRouter } from "./modules/admin/routes.js";
@@ -52,8 +58,8 @@ export function createApp({
   const mail = mailer ?? createMailer(env);
   const auth = createAuthService({ env, mailer: mail });
   const sos = createSosService({ env, mailer: mail, realtime });
-  const complaints = createComplaintService({ realtime, storage, ai });
-  const manager = createComplaintManager({ realtime, storage, mailer: mail });
+  const complaints = createComplaintService({ realtime, storage, ai, env });
+  const manager = createComplaintManager({ realtime, storage, mailer: mail, env });
   const limiters = createAuthLimiters(rateLimits, env);
 
   app.disable("x-powered-by");
@@ -70,11 +76,30 @@ export function createApp({
   app.use(mongoSanitize());
   app.use(pinoHttp({ logger, serializers: { req: serializeRequest } }));
 
+  if (env.EXPANSION_ENABLED) app.use(securityObserver(env));
   const v1 = express.Router();
   v1.use("/health", healthRouter({ env, fetchImpl }));
   // Emergency actions must remain available even when other API calls exhaust the budget.
   v1.use("/sos", sosRouter({ env, sos }));
   v1.use(limiters.general);
+  v1.get("/features", (_req, res) =>
+    res.json({
+      data: {
+        contractVersion: "1.1",
+        nativeAuth: env.EXPANSION_ENABLED,
+        cyberCentre: env.EXPANSION_ENABLED,
+        securityOperations: env.EXPANSION_ENABLED,
+        aerialMonitoring: env.EXPANSION_ENABLED,
+      },
+    }),
+  );
+  if (env.EXPANSION_ENABLED) v1.use("/auth/native", nativeAuthRouter({ env, auth, limiters }));
+  if (env.EXPANSION_ENABLED) {
+    v1.use("/security/mfa", mfaRouter({ env, auth, limiters }));
+    v1.use("/security", securityRouter({ env }));
+    v1.use("/cyber", cyberRouter({ env }));
+    v1.use("/aerial", aerialRouter({ env, storage }));
+  }
   v1.use("/auth", authRouter({ env, auth, limiters }));
   v1.use("/users/me/saved-schemes", savedSchemesRouter({ env }));
   v1.use("/users", usersRouter({ env, auth }));

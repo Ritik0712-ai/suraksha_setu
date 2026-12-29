@@ -25,6 +25,7 @@ const optionalText = (max) =>
     .transform((v) => (v ? v : undefined));
 
 export const createBody = z.object({
+  clientRequestId: z.uuid().optional(),
   // Absent when the citizen reports without a photo (docs/03 S-10 step 1). The AI suggestion is
   // read from the upload record, never from the body (docs/05 §5.7).
   uploadId: objectId.optional(),
@@ -116,6 +117,7 @@ export const nearbyQuery = z
     category: z.enum(C.complaintCategories),
     lat: z.coerce.number().min(-90).max(90).optional(),
     lng: z.coerce.number().min(-180).max(180).optional(),
+    accuracyM: z.coerce.number().min(0).max(100000).optional(),
   })
   .refine((v) => (v.lat === undefined) === (v.lng === undefined), {
     path: ["lat"],

@@ -1,3 +1,4 @@
+import { api } from "../../api/client.js";
 import { useState } from "react";
 import {
   Box,
@@ -383,6 +384,7 @@ export default function ComplaintManagePage() {
   const [category, setCategory] = useState(null);
   const [phones, setPhones] = useState({});
   const [viewer, setViewer] = useState(null);
+  const [integrity, setIntegrity] = useState(null);
   const q = useQuery({
     queryKey: ["admin", "complaint", id],
     queryFn: () => complaintsApi.get(id),
@@ -444,6 +446,41 @@ export default function ComplaintManagePage() {
         </Typography>
       </Stack>
 
+      {c.priority && (
+        <Section title={t("priority.title", { ns: "expansion" })}>
+          <Typography>
+            {t("priority.score", { ns: "expansion", score: c.priority.score })}
+          </Typography>
+          {c.priority.factors.map((f) => (
+            <Typography key={f.id}>
+              {t(`priority.${f.id}`, { ns: "expansion" })}: +{f.points}
+            </Typography>
+          ))}
+        </Section>
+      )}
+      {(c.imageUrl || c.resolutionImageUrl) && (
+        <Section title={t("evidence.title", { ns: "expansion" })}>
+          <Button
+            variant="outlined"
+            onClick={async () => {
+              try {
+                setIntegrity((await api.get(`/complaints/${c.id}/evidence-integrity`)).data.data);
+              } catch (err) {
+                toast(apiError(err).message, "error");
+              }
+            }}
+          >
+            {t("evidence.check", { ns: "expansion" })}
+          </Button>
+          {integrity &&
+            Object.entries(integrity).map(([kind, value]) => (
+              <Typography key={kind}>
+                {t(`evidence.${kind}`, { ns: "expansion" })}:{" "}
+                {t(`evidence.${value.status}`, { ns: "expansion" })}
+              </Typography>
+            ))}
+        </Section>
+      )}
       <Box
         sx={{
           display: "grid",

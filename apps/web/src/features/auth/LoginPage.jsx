@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Box, Divider, Link, Stack, Typography } from "@mui/material";
+import { Box, Divider, Link, Stack, TextField, Typography } from "@mui/material";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -26,6 +26,8 @@ export default function LoginPage() {
   const next = params.get("next");
   const setSession = useSession((s) => s.setSession);
   const [formError, setFormError] = useState(null);
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaCode, setMfaCode] = useState("");
   const {
     control,
     register,
@@ -51,11 +53,13 @@ export default function LoginPage() {
       const session = await authApi.login({
         phone: toTenDigits(values.phone),
         password: values.password,
+        ...(mfaCode ? { mfaCode } : {}),
       });
       setSession(session);
       navigate(isStaff(session.user) ? "/portal" : safeNext(next), { replace: true });
     } catch (err) {
       const e = apiError(err);
+      if (e.code === "MFA_REQUIRED") setMfaRequired(true);
       setFormError(e.network ? t("states.networkError", { ns: "common" }) : e.message);
     }
   };
@@ -89,6 +93,16 @@ export default function LoginPage() {
           error={Boolean(errors.password)}
           helperText={fieldError(errors.password)}
         />
+        {mfaRequired && (
+          <TextField
+            label={t("mfaCode")}
+            value={mfaCode}
+            onChange={(e) => setMfaCode(e.target.value)}
+            autoComplete="one-time-code"
+            required
+            inputProps={{ maxLength: 32 }}
+          />
+        )}
         {formError && <Notice kind="error">{formError}</Notice>}
         <SubmitButton busy={isSubmitting}>{t("login.submit")}</SubmitButton>
         <Link component={RouterLink} to="/forgot-password" sx={{ alignSelf: "flex-start", py: 1 }}>

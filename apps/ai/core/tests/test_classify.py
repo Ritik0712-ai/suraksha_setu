@@ -145,7 +145,7 @@ def test_fetch_failure_is_502(client, monkeypatch):
     def boom(*_a, **_k):
         raise OSError("connection refused")
 
-    monkeypatch.setattr(images.urllib.request, "urlopen", boom)
+    monkeypatch.setattr(images, "_open_image", boom)
     res = post(client, {"imageUrl": URL})
     assert res.status_code == 502
     assert res.json()["error"]["code"] == "FETCH_FAILED"
@@ -159,9 +159,7 @@ def test_oversized_download_is_refused(monkeypatch):
         def __exit__(self, *a):
             return False
 
-    monkeypatch.setattr(
-        images.urllib.request, "urlopen", lambda *a, **k: Resp(b"x" * (images.MAX_BYTES + 10))
-    )
+    monkeypatch.setattr(images, "_open_image", lambda *a, **k: Resp(b"x" * (images.MAX_BYTES + 10)))
     with pytest.raises(ImageRejected) as err:
         images.fetch_image(URL)
     assert err.value.code == "TOO_LARGE"
@@ -170,3 +168,10 @@ def test_oversized_download_is_refused(monkeypatch):
 def test_health_reports_loaded_model(client):
     res = client.get("/internal/health", headers={"X-Internal-Key": KEY})
     assert res.json()["modelVersion"] == "civic_cnn_test"
+
+
+def test_redirect_rechecks_destination():
+    handler = images._AllowedRedirectHandler()
+    with pytest.raises(ImageRejected) as err:
+        handler.redirect_request(None, None, 302, "Found", {}, "http://127.0.0.1/private")
+    assert err.value.code == "HOST_NOT_ALLOWED"

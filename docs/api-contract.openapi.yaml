@@ -1,8 +1,10 @@
 openapi: 3.1.0
 info:
   title: Suraksha Setu shared REST API
-  version: 1.0-baseline
-  description: Baseline source 7bddbe5; existing Zod validators and response serializers are authoritative. Native endpoints are proposed until marked implemented in feature-status.md.
+  version: 1.1.0-expansion
+  description: Shared contract for reviewed feature branch feat/multidisciplinary-expansion. Features gated by
+    EXPANSION_ENABLED; production main remains 7bddbe5. Source validators and response serializers are
+    authoritative for existing legacy routes. See mobile-integration.md and feature-status.md.
 servers:
   - url: https://suraksha-setu-api-jrcl.onrender.com/api/v1
   - url: http://10.0.2.2:5000/api/v1
@@ -22,47 +24,668 @@ components:
   schemas:
     Error:
       type: object
-      required: [error]
+      required:
+        - error
       properties:
         error:
           type: object
-          required: [code, message]
+          required:
+            - code
+            - message
           properties:
             code:
-              enum: [VALIDATION_ERROR, UNAUTHENTICATED, TOKEN_EXPIRED, FORBIDDEN, NOT_FOUND, CONFLICT, ACCOUNT_LOCKED, RATE_LIMITED, INTERNAL, AI_UNAVAILABLE]
-            message: { type: string }
+              enum:
+                - VALIDATION_ERROR
+                - UNAUTHENTICATED
+                - TOKEN_EXPIRED
+                - FORBIDDEN
+                - NOT_FOUND
+                - CONFLICT
+                - ACCOUNT_LOCKED
+                - RATE_LIMITED
+                - INTERNAL
+                - AI_UNAVAILABLE
+                - MFA_REQUIRED
+            message:
+              type: string
             details:
               type: array
               items:
                 type: object
                 properties:
-                  field: { type: string }
-                  issue: { type: string }
+                  field:
+                    type: string
+                  issue:
+                    type: string
     Login:
       type: object
-      required: [phone, password]
+      required:
+        - phone
+        - password
       properties:
-        phone: { type: string }
-        password: { type: string, minLength: 1, maxLength: 200 }
+        phone:
+          type: string
+        password:
+          type: string
+          minLength: 1
+          maxLength: 200
+        mfaCode:
+          type: string
+          minLength: 6
+          maxLength: 32
     Refresh:
       type: object
-      required: [refreshToken]
+      required:
+        - refreshToken
       properties:
-        refreshToken: { type: string, minLength: 43, maxLength: 43 }
+        refreshToken:
+          type: string
+          minLength: 43
+          maxLength: 43
+          pattern: ^[A-Za-z0-9_-]{43}$
     NativeTokens:
       type: object
-      required: [data]
+      required:
+        - data
       properties:
         data:
           type: object
-          required: [accessToken, expiresIn, user, refreshToken, refreshExpiresAt, familyId]
+          required:
+            - accessToken
+            - expiresIn
+            - user
+            - refreshToken
+            - refreshExpiresAt
+            - familyId
           properties:
-            accessToken: { type: string }
-            expiresIn: { type: integer, const: 900 }
-            user: { type: object, description: User.toSelfJSON() }
-            refreshToken: { type: string }
-            refreshExpiresAt: { type: string, format: date-time }
-            familyId: { type: string, format: uuid }
+            accessToken:
+              type: string
+            expiresIn:
+              type: integer
+              const: 900
+            user:
+              $ref: "#/components/schemas/User"
+            refreshToken:
+              type: string
+            refreshExpiresAt:
+              type: string
+              format: date-time
+            familyId:
+              type: string
+              format: uuid
+    Register:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 60
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 30
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          description: Minimum 8 characters, max 72 UTF-8 bytes, not only digits.
+        jurisdictionId: &a1
+          type: string
+          pattern: ^[a-fA-F0-9]{24}$
+        villageOther:
+          type: string
+          minLength: 2
+          maxLength: 80
+        language:
+          type: string
+          enum:
+            - hi
+            - en
+        gender:
+          type: string
+          enum:
+            - female
+            - male
+            - other
+            - undisclosed
+        consent:
+          const: true
+      required:
+        - name
+        - phone
+        - password
+        - consent
+      additionalProperties: false
+      anyOf:
+        - required:
+            - jurisdictionId
+        - required:
+            - villageOther
+    PasswordChange:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+          maxLength: 200
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 72
+          description: Minimum 8 characters, max 72 UTF-8 bytes, not only digits.
+      required:
+        - currentPassword
+        - newPassword
+      additionalProperties: false
+    User:
+      type: object
+      properties:
+        id: *a1
+        name:
+          type: string
+        phone:
+          anyOf:
+            - type: string
+            - type: "null"
+        email:
+          anyOf:
+            - type: string
+            - type: "null"
+        role:
+          type: string
+          enum:
+            - citizen
+            - authority
+            - admin
+        status:
+          type: string
+        language:
+          type: string
+          enum:
+            - hi
+            - en
+        textSize:
+          type: string
+          enum:
+            - sm
+            - md
+            - lg
+        gender:
+          anyOf:
+            - type: string
+            - type: "null"
+        jurisdictionId:
+          anyOf:
+            - *a1
+            - type: "null"
+        villageOther:
+          anyOf:
+            - type: string
+            - type: "null"
+        emergencyContactCount:
+          type: integer
+        authority:
+          anyOf:
+            - type: object
+              properties:
+                title:
+                  anyOf:
+                    - type: string
+                    - type: "null"
+                jurisdictionIds:
+                  type: array
+                  items: *a1
+                departmentId:
+                  anyOf:
+                    - *a1
+                    - type: "null"
+              required:
+                - title
+                - jurisdictionIds
+                - departmentId
+              additionalProperties: false
+            - type: "null"
+        mustChangePassword: &a3
+          type: boolean
+        createdAt: &a2
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - phone
+        - email
+        - role
+        - status
+        - language
+        - textSize
+        - gender
+        - jurisdictionId
+        - villageOther
+        - emergencyContactCount
+        - authority
+        - mustChangePassword
+        - createdAt
+      additionalProperties: false
+    WebTokens:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            accessToken:
+              type: string
+            expiresIn:
+              const: 900
+            user:
+              $ref: "#/components/schemas/User"
+          required:
+            - accessToken
+            - expiresIn
+            - user
+          additionalProperties: false
+      required:
+        - data
+      additionalProperties: false
+    Fix:
+      type: object
+      properties:
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+        accuracyM:
+          type: number
+          minimum: 0
+          maximum: 100000
+      required:
+        - lat
+        - lng
+      additionalProperties: false
+    SosTrigger:
+      type: object
+      properties:
+        source:
+          type: string
+          enum:
+            - gps
+            - last_known
+            - village
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+        accuracyM:
+          type: number
+          minimum: 0
+          maximum: 100000
+        triggeredAt: *a2
+        createdVia:
+          type: string
+          enum:
+            - online
+            - offline_retry
+      required:
+        - source
+      additionalProperties: false
+      description: Coordinates required unless source is village. Server validates India bounding range.
+    ComplaintCreate:
+      type: object
+      properties:
+        category:
+          type: string
+          enum:
+            - road_damage
+            - garbage
+            - streetlight
+            - waterlogging
+            - water_supply
+            - encroachment
+            - other
+        clientRequestId: &a5
+          type: string
+          format: uuid
+        uploadId: *a1
+        description:
+          type: string
+          maxLength: 500
+        landmark:
+          type: string
+          maxLength: 100
+        location:
+          $ref: "#/components/schemas/Fix"
+        onBehalfOf:
+          anyOf:
+            - type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 60
+                phone:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+              required:
+                - name
+              additionalProperties: false
+            - type: "null"
+      required:
+        - category
+      additionalProperties: false
+      description: Optional clientRequestId identifies one submission for the signed-in citizen; same normalized
+        payload replays existing response (201), different payload returns 409. Preserve uploadId for retries.
+    CyberResult:
+      type: object
+      properties:
+        version:
+          type: string
+        verdict: &a8
+          type: string
+          enum:
+            - suspicious
+            - unknown
+            - lower_risk
+        indicatorScore:
+          type: integer
+          minimum: 0
+        confidence:
+          type: string
+          enum:
+            - strong_indicators
+            - moderate_indicators
+            - limited_indicators
+        signals:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              weight:
+                type: integer
+            required:
+              - id
+              - weight
+            additionalProperties: false
+        normalizedHosts:
+          type: array
+          items:
+            type: string
+        reputationChecked:
+          const: false
+      required:
+        - version
+        - verdict
+        - indicatorScore
+        - confidence
+        - signals
+        - normalizedHosts
+        - reputationChecked
+      additionalProperties: false
+    SurveyInput:
+      type: object
+      properties:
+        polygon:
+          type: array
+          items: &a4
+            type: object
+            properties:
+              lat:
+                type: number
+                minimum: 6
+                maximum: 38
+              lng:
+                type: number
+                minimum: 68
+                maximum: 98
+            required:
+              - lat
+              - lng
+            additionalProperties: false
+          minItems: 3
+          maxItems: 100
+        altitudeM:
+          type: number
+          minimum: 10
+          maximum: 500
+        sensorWidthMm:
+          type: number
+          minimum: 1
+          maximum: 100
+        sensorHeightMm:
+          type: number
+          minimum: 1
+          maximum: 100
+        focalLengthMm:
+          type: number
+          minimum: 1
+          maximum: 200
+        imageWidthPx:
+          type: integer
+          minimum: 100
+          maximum: 30000
+        imageHeightPx:
+          type: integer
+          minimum: 100
+          maximum: 30000
+        sideOverlap:
+          type: number
+          minimum: 0
+          maximum: 0.95
+        forwardOverlap:
+          type: number
+          minimum: 0
+          maximum: 0.95
+        speedMps:
+          type: number
+          minimum: 1
+          maximum: 50
+        enduranceMin:
+          type: number
+          minimum: 1
+          maximum: 300
+        reservePercent:
+          type: number
+          minimum: 10
+          maximum: 90
+        turnSeconds:
+          type: number
+          minimum: 0
+          maximum: 120
+        transitM:
+          type: number
+          minimum: 0
+          maximum: 20000
+        windEastMps:
+          type: number
+          minimum: -50
+          maximum: 50
+        windNorthMps:
+          type: number
+          minimum: -50
+          maximum: 50
+      required:
+        - polygon
+        - altitudeM
+        - sensorWidthMm
+        - sensorHeightMm
+        - focalLengthMm
+        - imageWidthPx
+        - imageHeightPx
+        - sideOverlap
+        - forwardOverlap
+        - speedMps
+        - enduranceMin
+        - reservePercent
+        - turnSeconds
+        - transitM
+        - windEastMps
+        - windNorthMps
+      additionalProperties: false
+    SurveyPlan:
+      type: object
+      properties:
+        areaM2:
+          type: number
+        footprintWidthM:
+          type: number
+        footprintHeightM:
+          type: number
+        gsdCmPx:
+          type: number
+        gsdHeightCmPx:
+          type: number
+        lineSpacingM:
+          type: number
+        photoSpacingM:
+          type: number
+        estimatedImages:
+          type: number
+        surveyM:
+          type: number
+        connectorM:
+          type: number
+        transitM:
+          type: number
+        routeM:
+          type: number
+        calmMin:
+          type: number
+        usableMin:
+          type: number
+        reserveMin:
+          type: number
+        turnCount:
+          type: number
+        windMin: &a15
+          anyOf:
+            - type: number
+            - type: "null"
+        withinReserve: *a3
+        polygon:
+          type: array
+          items: *a4
+        waypoints:
+          type: array
+          items: *a4
+        assumptions:
+          type: array
+          items:
+            type: string
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              id: *a1
+              complaintNo:
+                type: string
+              category:
+                type: string
+                enum:
+                  - road_damage
+                  - garbage
+                  - streetlight
+                  - waterlogging
+                  - water_supply
+                  - encroachment
+                  - other
+              status:
+                type: string
+                enum:
+                  - SUBMITTED
+                  - VERIFIED
+                  - ASSIGNED
+                  - IN_PROGRESS
+                  - RESOLVED
+                  - REJECTED
+              location:
+                type: object
+            required:
+              - id
+              - complaintNo
+              - category
+              - status
+              - location
+            additionalProperties: false
+      required:
+        - areaM2
+        - footprintWidthM
+        - footprintHeightM
+        - gsdCmPx
+        - gsdHeightCmPx
+        - lineSpacingM
+        - photoSpacingM
+        - estimatedImages
+        - surveyM
+        - connectorM
+        - transitM
+        - routeM
+        - calmMin
+        - usableMin
+        - reserveMin
+        - turnCount
+        - windMin
+        - withinReserve
+        - polygon
+        - waypoints
+        - assumptions
+      additionalProperties: false
+    Survey:
+      type: object
+      properties:
+        _id: *a1
+        ownerId: *a1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        input:
+          $ref: "#/components/schemas/SurveyInput"
+        plan:
+          $ref: "#/components/schemas/SurveyPlan"
+        observations:
+          type: array
+          items: &a13
+            type: object
+            properties: &a11
+              complaintId: *a1
+              note:
+                type: string
+                minLength: 2
+                maxLength: 300
+              source:
+                type: string
+                enum:
+                  - simulated
+                  - imported
+              attribution:
+                type: string
+                maxLength: 200
+            required: &a12
+              - complaintId
+              - note
+              - source
+            additionalProperties: true
+        createdAt: *a2
+        updatedAt: *a2
+      required:
+        - _id
+        - ownerId
+        - name
+        - input
+        - plan
+        - observations
+      additionalProperties: true
   responses:
     Success:
       description: Success (data envelope; see operation source for payload)
@@ -70,251 +693,376 @@ components:
         application/json:
           schema:
             type: object
-            required: [data]
+            required:
+              - data
             properties:
               data: {}
     Error:
       description: API error
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema:
+            $ref: "#/components/schemas/Error"
 paths:
   /admin/analytics:
     get:
       summary: GET /admin/analytics
       x-source: apps/api/src/modules/admin/overview.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/audit-logs:
     get:
       summary: GET /admin/audit-logs
       x-source: apps/api/src/modules/admin/manage.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/departments:
     get:
       summary: GET /admin/departments
       x-source: apps/api/src/modules/admin/manage.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     post:
       summary: POST /admin/departments
       x-source: apps/api/src/modules/admin/manage.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/departments/{id}:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     patch:
       summary: PATCH /admin/departments/{id}
       x-source: apps/api/src/modules/admin/manage.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/emergency-services:
     get:
       summary: GET /admin/emergency-services
       x-source: apps/api/src/modules/emergency/admin.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     post:
       summary: POST /admin/emergency-services
       x-source: apps/api/src/modules/emergency/admin.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/emergency-services/import:
     post:
       summary: POST /admin/emergency-services/import
       x-source: apps/api/src/modules/emergency/admin.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/emergency-services/template.csv:
     get:
       summary: GET /admin/emergency-services/template.csv
       x-source: apps/api/src/modules/emergency/admin.js
       responses:
-        '200': { description: Binary or CSV download }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          description: Binary or CSV download
+        default:
+          $ref: "#/components/responses/Error"
   /admin/emergency-services/{id}:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     patch:
       summary: PATCH /admin/emergency-services/{id}
       x-source: apps/api/src/modules/emergency/admin.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/jurisdictions:
     get:
       summary: GET /admin/jurisdictions
       x-source: apps/api/src/modules/admin/manage.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     post:
       summary: POST /admin/jurisdictions
       x-source: apps/api/src/modules/admin/manage.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/jurisdictions/{id}:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     patch:
       summary: PATCH /admin/jurisdictions/{id}
       x-source: apps/api/src/modules/admin/manage.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/meta:
     get:
       summary: GET /admin/meta
       x-source: apps/api/src/modules/admin/overview.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/overview:
     get:
       summary: GET /admin/overview
       x-source: apps/api/src/modules/admin/overview.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/schemes:
     get:
       summary: GET /admin/schemes
       x-source: apps/api/src/modules/schemes/admin.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     post:
       summary: POST /admin/schemes
       x-source: apps/api/src/modules/schemes/admin.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/schemes/{id}:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       summary: GET /admin/schemes/{id}
       x-source: apps/api/src/modules/schemes/admin.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     patch:
       summary: PATCH /admin/schemes/{id}
       x-source: apps/api/src/modules/schemes/admin.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     delete:
       summary: DELETE /admin/schemes/{id}
       x-source: apps/api/src/modules/schemes/admin.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/schemes/{id}/duplicate:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /admin/schemes/{id}/duplicate
       x-source: apps/api/src/modules/schemes/admin.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/schemes/{id}/publish:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /admin/schemes/{id}/publish
       x-source: apps/api/src/modules/schemes/admin.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/schemes/{id}/unpublish:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /admin/schemes/{id}/unpublish
       x-source: apps/api/src/modules/schemes/admin.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/schemes/{id}/verify:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /admin/schemes/{id}/verify
       x-source: apps/api/src/modules/schemes/admin.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/users:
     get:
       summary: GET /admin/users
       x-source: apps/api/src/modules/admin/manage.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     post:
       summary: POST /admin/users
       x-source: apps/api/src/modules/admin/manage.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/users/{id}:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     patch:
       summary: PATCH /admin/users/{id}
       x-source: apps/api/src/modules/admin/manage.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /admin/users/{id}/reset-code:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /admin/users/{id}/reset-code
       x-source: apps/api/src/modules/admin/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /auth/login:
     post:
       summary: POST /auth/login
@@ -324,156 +1072,250 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/Login' }
+            schema:
+              $ref: "#/components/schemas/Login"
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /auth/logout:
     post:
       summary: POST /auth/logout
       x-source: apps/api/src/modules/auth/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /auth/logout-all:
     post:
       summary: POST /auth/logout-all
       x-source: apps/api/src/modules/auth/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /auth/me:
     get:
       summary: GET /auth/me
       x-source: apps/api/src/modules/auth/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/User"
+                required:
+                  - data
+                additionalProperties: false
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /auth/password/forgot:
     post:
       summary: POST /auth/password/forgot
       x-source: apps/api/src/modules/auth/routes.js
       security: []
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /auth/password/reset:
     post:
       summary: POST /auth/password/reset
       x-source: apps/api/src/modules/auth/routes.js
       security: []
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /auth/refresh:
     post:
       summary: POST /auth/refresh
       x-source: apps/api/src/modules/auth/routes.js
-      security: [{ refreshCookie: [] }]
+      security:
+        - refreshCookie: []
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /auth/register:
     post:
       summary: POST /auth/register
       x-source: apps/api/src/modules/auth/routes.js
       security: []
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Register"
   /chat/sessions:
     post:
       summary: POST /chat/sessions
       x-source: apps/api/src/modules/chat/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     get:
       summary: GET /chat/sessions
       x-source: apps/api/src/modules/chat/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /chat/sessions/{id}:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       summary: GET /chat/sessions/{id}
       x-source: apps/api/src/modules/chat/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     delete:
       summary: DELETE /chat/sessions/{id}
       x-source: apps/api/src/modules/chat/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /chat/sessions/{id}/messages:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /chat/sessions/{id}/messages
       x-source: apps/api/src/modules/chat/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /chat/sessions/{id}/messages/{messageId}/letter:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
-      - { name: messageId, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: messageId
+        in: path
+        required: true
+        schema:
+          type: string
     put:
       summary: PUT /chat/sessions/{id}/messages/{messageId}/letter
       x-source: apps/api/src/modules/chat/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /chat/warmup:
     get:
       summary: GET /chat/warmup
       x-source: apps/api/src/modules/chat/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /client-errors:
     post:
       summary: POST /client-errors
       x-source: apps/api/src/modules/events/routes.js
       security: []
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints:
     get:
       summary: GET /complaints
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     post:
       summary: POST /complaints
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComplaintCreate"
   /complaints/classify:
     post:
       summary: POST /complaints/classify
@@ -484,115 +1326,182 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              required: [image]
+              required:
+                - image
               properties:
-                image: { type: string, format: binary, description: JPEG PNG or WebP up to 5 MiB }
+                image:
+                  type: string
+                  format: binary
+                  description: JPEG PNG or WebP up to 5 MiB
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/classify/warmup:
     get:
       summary: GET /complaints/classify/warmup
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/export.csv:
     get:
       summary: GET /complaints/export.csv
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { description: Binary or CSV download }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          description: Binary or CSV download
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/mine:
     get:
       summary: GET /complaints/mine
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/nearby:
     get:
       summary: GET /complaints/nearby
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/route-preview:
     get:
       summary: GET /complaints/route-preview
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/{id}:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       summary: GET /complaints/{id}
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/{id}/assign:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     patch:
       summary: PATCH /complaints/{id}/assign
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/{id}/assign-options:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       summary: GET /complaints/{id}/assign-options
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/{id}/category:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     patch:
       summary: PATCH /complaints/{id}/category
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/{id}/notes:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /complaints/{id}/notes
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/{id}/reopen:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /complaints/{id}/reopen
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/{id}/resolution-photo:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /complaints/{id}/resolution-photo
       x-source: apps/api/src/modules/complaints/routes.js
@@ -602,475 +1511,1843 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              required: [image]
+              required:
+                - image
               properties:
-                image: { type: string, format: binary, description: JPEG PNG or WebP up to 5 MiB }
+                image:
+                  type: string
+                  format: binary
+                  description: JPEG PNG or WebP up to 5 MiB
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/{id}/reveal-phone:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /complaints/{id}/reveal-phone
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/{id}/status:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     patch:
       summary: PATCH /complaints/{id}/status
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /complaints/{id}/support:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /complaints/{id}/support
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     delete:
       summary: DELETE /complaints/{id}/support
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /donors/me:
     get:
       summary: GET /donors/me
       x-source: apps/api/src/modules/donors/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     put:
       summary: PUT /donors/me
       x-source: apps/api/src/modules/donors/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     delete:
       summary: DELETE /donors/me
       x-source: apps/api/src/modules/donors/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /donors/me/availability:
     patch:
       summary: PATCH /donors/me/availability
       x-source: apps/api/src/modules/donors/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /donors/search:
     get:
       summary: GET /donors/search
       x-source: apps/api/src/modules/donors/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /donors/{donorId}:
     parameters:
-      - { name: donorId, in: path, required: true, schema: { type: string } }
+      - name: donorId
+        in: path
+        required: true
+        schema:
+          type: string
     delete:
       summary: DELETE /donors/{donorId}
       x-source: apps/api/src/modules/donors/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /donors/{donorId}/reveal:
     parameters:
-      - { name: donorId, in: path, required: true, schema: { type: string } }
+      - name: donorId
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /donors/{donorId}/reveal
       x-source: apps/api/src/modules/donors/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /emergency/helplines:
     get:
       summary: GET /emergency/helplines
       x-source: apps/api/src/modules/emergency/routes.js
       security: []
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /emergency/nearby:
     get:
       summary: GET /emergency/nearby
       x-source: apps/api/src/modules/emergency/routes.js
       security: []
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /events:
     post:
       summary: POST /events
       x-source: apps/api/src/modules/events/routes.js
       security: []
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /feedback:
     post:
       summary: POST /feedback
       x-source: apps/api/src/modules/feedback/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /feedback/mine:
     get:
       summary: GET /feedback/mine
       x-source: apps/api/src/modules/feedback/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /files/{name}:
     parameters:
-      - { name: name, in: path, required: true, schema: { type: string } }
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       summary: GET /files/{name}
       x-source: apps/api/src/modules/complaints/routes.js
       security: []
       responses:
-        '200': { description: Binary or CSV download }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          description: Binary or CSV download
+        default:
+          $ref: "#/components/responses/Error"
   /health:
     get:
       summary: GET /health
       x-source: apps/api/src/modules/../routes/health.js
       security: []
       responses:
-        '200': { description: Raw status/db/ai health object }
-        '503': { description: Database unhealthy }
+        "200":
+          description: Raw status/db/ai health object
+        "503":
+          description: Database unhealthy
   /jurisdictions:
     get:
       summary: GET /jurisdictions
       x-source: apps/api/src/modules/jurisdictions/routes.js
       security: []
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /notifications:
     get:
       summary: GET /notifications
       x-source: apps/api/src/modules/notifications/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /notifications/read:
     post:
       summary: POST /notifications/read
       x-source: apps/api/src/modules/notifications/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /schemes:
     get:
       summary: GET /schemes
       x-source: apps/api/src/modules/schemes/routes.js
       security: []
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /schemes/eligibility:
     post:
       summary: POST /schemes/eligibility
       x-source: apps/api/src/modules/schemes/routes.js
       security: []
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /schemes/{slug}:
     parameters:
-      - { name: slug, in: path, required: true, schema: { type: string } }
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       summary: GET /schemes/{slug}
       x-source: apps/api/src/modules/schemes/routes.js
       security: []
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /sos:
     post:
       summary: POST /sos
       x-source: apps/api/src/modules/sos/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SosTrigger"
   /sos/active:
     get:
       summary: GET /sos/active
       x-source: apps/api/src/modules/sos/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /sos/mine:
     get:
       summary: GET /sos/mine
       x-source: apps/api/src/modules/sos/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /sos/{id}:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       summary: GET /sos/{id}
       x-source: apps/api/src/modules/sos/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /sos/{id}/acknowledge:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /sos/{id}/acknowledge
       x-source: apps/api/src/modules/sos/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /sos/{id}/close:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /sos/{id}/close
       x-source: apps/api/src/modules/sos/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /sos/{id}/location:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /sos/{id}/location
       x-source: apps/api/src/modules/sos/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lat:
+                  type: number
+                  minimum: -90
+                  maximum: 90
+                lng:
+                  type: number
+                  minimum: -180
+                  maximum: 180
+                accuracyM:
+                  type: number
+                  minimum: 0
+                  maximum: 100000
+                at: *a2
+              required:
+                - lat
+                - lng
+              additionalProperties: false
   /sos/{id}/resolve:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /sos/{id}/resolve
       x-source: apps/api/src/modules/sos/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /sos/{id}/reveal-phone:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       summary: POST /sos/{id}/reveal-phone
       x-source: apps/api/src/modules/sos/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /track/{token}:
     parameters:
-      - { name: token, in: path, required: true, schema: { type: string } }
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       summary: GET /track/{token}
       x-source: apps/api/src/modules/sos/routes.js
       security: []
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /users/me:
     patch:
       summary: PATCH /users/me
       x-source: apps/api/src/modules/users/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     delete:
       summary: DELETE /users/me
       x-source: apps/api/src/modules/users/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /users/me/contacts:
     get:
       summary: GET /users/me/contacts
       x-source: apps/api/src/modules/users/contacts.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     post:
       summary: POST /users/me/contacts
       x-source: apps/api/src/modules/users/contacts.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /users/me/contacts/{contactId}:
     parameters:
-      - { name: contactId, in: path, required: true, schema: { type: string } }
+      - name: contactId
+        in: path
+        required: true
+        schema:
+          type: string
     patch:
       summary: PATCH /users/me/contacts/{contactId}
       x-source: apps/api/src/modules/users/contacts.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     delete:
       summary: DELETE /users/me/contacts/{contactId}
       x-source: apps/api/src/modules/users/contacts.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /users/me/password:
     put:
       summary: PUT /users/me/password
       x-source: apps/api/src/modules/users/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordChange"
   /users/me/saved-schemes:
     get:
       summary: GET /users/me/saved-schemes
       x-source: apps/api/src/modules/schemes/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /users/me/saved-schemes/{schemeId}:
     parameters:
-      - { name: schemeId, in: path, required: true, schema: { type: string } }
+      - name: schemeId
+        in: path
+        required: true
+        schema:
+          type: string
     put:
       summary: PUT /users/me/saved-schemes/{schemeId}
       x-source: apps/api/src/modules/schemes/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
     delete:
       summary: DELETE /users/me/saved-schemes/{schemeId}
       x-source: apps/api/src/modules/schemes/routes.js
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '201': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          $ref: "#/components/responses/Success"
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
   /auth/native/register:
     post:
       summary: Native register
-      x-status: proposed
+      x-status: implemented-staging
       security: []
       responses:
-        '200':
+        "201":
           description: Device session credentials
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/NativeTokens' }
-        default: { $ref: '#/components/responses/Error' }
+              schema:
+                $ref: "#/components/schemas/NativeTokens"
+        default:
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Register"
+      x-feature: nativeAuth
+      x-source: apps/api/src/modules/auth/native.js
   /auth/native/login:
     post:
       summary: Native login
-      x-status: proposed
+      x-status: implemented-staging
       security: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/Login' }
+            schema:
+              $ref: "#/components/schemas/Login"
       responses:
-        '200':
+        "200":
           description: Device session credentials
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/NativeTokens' }
-        default: { $ref: '#/components/responses/Error' }
+              schema:
+                $ref: "#/components/schemas/NativeTokens"
+        default:
+          $ref: "#/components/responses/Error"
+      x-feature: nativeAuth
+      x-source: apps/api/src/modules/auth/native.js
   /auth/native/refresh:
     post:
       summary: Native refresh
-      x-status: proposed
+      x-status: implemented-staging
       security: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/Refresh' }
+            schema:
+              $ref: "#/components/schemas/Refresh"
       responses:
-        '200':
+        "200":
           description: Device session credentials
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/NativeTokens' }
-        default: { $ref: '#/components/responses/Error' }
+              schema:
+                $ref: "#/components/schemas/NativeTokens"
+        default:
+          $ref: "#/components/responses/Error"
+      x-feature: nativeAuth
+      x-source: apps/api/src/modules/auth/native.js
   /auth/native/password:
     put:
       summary: Native password
-      x-status: proposed
+      x-status: implemented-staging
       responses:
-        '200':
+        "200":
           description: Device session credentials
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/NativeTokens' }
-        default: { $ref: '#/components/responses/Error' }
+              schema:
+                $ref: "#/components/schemas/NativeTokens"
+        default:
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordChange"
+      x-feature: nativeAuth
+      x-source: apps/api/src/modules/auth/native.js
   /auth/native/logout:
     post:
       summary: Native logout
-      x-status: proposed
+      x-status: implemented-staging
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: &a6
+                    type: object
+                    properties:
+                      ok:
+                        const: true
+                    required:
+                      - ok
+                    additionalProperties: false
+                required:
+                  - data
+                additionalProperties: false
+        default:
+          $ref: "#/components/responses/Error"
+      x-feature: nativeAuth
+      x-source: apps/api/src/modules/auth/native.js
   /auth/native/sessions:
     get:
       summary: Native sessions
-      x-status: proposed
+      x-status: implemented-staging
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        familyId: *a5
+                        lastUsedAt: *a2
+                        expiresAt: *a2
+                      required:
+                        - familyId
+                        - lastUsedAt
+                        - expiresAt
+                      additionalProperties: false
+                required:
+                  - data
+                additionalProperties: false
+        default:
+          $ref: "#/components/responses/Error"
+      x-feature: nativeAuth
+      x-source: apps/api/src/modules/auth/native.js
   /auth/native/sessions/{familyId}:
     delete:
       summary: Native sessions/{familyId}
-      x-status: proposed
+      x-status: implemented-staging
       parameters:
-        - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        default: { $ref: '#/components/responses/Error' }
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: *a6
+                required:
+                  - data
+                additionalProperties: false
+        default:
+          $ref: "#/components/responses/Error"
+      x-feature: nativeAuth
+      x-source: apps/api/src/modules/auth/native.js
+  /features:
+    get:
+      summary: GET /features
+      description: "Access: public."
+      x-status: implemented-staging
+      x-role: public
+      x-source: apps/api/src/app.js
+      security: []
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      contractVersion:
+                        const: "1.1"
+                      nativeAuth: *a3
+                      cyberCentre: *a3
+                      securityOperations: *a3
+                      aerialMonitoring: *a3
+                    required:
+                      - contractVersion
+                      - nativeAuth
+                      - cyberCentre
+                      - securityOperations
+                      - aerialMonitoring
+                    additionalProperties: false
+                required:
+                  - data
+                additionalProperties: false
+        default: &a7
+          $ref: "#/components/responses/Error"
+  /cyber/analyze:
+    post:
+      summary: POST /cyber/analyze
+      description: Prefer shared/cyberAnalysis.js locally; no external reputation query. Submit text only with consent.
+      x-status: implemented-staging
+      x-role: public
+      x-source: apps/api/src/modules/cyber/routes.js
+      x-feature: cyberCentre
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - link
+                    - message
+                    - qr
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+              required:
+                - kind
+                - text
+              additionalProperties: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CyberResult"
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /cyber/feedback:
+    post:
+      summary: POST /cyber/feedback
+      description: "Access: citizen."
+      x-status: implemented-staging
+      x-role: citizen
+      x-source: apps/api/src/modules/cyber/routes.js
+      x-feature: cyberCentre
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                verdict: *a8
+                helpful: *a3
+              required:
+                - verdict
+                - helpful
+              additionalProperties: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: *a6
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /security/mfa:
+    get:
+      summary: GET /security/mfa
+      description: "Access: authority or admin."
+      x-status: implemented-staging
+      x-role: authority or admin
+      x-source: apps/api/src/modules/security/mfaRoutes.js
+      x-feature: nativeAuth
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      enabled: *a3
+                      configured: *a3
+                    required:
+                      - enabled
+                      - configured
+                    additionalProperties: false
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /security/mfa/enroll:
+    post:
+      summary: POST /security/mfa/enroll
+      description: "Access: authority or admin."
+      x-status: implemented-staging
+      x-role: authority or admin
+      x-source: apps/api/src/modules/security/mfaRoutes.js
+      x-feature: nativeAuth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                code:
+                  type: string
+                  minLength: 6
+                  maxLength: 32
+              required:
+                - password
+              additionalProperties: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      secret:
+                        type: string
+                      expiresIn:
+                        const: 600
+                    required:
+                      - secret
+                      - expiresIn
+                    additionalProperties: false
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /security/mfa/confirm:
+    post:
+      summary: POST /security/mfa/confirm
+      description: "Access: authority or admin."
+      x-status: implemented-staging
+      x-role: authority or admin
+      x-source: apps/api/src/modules/security/mfaRoutes.js
+      x-feature: nativeAuth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  pattern: ^\d{6}$
+              required:
+                - code
+              additionalProperties: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      recoveryCodes:
+                        type: array
+                        items:
+                          type: string
+                        minItems: 8
+                        maxItems: 8
+                      reauthenticate:
+                        const: true
+                    required:
+                      - recoveryCodes
+                      - reauthenticate
+                    additionalProperties: false
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /security/incidents:
+    get:
+      summary: GET /security/incidents
+      description: "Access: admin."
+      x-status: implemented-staging
+      x-role: admin
+      x-source: apps/api/src/modules/security/routes.js
+      x-feature: securityOperations
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: &a9
+                      type: object
+                      properties:
+                        _id: *a1
+                        kind:
+                          type: string
+                        subject:
+                          type: string
+                        routeFamily:
+                          type: string
+                        count:
+                          type: integer
+                        severity:
+                          type: string
+                          enum:
+                            - low
+                            - medium
+                            - high
+                        state:
+                          type: string
+                          enum:
+                            - open
+                            - acknowledged
+                            - resolved
+                        firstSeenAt: *a2
+                        lastSeenAt: *a2
+                        note:
+                          type: string
+                        reviewedBy:
+                          anyOf:
+                            - *a1
+                            - type: "null"
+                        reviewedAt: *a2
+                        synthetic: *a3
+                        createdAt: *a2
+                        updatedAt: *a2
+                      required:
+                        - _id
+                        - kind
+                        - subject
+                        - routeFamily
+                        - count
+                        - severity
+                        - state
+                        - firstSeenAt
+                        - lastSeenAt
+                        - synthetic
+                      additionalProperties: false
+                    maxItems: 100
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /security/incidents/{id}:
+    patch:
+      summary: PATCH /security/incidents/{id}
+      description: "Access: admin."
+      x-status: implemented-staging
+      x-role: admin
+      x-source: apps/api/src/modules/security/routes.js
+      x-feature: securityOperations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                state:
+                  type: string
+                  enum:
+                    - acknowledged
+                    - resolved
+                note:
+                  type: string
+                  maxLength: 400
+              required:
+                - state
+              additionalProperties: false
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: *a9
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /security/integrity/verify:
+    post:
+      summary: POST /security/integrity/verify
+      description: "Access: admin."
+      x-status: implemented-staging
+      x-role: admin
+      x-source: apps/api/src/modules/security/routes.js
+      x-feature: securityOperations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                checkpoint:
+                  type: object
+                  properties:
+                    seq:
+                      type: integer
+                      minimum: 1
+                    hash:
+                      type: string
+                      pattern: ^[a-f0-9]{64}$
+                  required:
+                    - seq
+                    - hash
+                  additionalProperties: false
+              required: []
+              additionalProperties: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      valid: *a3
+                      checked:
+                        type: integer
+                      checkpoint:
+                        type: object
+                        properties:
+                          seq:
+                            type: integer
+                            minimum: 0
+                          hash:
+                            type: string
+                        required:
+                          - seq
+                          - hash
+                        additionalProperties: false
+                      issue:
+                        anyOf:
+                          - type: object
+                            properties:
+                              at:
+                                type: integer
+                              reason:
+                                type: string
+                            required:
+                              - at
+                              - reason
+                            additionalProperties: false
+                          - type: "null"
+                    required:
+                      - valid
+                      - checked
+                      - checkpoint
+                      - issue
+                    additionalProperties: false
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /complaints/{id}/evidence-integrity:
+    get:
+      summary: GET /complaints/{id}/evidence-integrity
+      description: "Access: owner or scoped authority/admin."
+      x-status: implemented-staging
+      x-role: owner or scoped authority/admin
+      x-source: apps/api/src/modules/complaints/routes.js
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      original: &a10
+                        type: object
+                        properties:
+                          status:
+                            type: string
+                            enum:
+                              - verified
+                              - mismatch
+                              - unavailable
+                              - legacy_unavailable
+                          metadata:
+                            type: object
+                            properties:
+                              version:
+                                type: integer
+                              originalSha256:
+                                type: string
+                              originalBytes:
+                                type: integer
+                              mime:
+                                type: string
+                              storedSha256:
+                                anyOf:
+                                  - type: string
+                                  - type: "null"
+                              receivedAt: *a2
+                            required:
+                              - version
+                              - originalSha256
+                              - originalBytes
+                              - mime
+                              - storedSha256
+                              - receivedAt
+                            additionalProperties: false
+                        required:
+                          - status
+                        additionalProperties: false
+                      resolution: *a10
+                    required:
+                      - original
+                      - resolution
+                    additionalProperties: false
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /aerial/plan:
+    post:
+      summary: POST /aerial/plan
+      description: "Access: authority or admin."
+      x-status: implemented-staging
+      x-role: authority or admin
+      x-source: apps/api/src/modules/aerial/routes.js
+      x-feature: aerialMonitoring
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SurveyInput"
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SurveyPlan"
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /aerial/surveys:
+    get:
+      summary: GET /aerial/surveys
+      description: "Access: authority or admin."
+      x-status: implemented-staging
+      x-role: authority or admin
+      x-source: apps/api/src/modules/aerial/routes.js
+      x-feature: aerialMonitoring
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        _id: *a1
+                        name:
+                          type: string
+                        createdAt: *a2
+                        plan:
+                          type: object
+                          properties:
+                            areaM2:
+                              type: number
+                          required:
+                            - areaM2
+                          additionalProperties: false
+                      required:
+                        - _id
+                        - name
+                        - createdAt
+                        - plan
+                      additionalProperties: false
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+    post:
+      summary: POST /aerial/surveys
+      description: "Access: authority or admin."
+      x-status: implemented-staging
+      x-role: authority or admin
+      x-source: apps/api/src/modules/aerial/routes.js
+      x-feature: aerialMonitoring
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                input:
+                  $ref: "#/components/schemas/SurveyInput"
+              required:
+                - name
+                - input
+              additionalProperties: false
+      responses:
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Survey"
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /aerial/surveys/{id}:
+    get:
+      summary: GET /aerial/surveys/{id}
+      description: "Access: authority or admin."
+      x-status: implemented-staging
+      x-role: authority or admin
+      x-source: apps/api/src/modules/aerial/routes.js
+      x-feature: aerialMonitoring
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Survey"
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /aerial/surveys/{id}/observations:
+    post:
+      summary: POST /aerial/surveys/{id}/observations
+      description: "Access: authority or admin."
+      x-status: implemented-staging
+      x-role: authority or admin
+      x-source: apps/api/src/modules/aerial/routes.js
+      x-feature: aerialMonitoring
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: *a11
+              required: *a12
+              additionalProperties: false
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+      responses:
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: *a13
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /aerial/surveys/{id}/observations/{observationId}/review:
+    post:
+      summary: POST /aerial/surveys/{id}/observations/{observationId}/review
+      description: "Access: authority or admin."
+      x-status: implemented-staging
+      x-role: authority or admin
+      x-source: apps/api/src/modules/aerial/routes.js
+      x-feature: aerialMonitoring
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+        - name: observationId
+          in: path
+          required: true
+          schema: *a1
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: *a13
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /aerial/surveys/{id}/geojson:
+    get:
+      summary: GET /aerial/surveys/{id}/geojson
+      description: "Access: authority or admin."
+      x-status: implemented-staging
+      x-role: authority or admin
+      x-source: apps/api/src/modules/aerial/routes.js
+      x-feature: aerialMonitoring
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      type:
+                        const: FeatureCollection
+                      features:
+                        type: array
+                        items:
+                          type: object
+                    required:
+                      - type
+                      - features
+                    additionalProperties: false
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /aerial/surveys/{id}/csv:
+    get:
+      summary: GET /aerial/surveys/{id}/csv
+      description: "Access: authority or admin."
+      x-status: implemented-staging
+      x-role: authority or admin
+      x-source: apps/api/src/modules/aerial/routes.js
+      x-feature: aerialMonitoring
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+      responses:
+        "200":
+          description: CSV waypoint sequence
+          content:
+            text/csv:
+              schema:
+                type: string
+        default: *a7
+  /aerial/satellite:
+    post:
+      summary: POST /aerial/satellite
+      description: "Access: authority or admin."
+      x-status: implemented-staging
+      x-role: authority or admin
+      x-source: apps/api/src/modules/aerial/routes.js
+      x-feature: aerialMonitoring
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                before: &a14
+                  type: object
+                  properties:
+                    date:
+                      type: string
+                      format: date
+                    resolutionM:
+                      type: number
+                      exclusiveMinimum: 0
+                      maximum: 1000
+                    attribution:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                    source:
+                      type: string
+                      enum:
+                        - synthetic
+                        - authorized_import
+                    pixels:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          red:
+                            type: number
+                            minimum: 0
+                            maximum: 1
+                          green:
+                            type: number
+                            minimum: 0
+                            maximum: 1
+                          nir:
+                            type: number
+                            minimum: 0
+                            maximum: 1
+                          cloud: *a3
+                        required:
+                          - red
+                          - green
+                          - nir
+                          - cloud
+                        additionalProperties: false
+                      minItems: 1
+                      maxItems: 500
+                  required:
+                    - date
+                    - resolutionM
+                    - attribution
+                    - source
+                    - pixels
+                  additionalProperties: false
+                after: *a14
+              required:
+                - before
+                - after
+              additionalProperties: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      before: &a16
+                        type: object
+                        properties:
+                          date:
+                            type: string
+                            format: date
+                          resolutionM:
+                            type: number
+                          attribution:
+                            type: string
+                          source:
+                            type: string
+                            enum:
+                              - synthetic
+                              - authorized_import
+                          totalPixels:
+                            type: integer
+                          validPixels:
+                            type: integer
+                          cloudFraction:
+                            type: number
+                            minimum: 0
+                            maximum: 1
+                          ndvi: *a15
+                          ndwi: *a15
+                        required:
+                          - date
+                          - resolutionM
+                          - attribution
+                          - source
+                          - totalPixels
+                          - validPixels
+                          - cloudFraction
+                          - ndvi
+                          - ndwi
+                        additionalProperties: false
+                      after: *a16
+                      comparable: *a3
+                      deltaNdvi: *a15
+                      deltaNdwi: *a15
+                      assumption:
+                        type: string
+                      simulation: *a3
+                    required:
+                      - before
+                      - after
+                      - comparable
+                      - deltaNdvi
+                      - deltaNdwi
+                      - assumption
+                      - simulation
+                    additionalProperties: false
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /aerial/gnss:
+    post:
+      summary: POST /aerial/gnss
+      description: "Access: authority or admin."
+      x-status: implemented-staging
+      x-role: authority or admin
+      x-source: apps/api/src/modules/aerial/routes.js
+      x-feature: aerialMonitoring
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fix:
+                  anyOf:
+                    - *a4
+                    - type: "null"
+                accuracyM:
+                  type: number
+                  minimum: 0
+                  maximum: 100000
+                at: *a2
+                approximate: *a3
+              required:
+                - fix
+              additionalProperties: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      quality:
+                        type: string
+                        enum:
+                          - missing
+                          - uncertain
+                          - recent
+                      accuracyM: *a15
+                      ageS: *a15
+                      services:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: *a1
+                            name:
+                              type: object
+                            type:
+                              type: string
+                            verifiedAt: *a2
+                            location:
+                              type: object
+                            distanceM:
+                              type: number
+                            minM: *a15
+                            maxM: *a15
+                          required:
+                            - id
+                            - name
+                            - type
+                            - verifiedAt
+                            - location
+                            - distanceM
+                            - minM
+                            - maxM
+                          additionalProperties: false
+                      distanceType:
+                        const: straight_line
+                      routeVerified:
+                        const: false
+                    required:
+                      - quality
+                      - accuracyM
+                      - ageS
+                      - services
+                      - distanceType
+                      - routeVerified
+                    additionalProperties: false
+                required:
+                  - data
+                additionalProperties: false
+        default: *a7
+  /aerial/surveys/{id}/observations/{observationId}/image:
+    post:
+      summary: Attach an authorized sample image for reviewer validation
+      description: Staff owner or admin with complaint scope. JPEG, PNG, WebP magic bytes; 5 MiB max. Only one image
+        per observation; explicit consent and attribution. Review reset on upload.
+      x-status: implemented-staging
+      x-feature: aerialMonitoring
+      x-source: apps/api/src/modules/aerial/routes.js
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: observationId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - image
+                - attribution
+                - consent
+              properties:
+                image:
+                  type: string
+                  format: binary
+                attribution:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                consent:
+                  type: string
+                  const: "true"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"

@@ -9,6 +9,7 @@ import {
   ChatMessage,
   ChatSession,
   Complaint,
+  CyberFeedback,
   DonorContactRequest,
   Notification,
   SavedScheme,
@@ -41,6 +42,7 @@ export async function deleteAccount(user, req, { bcryptCost }) {
           phone: null,
           email: null,
           emergencyContacts: [],
+          mfa: null,
           eligibilityAnswers: null,
           gender: null,
           villageOther: null,
@@ -53,6 +55,7 @@ export async function deleteAccount(user, req, { bcryptCost }) {
     );
 
     await Session.deleteMany({ userId }, opts);
+    await CyberFeedback.deleteMany({ userId }, opts);
     await BloodDonor.deleteMany({ userId }, opts);
     await SavedScheme.deleteMany({ userId }, opts);
     await ChatMessage.deleteMany({ userId }, opts);
@@ -72,7 +75,7 @@ export async function deleteAccount(user, req, { bcryptCost }) {
           },
         },
       ],
-      opts,
+      { ...opts, updatePipeline: true },
     );
 
     await Complaint.updateMany(

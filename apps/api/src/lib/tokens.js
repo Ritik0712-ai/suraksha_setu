@@ -12,7 +12,7 @@ export function sessionTtlMs(role) {
 }
 
 /** JWT payload from docs/05 §7.2: { sub, role, jur, dept, ver }. */
-export function signAccessToken(user, secret) {
+export function signAccessToken(user, secret, nativeFamilyId) {
   const isStaff = user.role !== "citizen";
   const jur = isStaff
     ? (user.authority?.jurisdictionIds ?? []).map(String)
@@ -20,11 +20,21 @@ export function signAccessToken(user, secret) {
       ? [String(user.jurisdictionId)]
       : [];
   const dept = isStaff && user.authority?.departmentId ? String(user.authority.departmentId) : null;
-  return jwt.sign({ role: user.role, jur, dept, ver: user.tokenVersion ?? 0 }, secret, {
-    algorithm: "HS256",
-    subject: String(user._id),
-    expiresIn: ACCESS_TOKEN_TTL_SEC,
-  });
+  return jwt.sign(
+    {
+      role: user.role,
+      jur,
+      dept,
+      ver: user.tokenVersion ?? 0,
+      ...(nativeFamilyId ? { nativeFamilyId } : {}),
+    },
+    secret,
+    {
+      algorithm: "HS256",
+      subject: String(user._id),
+      expiresIn: ACCESS_TOKEN_TTL_SEC,
+    },
+  );
 }
 
 export function verifyAccessToken(token, secret) {

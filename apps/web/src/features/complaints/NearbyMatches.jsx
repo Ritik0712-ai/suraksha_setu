@@ -17,13 +17,19 @@ import { CategoryIcon } from "./categories.jsx";
 export function NearbyMatches({ category, location, onDone }) {
   const { t } = useTranslation("complaints");
   const qc = useQueryClient();
-  const key = ["complaints-nearby", category, location?.lat, location?.lng];
+  const key = ["complaints-nearby", category, location?.lat, location?.lng, location?.accuracyM];
   const q = useQuery({
     queryKey: key,
     queryFn: () =>
       complaintsApi.nearby({
         category,
-        ...(location ? { lat: location.lat, lng: location.lng } : {}),
+        ...(location
+          ? {
+              lat: location.lat,
+              lng: location.lng,
+              ...(location.accuracyM !== undefined ? { accuracyM: location.accuracyM } : {}),
+            }
+          : {}),
       }),
     enabled: Boolean(category),
     staleTime: 60_000,
@@ -77,6 +83,7 @@ export function NearbyMatches({ category, location, onDone }) {
                 <Typography variant="body2" color="text.secondary">
                   {c.landmark ? `${t("nearby.distance", { m: c.distanceM })} · ` : ""}
                   {t("nearby.reported", { date: formatDate(c.createdAt) })}
+                  {c.duplicateHint?.distanceUncertain && ` · ${t("nearby.uncertain")}`}
                 </Typography>
                 <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
                   <StatusChip status={c.status} />

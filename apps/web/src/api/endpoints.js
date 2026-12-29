@@ -58,10 +58,10 @@ export const trackApi = {
 // Complaints (docs/02 §7.2 "Complaints (M2)").
 export const complaintsApi = {
   // Upload + AI can take a while on 2G; the server caps the AI call at 8 s.
-  classify: (file) => {
+  classify: (file, config = {}) => {
     const form = new FormData();
     form.append("image", file, file.name || "photo.jpg");
-    return data(api.post("/complaints/classify", form, { timeout: 45000 }));
+    return data(api.post("/complaints/classify", form, { timeout: 45000, ...config }));
   },
   warmup: () => {
     wakeAiService();
@@ -71,7 +71,7 @@ export const complaintsApi = {
   nearby: (params) => data(api.get("/complaints/nearby", { params })),
   support: (id) => data(api.post(`/complaints/${id}/support`)),
   unsupport: (id) => data(api.delete(`/complaints/${id}/support`)),
-  create: (body) => data(api.post("/complaints", body)),
+  create: (body, config = {}) => data(api.post("/complaints", body, config)),
   mine: (params) => data(api.get("/complaints/mine", { params })),
   get: (id) => data(api.get(`/complaints/${id}`)),
   reopen: (id, body) => data(api.post(`/complaints/${id}/reopen`, body)),

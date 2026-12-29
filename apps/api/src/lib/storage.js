@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { logger } from "./logger.js";
@@ -91,6 +91,40 @@ export function createCloudinaryStorage({ url, envName, fetchImpl = fetch }) {
         height: body.height,
       };
     },
+    async readEvidence(publicId, url) {
+      // Only the configured Cloudinary account and original delivery URL, no redirects.
+      const parsed = new URL(url);
+      if (
+        parsed.protocol !== "https:" ||
+        parsed.hostname !== "res.cloudinary.com" ||
+        !parsed.pathname.startsWith(`/${cloud}/image/upload/`) ||
+        !parsed.pathname.includes(`/${publicId}.`) ||
+        parsed.search ||
+        parsed.username ||
+        parsed.password
+      )
+        return null;
+      const response = await fetchImpl(parsed.toString(), {
+        redirect: "error",
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!response.ok || !response.body) return null;
+      const reader = response.body.getReader();
+      const chunks = [];
+      let length = 0;
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          length += value.length;
+          if (length > 10 * 1024 * 1024) return null;
+          chunks.push(Buffer.from(value));
+        }
+      } finally {
+        await reader.cancel().catch(() => {});
+      }
+      return Buffer.concat(chunks);
+    },
     async destroy(publicId) {
       const body = await call("destroy", { public_id: publicId, invalidate: true });
       return body.result === "ok" || body.result === "not found";
@@ -112,6 +146,10 @@ export function createLocalStorage({ baseUrl, dir = LOCAL_DIR }) {
         publicId: `local/${folder}/${name}`,
         bytes: buffer.length,
       };
+    },
+    async readEvidence(publicId) {
+      const name = path.basename(publicId);
+      return LOCAL_NAME.test(name) ? readFile(path.join(dir, name)) : null;
     },
     async destroy(publicId) {
       const name = path.basename(publicId);
@@ -138,6 +176,9 @@ export function createMemoryStorage() {
         publicId,
         bytes: buffer.length,
       };
+    },
+    async readEvidence(publicId) {
+      return files.get(publicId)?.buffer ?? null;
     },
     async destroy(publicId) {
       files.delete(publicId);

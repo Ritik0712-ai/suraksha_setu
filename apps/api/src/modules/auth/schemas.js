@@ -62,6 +62,7 @@ export const registerBody = z
 export const loginBody = z.object({
   phone,
   password: z.string().min(1).max(200),
+  mfaCode: z.string().min(6).max(32).optional(),
 });
 
 export const forgotBody = z.object({ phone });

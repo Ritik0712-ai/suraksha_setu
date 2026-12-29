@@ -4,6 +4,7 @@ import { logger } from "../lib/logger.js";
 import { AuditLog } from "../models/AuditLog.js";
 import { Complaint } from "../models/Complaint.js";
 import { SosAlert } from "../models/SosAlert.js";
+import { Survey } from "../models/Survey.js";
 import { Upload } from "../models/Upload.js";
 
 function yearsBefore(now, years) {
@@ -41,6 +42,7 @@ export async function retainSos({ now = new Date() } = {}) {
       },
       { $unset: "lastAccuracyM" },
     ],
+    { updatePipeline: true },
   );
   return { deleted: expired.deletedCount, trimmed: trimmed.modifiedCount };
 }
@@ -90,4 +92,23 @@ export async function retainComplaints({ storage, now = new Date(), batch = 100 
 export async function retainAuditLogs({ now = new Date() } = {}) {
   const result = await AuditLog.deleteMany({ createdAt: { $lte: yearsBefore(now, 2) } });
   return { deleted: result.deletedCount };
+}
+
+/** Expire simulation surveys and their authorized sample imagery after 90 days. */
+export async function retainSurveys({ storage, now = new Date(), batch = 50 }) {
+  const due = { createdAt: { $lte: new Date(now.getTime() - 90 * 86400_000) } };
+  const rows = await Survey.find(due).limit(batch);
+  let deleted = 0,
+    retry = 0;
+  for (const row of rows) {
+    try {
+      const images = row.observations.map((o) => o.imagePublicId).filter(Boolean);
+      for (const publicId of images)
+        if (!(await storage?.destroy(publicId))) throw new Error("sample retention pending");
+      deleted += (await Survey.deleteOne({ _id: row._id, ...due })).deletedCount;
+    } catch {
+      retry++;
+    }
+  }
+  return { deleted, retry };
 }

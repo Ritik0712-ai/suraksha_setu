@@ -50,7 +50,12 @@ const ComplaintSchema = new Schema(
     citizenId: { type: Types.ObjectId, ref: "User", default: null }, // null once account deleted
     onBehalfOf: {
       type: new Schema(
-        { name: { type: String, trim: true, maxlength: 60, required: true }, phone: String },
+        {
+          name: { type: String, trim: true, maxlength: 60, required: true },
+          phone: String,
+          encryptedPhone: Schema.Types.Mixed,
+          phoneMasked: String,
+        },
         { _id: false },
       ),
       default: null,
@@ -74,6 +79,10 @@ const ComplaintSchema = new Schema(
     assigneeId: { type: Types.ObjectId, ref: "User", default: null },
     status: { type: String, enum: C.complaintStatus, required: true, default: "SUBMITTED" },
     statusChangedAt: { type: Date, required: true, default: Date.now },
+    imageEvidence: Schema.Types.Mixed,
+    resolutionEvidence: Schema.Types.Mixed,
+    clientRequestId: String,
+    clientRequestHash: { type: String, select: false },
     imageUrl: String,
     imagePublicId: String,
     resolutionImageUrl: String,
@@ -104,6 +113,16 @@ const ComplaintSchema = new Schema(
 );
 
 ComplaintSchema.index({ complaintNo: 1 }, { unique: true });
+ComplaintSchema.index(
+  { citizenId: 1, clientRequestId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      clientRequestId: { $type: "string" },
+      citizenId: { $type: "objectId" },
+    },
+  },
+);
 ComplaintSchema.index({ createdAt: 1 });
 ComplaintSchema.index({ citizenId: 1, createdAt: -1 });
 ComplaintSchema.index({ jurisdictionAncestors: 1, status: 1, createdAt: -1 });

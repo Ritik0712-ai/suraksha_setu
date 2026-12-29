@@ -1,3 +1,4 @@
+import { complaintPriority } from "../../../../../shared/complaintPriority.js";
 import { maskPhone } from "../../lib/phone.js";
 import { Department } from "../../models/Department.js";
 import { Jurisdiction } from "../../models/Jurisdiction.js";
@@ -86,6 +87,7 @@ export async function staffView(c, maps) {
   const assignee = c.assigneeId ? people.get(String(c.assigneeId)) : null;
   return {
     ...citizenView(c, maps),
+    priority: complaintPriority(c),
     categorySource: c.categorySource,
     aiSuggestion: c.aiSuggestion ?? null,
     jurisdictionId: String(c.jurisdictionId),
@@ -93,7 +95,10 @@ export async function staffView(c, maps) {
     assignee: assignee ? { id: String(assignee._id), name: assignee.name } : null,
     firstActionAt: c.firstActionAt ?? null,
     onBehalfOf: c.onBehalfOf
-      ? { name: c.onBehalfOf.name, maskedPhone: maskPhone(c.onBehalfOf.phone) }
+      ? {
+          name: c.onBehalfOf.name,
+          maskedPhone: c.onBehalfOf.phoneMasked ?? maskPhone(c.onBehalfOf.phone),
+        }
       : null,
     citizen: citizen ? { name: citizen.name, maskedPhone: maskPhone(citizen.phone) } : null,
     // Full timeline with who did what (docs/03 A-03).

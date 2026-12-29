@@ -33,6 +33,8 @@ def _check_url(url: str) -> None:
         raise ImageRejected("HOST_NOT_ALLOWED", f"host {host!r} is not an allowed image host")
     # https everywhere except plain-http local development hosts.
     is_local = host == "localhost" or _is_loopback(host)
+    if parsed.username or parsed.password or (not is_local and parsed.port not in (None, 443)):
+        raise ImageRejected("INSECURE_URL", "image URL credentials or port are not allowed")
     if parsed.scheme != "https" and not (parsed.scheme == "http" and is_local):
         raise ImageRejected("INSECURE_URL", "image URL must use https")
 
@@ -44,13 +46,21 @@ def _is_loopback(host: str) -> bool:
         return False
 
 
+class _AllowedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _check_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _open_image(request, timeout):
+    return urllib.request.build_opener(_AllowedRedirectHandler()).open(request, timeout=timeout)
+
+
 def fetch_image(url: str) -> Image.Image:
     _check_url(url)
     req = urllib.request.Request(url, headers={"User-Agent": "suraksha-setu-ai/1"})
     try:
-        with urllib.request.urlopen(
-            req, timeout=TIMEOUT_S
-        ) as resp:  # noqa: S310 (host allow-listed)
+        with _open_image(req, timeout=TIMEOUT_S) as resp:
             data = resp.read(MAX_BYTES + 1)
     except OSError as err:
         raise ImageRejected("FETCH_FAILED", f"couldn't download image: {err}") from err
@@ -65,6 +75,8 @@ def decode_image(data: bytes) -> Image.Image:
         img = Image.open(io.BytesIO(data))
         if img.format not in ALLOWED_FORMATS:
             raise ImageRejected("BAD_FORMAT", f"unsupported image format {img.format}")
+        if img.width * img.height > MAX_PIXELS:
+            raise ImageRejected("TOO_LARGE", "image dimensions exceed the pixel limit")
         img.load()
         return img
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as err:

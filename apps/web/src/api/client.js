@@ -14,7 +14,10 @@ export const api = axios.create({ baseURL: API_BASE, withCredentials: true, time
 const lang = () => i18n.resolvedLanguage || "hi";
 
 api.interceptors.request.use((config) => {
-  const token = useSession.getState().accessToken;
+  const session = useSession.getState();
+  if (config.expectedUserId && session.user?.id !== config.expectedUserId)
+    throw new Error("account changed");
+  const token = session.accessToken;
   if (token) config.headers.Authorization = `Bearer ${token}`;
   config.headers["Accept-Language"] = lang();
   return config;

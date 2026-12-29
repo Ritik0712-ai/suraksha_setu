@@ -149,6 +149,14 @@ export function complaintsRouter({ env, complaints, manager, ai }) {
     }),
   );
 
+  router.get(
+    "/:id/evidence-integrity",
+    validate(idParam),
+    wrap(async (req, res) =>
+      res.json({ data: await complaints.evidence(req.user, req.params.id) }),
+    ),
+  );
+
   // --- authority / admin: management (docs/03 A-03) -----------------------------------------
 
   const managed = (action, fn, changes) =>

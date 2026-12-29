@@ -4,6 +4,7 @@ import { create } from "zustand";
 // memory"). Cleared after submit or when the citizen discards it.
 
 const EMPTY = {
+  clientRequestId: null,
   photo: null, // { file, previewUrl }
   upload: null, // { uploadId, imageUrl, at } from POST /complaints/classify
   offlinePhoto: null, // compressed photo kept on the phone when there was no internet to upload

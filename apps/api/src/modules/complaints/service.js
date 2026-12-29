@@ -1,3 +1,7 @@
+import { keyring, seal } from "../../lib/protectedData.js";
+import { maskPhone } from "../../lib/phone.js";
+import { createHmac } from "node:crypto";
+import { evidenceFor, verifyEvidence } from "../../lib/evidence.js";
 import C from "../../config/constants.js";
 import { AppError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
@@ -36,7 +40,7 @@ const STATUS_FILTER = {
 const toPoint = ({ lat, lng }) => ({ type: "Point", coordinates: [lng, lat] });
 
 /** Civic complaints (docs/05 §5.6). `storage` holds photos, `ai` is the classifier client. */
-export function createComplaintService({ realtime, storage, ai }) {
+export function createComplaintService({ realtime, storage, ai, env }) {
   // --- photo + AI (docs/02 §8.2) --------------------------------------------------------------
 
   async function classify(userId, { buffer, mime }) {
@@ -60,6 +64,7 @@ export function createComplaintService({ realtime, storage, ai }) {
       purpose: "complaint",
       imageUrl: stored.url,
       publicId: stored.publicId,
+      evidence: await evidenceFor(storage, stored, buffer, mime),
       bytes: stored.bytes,
       width: stored.width,
       height: stored.height,
@@ -92,6 +97,25 @@ export function createComplaintService({ realtime, storage, ai }) {
   }
 
   async function create(user, input) {
+    const requestId = input.clientRequestId;
+    const digest = requestId
+      ? createHmac("sha256", env?.REFRESH_TOKEN_PEPPER ?? "test-only")
+          .update(JSON.stringify(input))
+          .digest("hex")
+      : null;
+    async function prior() {
+      if (!requestId) return null;
+      const found = await Complaint.findOne({
+        citizenId: user._id,
+        clientRequestId: requestId,
+      }).select("+clientRequestHash");
+      if (!found) return null;
+      if (found.clientRequestHash !== digest)
+        throw new AppError("CONFLICT", "idempotency_conflict");
+      return citizenView(found, await lookups([found]));
+    }
+    const replay = await prior();
+    if (replay) return replay;
     const today = await Complaint.countDocuments({
       citizenId: user._id,
       createdAt: { $gte: istDayStart() },
@@ -128,14 +152,28 @@ export function createComplaintService({ realtime, storage, ai }) {
 
     const created = await withTransaction(async (session) => {
       const complaintNo = await nextComplaintNo({ date: now, session });
+      const ring = env?.EXPANSION_ENABLED ? keyring(env) : null;
+      const onBehalf = input.onBehalfOf
+        ? {
+            name: input.onBehalfOf.name,
+            ...(input.onBehalfOf.phone && ring
+              ? {
+                  encryptedPhone: seal(
+                    input.onBehalfOf.phone,
+                    ring,
+                    `complaint-phone:${complaintNo}`,
+                  ),
+                  phoneMasked: maskPhone(input.onBehalfOf.phone),
+                }
+              : { phone: input.onBehalfOf.phone }),
+          }
+        : null;
       const [doc] = await Complaint.create(
         [
           {
             complaintNo,
             citizenId: user._id,
-            onBehalfOf: input.onBehalfOf
-              ? { name: input.onBehalfOf.name, phone: input.onBehalfOf.phone }
-              : null,
+            onBehalfOf: onBehalf,
             category: input.category,
             categorySource: accepted ? "ai_accepted" : "user_selected",
             aiSuggestion: ai,
@@ -150,6 +188,9 @@ export function createComplaintService({ realtime, storage, ai }) {
             statusChangedAt: now,
             imageUrl: upload?.imageUrl,
             imagePublicId: upload?.publicId,
+            imageEvidence: upload?.evidence,
+            clientRequestId: requestId,
+            clientRequestHash: digest ?? undefined,
             timeline: [
               {
                 type: "created",
@@ -177,7 +218,14 @@ export function createComplaintService({ realtime, storage, ai }) {
           ]);
       }
       return doc;
+    }).catch(async (err) => {
+      if (requestId) {
+        const found = await prior();
+        if (found) return { replay: found };
+      }
+      throw err;
     });
+    if (created.replay) return created.replay;
 
     const complaint = created.toObject();
     const maps = await lookups([complaint]);
@@ -207,6 +255,25 @@ export function createComplaintService({ realtime, storage, ai }) {
       logger.error({ err }, "complaint side effects failed");
     }
     return citizenView(complaint, maps);
+  }
+
+  async function evidence(user, id) {
+    const doc = await Complaint.findById(id).select(
+      "citizenId jurisdictionAncestors departmentId imageEvidence imagePublicId imageUrl resolutionEvidence resolutionImagePublicId resolutionImageUrl",
+    );
+    if (!doc) throw new AppError("NOT_FOUND");
+    if (user.role === "citizen") {
+      if (String(doc.citizenId) !== String(user._id)) throw new AppError("NOT_FOUND");
+    } else assertInScope(user, doc);
+    return {
+      original: await verifyEvidence(storage, doc.imageEvidence, doc.imagePublicId, doc.imageUrl),
+      resolution: await verifyEvidence(
+        storage,
+        doc.resolutionEvidence,
+        doc.resolutionImagePublicId,
+        doc.resolutionImageUrl,
+      ),
+    };
   }
 
   // --- citizen reads --------------------------------------------------------------------------
@@ -302,5 +369,5 @@ export function createComplaintService({ realtime, storage, ai }) {
     };
   }
 
-  return { classify, create, mine, detail, reopen, routePreview };
+  return { classify, create, mine, detail, evidence, reopen, routePreview };
 }

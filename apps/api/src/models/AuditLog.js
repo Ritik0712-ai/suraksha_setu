@@ -13,6 +13,7 @@ const AuditLogSchema = new Schema(
     targetId: { type: Types.ObjectId, required: true },
     changes: { type: Schema.Types.Mixed },
     ipPrefix: String,
+    integrityExpected: { type: Boolean, default: false },
   },
   { timestamps: { createdAt: true, updatedAt: false }, collection: "audit_logs" },
 );

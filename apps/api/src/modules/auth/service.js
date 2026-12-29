@@ -1,3 +1,4 @@
+import { verifyMfa } from "../security/mfa.js";
 import { randomUUID } from "node:crypto";
 import C from "../../config/constants.js";
 import { AppError } from "../../lib/errors.js";
@@ -30,13 +31,15 @@ export function createAuthService({ env, mailer }) {
 
   // --- sessions ----------------------------------------------------------------------------
 
-  async function createSession(user, req, familyId = randomUUID()) {
+  async function createSession(user, req, familyId = randomUUID(), channel = "web") {
     const token = randomToken();
     const now = new Date();
     const session = await Session.create({
       userId: user._id,
       tokenHash: hashSecret(token, pepper),
       familyId,
+      channel,
+      tokenVersion: user.tokenVersion ?? 0,
       userAgent: userAgent(req),
       ipPrefix: ipPrefix(req.ip),
       lastUsedAt: now,
@@ -46,13 +49,18 @@ export function createAuthService({ env, mailer }) {
   }
 
   /** Session + access token for a freshly authenticated user. */
-  async function issueTokens(user, req, familyId) {
-    const { token, session } = await createSession(user, req, familyId);
+  async function issueTokens(user, req, familyId, channel = "web") {
+    const { token, session } = await createSession(user, req, familyId, channel);
     return {
-      accessToken: signAccessToken(user, env.JWT_ACCESS_SECRET),
+      accessToken: signAccessToken(
+        user,
+        env.JWT_ACCESS_SECRET,
+        channel === "native" ? session.familyId : undefined,
+      ),
       refreshToken: token,
       refreshExpiresAt: session.expiresAt,
       sessionId: session._id,
+      familyId: session.familyId,
       user,
     };
   }
@@ -90,7 +98,7 @@ export function createAuthService({ env, mailer }) {
     return { jurisdictionId: district._id, villageOther };
   }
 
-  async function register(input, req) {
+  async function register(input, req, channel = "web") {
     const home = await resolveHomeJurisdiction(input);
     const passwordHash = await hashPassword(input.password, env.BCRYPT_COST);
     let user;
@@ -111,7 +119,7 @@ export function createAuthService({ env, mailer }) {
         throw new AppError("CONFLICT", "phone_taken", [{ field: "phone", issue: "taken" }]);
       throw err;
     }
-    return issueTokens(user, req);
+    return issueTokens(user, req, undefined, channel);
   }
 
   async function notifyLocked(user) {
@@ -126,8 +134,8 @@ export function createAuthService({ env, mailer }) {
     );
   }
 
-  async function login({ phone, password }, req) {
-    const user = await User.findOne({ phone }).select("+passwordHash");
+  async function login({ phone, password, mfaCode }, req, channel = "web") {
+    const user = await User.findOne({ phone }).select("+passwordHash +mfa");
     if (!user || user.status === "deleted") {
       await burnTime(password);
       throw new AppError("UNAUTHENTICATED", "invalid_credentials");
@@ -155,33 +163,47 @@ export function createAuthService({ env, mailer }) {
     // Only revealed after a correct password, so it can't be used to probe numbers.
     if (user.status !== "active") throw new AppError("FORBIDDEN", "account_inactive");
 
+    if (user.role !== "citizen") {
+      if (env.STAFF_MFA_REQUIRED && !user.mfa?.enabled)
+        throw new AppError("FORBIDDEN", "mfa_enrollment_required");
+      await verifyMfa(user, mfaCode, env);
+    }
     user.failedLoginCount = 0;
     user.lockedUntil = null;
     user.lastLoginAt = now;
     await user.save();
-    return issueTokens(user, req);
+    return issueTokens(user, req, undefined, channel);
   }
 
   // --- refresh (rotation with reuse detection, docs/05 §7.3) --------------------------------
 
-  async function refresh(presentedToken, req) {
+  async function refresh(presentedToken, req, channel = "web") {
     if (!presentedToken) throw new AppError("UNAUTHENTICATED");
     const session = await Session.findOne({ tokenHash: hashSecret(presentedToken, pepper) });
-    if (!session) throw new AppError("UNAUTHENTICATED");
+    if (!session || (session.channel ?? "web") !== channel) throw new AppError("UNAUTHENTICATED");
 
     const now = new Date();
-    if (session.revokedAt) {
-      // A rotated-out token came back: assume theft and end the whole login.
+    const signalReuse = async () => {
+      if (req.security) req.security.reuse = true;
+      await Session.updateOne({ _id: session._id }, { $set: { reuseDetectedAt: now } });
       await Session.updateMany(
         { familyId: session.familyId, revokedAt: null },
         { $set: { revokedAt: now } },
       );
+    };
+    if (session.revokedAt) {
+      // A rotated-out token came back: assume theft and end the whole login.
+      await signalReuse();
       throw new AppError("UNAUTHENTICATED");
     }
     if (session.expiresAt <= now) throw new AppError("UNAUTHENTICATED");
 
     const user = await User.findById(session.userId);
-    if (!user || user.status !== "active") {
+    if (
+      !user ||
+      user.status !== "active" ||
+      (session.tokenVersion !== undefined && session.tokenVersion !== user.tokenVersion)
+    ) {
       await Session.updateMany({ familyId: session.familyId }, { $set: { revokedAt: now } });
       throw new AppError("UNAUTHENTICATED");
     }
@@ -192,15 +214,22 @@ export function createAuthService({ env, mailer }) {
       { $set: { revokedAt: now, lastUsedAt: now } },
     );
     if (!claimed) {
-      await Session.updateMany(
-        { familyId: session.familyId, revokedAt: null },
-        { $set: { revokedAt: now } },
-      );
+      await signalReuse();
       throw new AppError("UNAUTHENTICATED");
     }
 
-    const tokens = await issueTokens(user, req, session.familyId);
+    const tokens = await issueTokens(user, req, session.familyId, channel);
     await Session.updateOne({ _id: session._id }, { $set: { replacedBy: tokens.sessionId } });
+    // A racing reuse can be detected before the new session exists. Check after issuing too.
+    if (
+      await Session.exists({
+        _id: session._id,
+        $or: [{ reuseDetectedAt: { $ne: null } }, { familyRevokedAt: { $ne: null } }],
+      })
+    ) {
+      await signalReuse();
+      throw new AppError("UNAUTHENTICATED");
+    }
     return tokens;
   }
 
@@ -216,6 +245,30 @@ export function createAuthService({ env, mailer }) {
 
   const logoutAll = (userId) => invalidateEverywhere(userId);
 
+  async function revokeNativeFamily(userId, familyId) {
+    await Session.updateMany(
+      { userId, familyId, channel: "native" },
+      { $set: { revokedAt: new Date(), familyRevokedAt: new Date() } },
+    );
+  }
+
+  async function nativeSessions(userId) {
+    const sessions = await Session.find({
+      userId,
+      channel: "native",
+      revokedAt: null,
+      expiresAt: { $gt: new Date() },
+    })
+      .sort({ lastUsedAt: -1 })
+      .limit(30)
+      .lean();
+    return sessions.map(({ familyId, lastUsedAt, expiresAt }) => ({
+      familyId,
+      lastUsedAt,
+      expiresAt,
+    }));
+  }
+
   // --- passwords ---------------------------------------------------------------------------
 
   async function setPassword(userId, newPassword) {
@@ -230,14 +283,14 @@ export function createAuthService({ env, mailer }) {
   }
 
   /** Change password (old + new). Every other device is logged out; this one gets new tokens. */
-  async function changePassword(userId, { currentPassword, newPassword }, req) {
+  async function changePassword(userId, { currentPassword, newPassword }, req, channel = "web") {
     const user = await User.findById(userId).select("+passwordHash");
     if (!user || !(await verifyPassword(currentPassword, user.passwordHash)))
       throw new AppError("VALIDATION_ERROR", "wrong_current_password", [
         { field: "currentPassword", issue: "incorrect" },
       ]);
     await setPassword(userId, newPassword);
-    return issueTokens(await User.findById(userId), req);
+    return issueTokens(await User.findById(userId), req, undefined, channel);
   }
 
   /** Always resolves the same way, whether or not the number or an email exists. */
@@ -346,6 +399,8 @@ export function createAuthService({ env, mailer }) {
     refresh,
     logout,
     logoutAll,
+    revokeNativeFamily,
+    nativeSessions,
     changePassword,
     forgotPassword,
     resetPassword,

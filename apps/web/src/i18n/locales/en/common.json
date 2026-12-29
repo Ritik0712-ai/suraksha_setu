@@ -107,7 +107,8 @@
     "fakeCall": "Fake call",
     "sos": "SOS",
     "notifications": "Notifications",
-    "track": "Live location"
+    "track": "Live location",
+    "cyber": "Cyber safety"
   },
   "relations": {
     "mother": "Mother",

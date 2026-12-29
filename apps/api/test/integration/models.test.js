@@ -31,7 +31,7 @@ beforeEach(async () => {
 });
 
 describe("collections (docs/05 §3)", () => {
-  it("registers all 20 collections under their documented names", () => {
+  it("registers all 24 collections under their documented names", () => {
     const names = Object.values(models)
       .map((m) => m.collection.collectionName)
       .sort();
@@ -43,17 +43,21 @@ describe("collections (docs/05 §3)", () => {
         "chat_sessions",
         "complaints",
         "counters",
+        "cyber_feedback",
         "departments",
         "donor_contact_requests",
         "emergency_services",
         "feedback",
+        "integrity_entries",
         "jurisdictions",
         "notifications",
         "password_resets",
         "saved_schemes",
         "schemes",
+        "security_incidents",
         "sessions",
         "sos_alerts",
+        "surveys",
         "uploads",
         "usage_events",
         "users",

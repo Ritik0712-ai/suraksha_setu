@@ -45,6 +45,7 @@ const UserSchema = new Schema(
       ),
       default: null,
     },
+    mfa: { type: Schema.Types.Mixed, select: false, default: null },
     mustChangePassword: { type: Boolean, default: false },
     tokenVersion: { type: Number, required: true, default: 0 },
     failedLoginCount: { type: Number, default: 0 },

@@ -18,6 +18,7 @@ import {
 } from "@mui/material";
 import {
   AccountTreeRounded,
+  FlightRounded,
   AdminPanelSettingsRounded,
   AssignmentRounded,
   BarChartRounded,
@@ -32,6 +33,7 @@ import {
 } from "@mui/icons-material";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useFeatures } from "../../features/expansion/useFeatures.js";
 import { useSession } from "../../stores/session.js";
 import { toast } from "../../stores/toast.js";
 import { useLogout } from "../../features/auth/useLogout.js";
@@ -110,6 +112,7 @@ function Sidebar({ mini, onNavigate }) {
   const user = useSession((s) => s.user);
   const logout = useLogout();
   const isAdmin = user?.role === "admin";
+  const features = useFeatures();
   return (
     <Box
       sx={{
@@ -132,7 +135,15 @@ function Sidebar({ mini, onNavigate }) {
         )}
       </Box>
       <List component="nav" aria-label={t("title")} sx={{ flex: 1, py: 0 }}>
-        {MAIN.map((i) => (
+        {[
+          ...MAIN,
+          ...(features.aerialMonitoring
+            ? [{ to: "/portal/aerial", key: "nav.aerial", Icon: FlightRounded }]
+            : []),
+          ...(features.nativeAuth
+            ? [{ to: "/portal/mfa", key: "nav.mfa", Icon: AdminPanelSettingsRounded }]
+            : []),
+        ].map((i) => (
           <NavItem key={i.to} item={i} mini={mini} activeSos={0} onNavigate={onNavigate} />
         ))}
         {isAdmin && (
@@ -146,7 +157,12 @@ function Sidebar({ mini, onNavigate }) {
                 {t("nav.admin")}
               </ListSubheader>
             )}
-            {ADMIN.map((i) => (
+            {[
+              ...ADMIN,
+              ...(features.securityOperations
+                ? [{ to: "/portal/admin/security", key: "nav.security", Icon: HistoryRounded }]
+                : []),
+            ].map((i) => (
               <NavItem key={i.to} item={i} mini={mini} activeSos={0} onNavigate={onNavigate} />
             ))}
           </>

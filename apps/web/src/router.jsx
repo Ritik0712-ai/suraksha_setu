@@ -68,6 +68,8 @@ export const routes = [
 
           { path: "fake-call", lazy: page(() => import("./features/sos/FakeCallPage.jsx")) },
 
+          { path: "cyber", lazy: page(() => import("./features/expansion/CyberPage.jsx")) },
+
           // Public modules (later phases).
           {
             path: "emergency",
@@ -216,6 +218,14 @@ export const routes = [
                 lazy: page(() => import("./features/portal/AnalyticsPage.jsx")),
               },
               {
+                path: "aerial",
+                lazy: page(() => import("./features/expansion/AerialPage.jsx")),
+              },
+              {
+                path: "mfa",
+                lazy: page(() => import("./features/expansion/MfaPage.jsx")),
+              },
+              {
                 path: "profile",
                 lazy: page(() => import("./features/portal/PortalProfilePage.jsx")),
               },
@@ -230,6 +240,10 @@ export const routes = [
                 path: "admin",
                 element: <RequireStaff adminOnly />,
                 children: [
+                  {
+                    path: "security",
+                    lazy: page(() => import("./features/expansion/SocPage.jsx")),
+                  },
                   { path: "users", lazy: page(() => import("./features/portal/UsersPage.jsx")) },
                   {
                     path: "schemes",

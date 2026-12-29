@@ -13,7 +13,10 @@
     "departments": "Departments",
     "jurisdictions": "Areas",
     "audit": "Audit log",
-    "profile": "My profile"
+    "profile": "My profile",
+    "mfa": "Two-factor authentication",
+    "security": "Security operations",
+    "aerial": "Aerial monitoring"
   },
   "roles": {
     "authority": "Authority",

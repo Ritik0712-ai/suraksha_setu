@@ -173,6 +173,7 @@
     "supported": "You are added ✓",
     "added": "You were added. Officials will see how many people are affected.",
     "noNeed": "You are counted — there is no need to send a new complaint.",
-    "done": "Done"
+    "done": "Done",
+    "uncertain": "Approximate distance"
   }
 }

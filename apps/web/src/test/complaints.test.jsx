@@ -173,6 +173,7 @@ describe("S-10 new complaint wizard", () => {
     expect(screen.getByText("SS-2026-000123")).toBeInTheDocument();
     expect(backend.created[0]).toEqual({
       category: "water_supply",
+      clientRequestId: expect.stringMatching(/^[a-f0-9-]{36}$/),
       uploadId: "up1",
       location: { lat: 23.2005, lng: 77.0805, accuracyM: 14 },
       landmark: "स्कूल के पास",
@@ -235,7 +236,10 @@ describe("S-10 new complaint wizard", () => {
     expect(await screen.findByText("ग्राम पंचायत महोदिया")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "शिकायत भेजें" }));
     await screen.findByText("शिकायत दर्ज हो गई!");
-    expect(backend.created[0]).toEqual({ category: "garbage" });
+    expect(backend.created[0]).toEqual({
+      category: "garbage",
+      clientRequestId: expect.stringMatching(/^[a-f0-9-]{36}$/),
+    });
     expect(backend.classified).toBe(0);
   });
 

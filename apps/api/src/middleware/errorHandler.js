@@ -15,7 +15,8 @@ export function errorHandler(err, req, res, _next) {
   else if (err?.type === "entity.too.large") appErr = new AppError("VALIDATION_ERROR");
   else appErr = new AppError("INTERNAL");
 
-  if (appErr.status >= 500) (req.log || logger).error({ err }, "request failed");
+  if (appErr.status >= 500)
+    (req.log || logger).error({ errorType: err?.name, code: appErr.code }, "request failed");
 
   const lang = requestLanguage(req);
   const body = {

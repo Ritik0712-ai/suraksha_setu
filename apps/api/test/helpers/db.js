@@ -11,7 +11,10 @@ export function useTestDb() {
   let replSet;
 
   beforeAll(async () => {
-    replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+    replSet = await MongoMemoryReplSet.create({
+      replSet: { count: 1 },
+      instanceOpts: [{ launchTimeout: 60_000 }],
+    });
     await mongoose.connect(replSet.getUri(), { dbName: "test" });
     await Promise.all(Object.values(mongoose.models).map((m) => m.syncIndexes()));
   });

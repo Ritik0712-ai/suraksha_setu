@@ -13,6 +13,7 @@ import { Scheme } from "../apps/api/src/models/Scheme.js";
 import { User } from "../apps/api/src/models/User.js";
 import { seedDepartments } from "../apps/api/src/scripts/seedDepartments.js";
 import { seedJurisdictionTree } from "../apps/api/src/scripts/seedJurisdictions.js";
+import { recordSecurityEvent } from "../apps/api/src/modules/security/events.js";
 import { seedSchemes } from "../apps/api/src/scripts/seedSchemes.js";
 import { ACCOUNTS, API_PORT, AI_PORT, INTERNAL_KEY, PASSWORD } from "./accounts.js";
 
@@ -24,7 +25,10 @@ const { MongoMemoryReplSet } = fromApi("mongodb-memory-server");
 const seed = async (name) =>
   JSON.parse(await readFile(new URL(`../apps/api/seed/${name}`, import.meta.url), "utf8"));
 
-const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+const replSet = await MongoMemoryReplSet.create({
+  replSet: { count: 1 },
+  instanceOpts: [{ launchTimeout: 60_000 }],
+});
 const uri = replSet.getUri("suraksha_e2e");
 await mongoose.connect(uri);
 await Promise.all(Object.values(mongoose.models).map((m) => m.syncIndexes()));
@@ -71,6 +75,14 @@ await Scheme.updateMany(
     verifiedBy: admin._id,
   },
 );
+for (let n = 0; n < 3; n++)
+  await recordSecurityEvent({
+    env: { REFRESH_TOKEN_PEPPER: "e2e-pepper" },
+    kind: "authentication_failed",
+    subject: "synthetic-e2e-subject",
+    routeFamily: "auth",
+    synthetic: true,
+  });
 await mongoose.disconnect();
 
 const api = spawn(process.execPath, ["apps/api/src/server.js"], {
@@ -90,6 +102,25 @@ const api = spawn(process.execPath, ["apps/api/src/server.js"], {
     AI_BASE_URL: `http://127.0.0.1:${AI_PORT}`,
     AI_INTERNAL_KEY: INTERNAL_KEY,
     LOG_LEVEL: "warn",
+    EXPANSION_ENABLED: "1",
+    DATA_ENCRYPTION_KEYS: JSON.stringify({ test: "a".repeat(64) }),
+    DATA_ENCRYPTION_ACTIVE_KEY: "test",
+    AUDIT_INTEGRITY_KEY: "e2e-integrity-key-for-test-only-1234",
+    STAFF_MFA_REQUIRED: "0",
+    DATA_RETENTION_ENABLED: "0",
+    CLOUDINARY_URL: "",
+    MAIL_RELAY_URL: "",
+    MAIL_RELAY_SECRET: "",
+    BREVO_API_KEY: "",
+    SMTP_HOST: "",
+    SMTP_FALLBACK_HOST: "",
+    SMTP_USER: "",
+    SMTP_PASS: "",
+    SMTP_FALLBACK_USER: "",
+    SMTP_FALLBACK_PASS: "",
+    GOOGLE_PLACES_KEY: "",
+    PLACES_DAILY_LIMIT: "0",
+    RENDER_EXTERNAL_URL: "",
   },
 });
 
