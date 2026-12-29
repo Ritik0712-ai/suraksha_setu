@@ -25,7 +25,7 @@ export default function SavedSchemesScreen() {
   const items = query.data ?? [];
 
   return (
-    <Screen title={t("saved.title", { ns: "schemes", defaultValue: "Saved schemes" })} showBack>
+    <Screen title={t("my.title", { ns: "schemes" })} showBack>
       {items.length === 0 && !query.isLoading ? (
         <Notice
           kind="info"

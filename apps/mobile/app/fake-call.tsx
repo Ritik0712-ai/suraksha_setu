@@ -1,5 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -67,6 +68,7 @@ export default function FakeCallScreen() {
     const initial = Array.from(callerName.trim())[0] ?? "?";
     return (
       <SafeAreaView style={styles.callScreen}>
+        <StatusBar style="light" />
         <View style={styles.callTop}>
           <Text style={styles.callMeta}>{t("fake.incoming", { ns: "sos" })}</Text>
           <View style={styles.avatar}>
@@ -100,6 +102,7 @@ export default function FakeCallScreen() {
     const toggle = (k: keyof typeof toggles) => setToggles((s) => ({ ...s, [k]: !s[k] }));
     return (
       <SafeAreaView style={styles.callScreen}>
+        <StatusBar style="light" />
         <View style={styles.callTop}>
           <Text style={styles.callerTitle}>{callerName}</Text>
           <Text style={styles.callTimer}>

@@ -1,5 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -214,6 +215,7 @@ export default function SosTriggerScreen() {
 
   return (
     <SafeAreaView style={styles.redScreen}>
+      <StatusBar style="light" />
       {phase === "idle" ? (
         <Pressable
           accessibilityLabel={t("idle.close", { ns: "sos" })}

@@ -97,8 +97,16 @@ export default function PortalLiveSosScreen() {
         alerts.map((a) => (
           <Card key={a.id} style={a.status === "ACTIVE" ? { borderColor: colors.sos, borderWidth: 2 } : undefined}>
             <View style={styles.rowBetween}>
-              <Text style={[typo.h3, { color: colors.navy900 }]}>{a.user.name}</Text>
-              <StatusBadge tone={a.status === "ACTIVE" ? "red" : "amber"} label={a.status} />
+              <Text style={[typo.h3, { color: colors.navy900, flex: 1, flexShrink: 1 }]}>
+                {a.user.name}
+              </Text>
+              <StatusBadge
+                tone={a.status === "ACTIVE" ? "red" : a.status === "ACKNOWLEDGED" ? "amber" : "green"}
+                label={t(
+                  `status.SOS_${a.status === "RESOLVED_SAFE" ? "RESOLVED" : a.status}`,
+                  { ns: "common", defaultValue: a.status.replace(/_/g, " ") },
+                )}
+              />
             </View>
             <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
               {pickLocalized(a.village, lang)} · {revealed[a.id] || a.user.maskedPhone || "Masked"}
@@ -148,8 +156,10 @@ export default function PortalLiveSosScreen() {
 const styles = StyleSheet.create({
   rowBetween: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: spacing.xs,
   },
   rowBtns: {
     flexDirection: "row",

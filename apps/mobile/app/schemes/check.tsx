@@ -93,52 +93,52 @@ export default function EligibilityCheckerScreen() {
     <Screen title={t("modules.check", { ns: "common" })} showBack>
       <Card>
         <ChipGroup
-          label={lang === "hi" ? "लिंग" : "Gender"}
+          label={t("check.q.gender", { ns: "schemes" })}
           value={answers.gender}
           onChange={(v) => setField("gender", v)}
           options={CONSTANTS.eligibilityAnswers.gender.map((v) => ({
             value: v,
-            label: t(`eligibility.answers.gender.${v}`, { ns: "schemes", defaultValue: v }),
+            label: t(`check.a.gender.${v}`, { ns: "schemes" }),
           }))}
         />
         <ChipGroup
-          label={lang === "hi" ? "आयु वर्ग" : "Age group"}
+          label={t("check.q.ageBand", { ns: "schemes" })}
           value={answers.ageBand}
           onChange={(v) => setField("ageBand", v)}
           options={CONSTANTS.eligibilityAnswers.ageBand.map((v) => ({
             value: v,
-            label: v.replace(/_/g, "–").replace("lt–", "< ").replace("gt–", "> "),
+            label: t(`check.a.ageBand.${v}`, { ns: "schemes" }),
           }))}
         />
         <ChipGroup
-          label={lang === "hi" ? "पेशा / काम" : "Occupation"}
+          label={t("check.q.occupation", { ns: "schemes" })}
           value={answers.occupation}
           onChange={(v) => setField("occupation", v)}
           options={CONSTANTS.eligibilityAnswers.occupation.map((v) => ({
             value: v,
-            label: v.replace(/_/g, " "),
+            label: t(`check.a.occupation.${v}`, { ns: "schemes" }),
           }))}
         />
         <ChipGroup
-          label={lang === "hi" ? "राशन कार्ड" : "Ration card"}
+          label={t("check.q.rationCard", { ns: "schemes" })}
           value={answers.rationCard}
           onChange={(v) => setField("rationCard", v)}
           options={CONSTANTS.eligibilityAnswers.rationCard.map((v) => ({
             value: v,
-            label: v.replace(/_/g, " ").toUpperCase(),
+            label: t(`check.a.rationCard.${v}`, { ns: "schemes" }),
           }))}
         />
         <ChipGroup
-          label={lang === "hi" ? "वार्षिक आय" : "Annual income"}
+          label={t("check.q.incomeBand", { ns: "schemes" })}
           value={answers.incomeBand}
           onChange={(v) => setField("incomeBand", v)}
           options={CONSTANTS.eligibilityAnswers.incomeBand.map((v) => ({
             value: v,
-            label: v.replace(/_/g, " "),
+            label: t(`check.a.incomeBand.${v}`, { ns: "schemes" }),
           }))}
         />
         <Button
-          label={lang === "hi" ? "पात्र योजनाएं देखें" : "Show matching schemes"}
+          label={t("check.see", { ns: "schemes" })}
           loading={loading}
           onPress={runCheck}
         />

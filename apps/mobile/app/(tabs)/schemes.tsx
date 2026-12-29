@@ -65,7 +65,7 @@ export default function SchemesTabScreen() {
         />
         {status === "authed" ? (
           <Button
-            label={t("saved.title", { ns: "schemes", defaultValue: "Saved" })}
+            label={t("my.title", { ns: "schemes" })}
             variant="outlined"
             compact
             onPress={() => router.push("/schemes/saved")}
@@ -76,25 +76,25 @@ export default function SchemesTabScreen() {
 
       <Card>
         <Input
-          label={t("search", { ns: "schemes", defaultValue: "Search schemes" })}
+          label={t("searchLabel", { ns: "schemes" })}
           value={q}
           onChangeText={setQ}
-          placeholder={lang === "hi" ? "योजना का नाम लिखें…" : "Type scheme name…"}
+          placeholder={t("searchPlaceholder", { ns: "schemes" })}
         />
         <ChipGroup
           value={level}
           onChange={setLevel}
           options={[
-            { value: "all", label: lang === "hi" ? "सभी" : "All" },
-            { value: "central", label: t("levels.central", { ns: "schemes", defaultValue: "Central" }) },
-            { value: "state", label: t("levels.state", { ns: "schemes", defaultValue: "State (MP)" }) },
+            { value: "all", label: t("categories.all", { ns: "schemes" }) },
+            { value: "central", label: t("level.central", { ns: "schemes" }) },
+            { value: "state", label: t("level.state", { ns: "schemes" }) },
           ]}
         />
         <ChipGroup
           value={category}
           onChange={setCategory}
           options={[
-            { value: "all", label: lang === "hi" ? "सभी वर्ग" : "All categories" },
+            { value: "all", label: t("categories.all", { ns: "schemes" }) },
             ...CONSTANTS.schemeCategories.slice(0, 6).map((c) => ({
               value: c,
               label: t(`categories.${c}`, { ns: "schemes", defaultValue: c.replace(/_/g, " ") }),
@@ -108,7 +108,11 @@ export default function SchemesTabScreen() {
       ) : schemes.length === 0 && !query.isLoading ? (
         <Notice
           kind="info"
-          body={t("empty", { ns: "schemes", defaultValue: "No matching schemes found." })}
+          body={
+            q.trim()
+              ? t("emptySearch", { ns: "schemes", q: q.trim() })
+              : t("emptyCategory", { ns: "schemes" })
+          }
         />
       ) : (
         schemes.map((s) => (

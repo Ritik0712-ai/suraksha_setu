@@ -46,14 +46,14 @@ export default function ResetPasswordScreen() {
       <Card>
         {error ? <Notice kind="error" body={error} /> : null}
         <Input
-          label={t("fields.phone", { ns: "auth" })}
+          label={t("mobile", { ns: "auth" })}
           value={phone}
           onChangeText={setPhone}
           keyboardType="phone-pad"
           required
         />
         <Input
-          label={t("reset.codeLabel", { ns: "auth", defaultValue: "6-digit admin reset code" })}
+          label={t("reset.code", { ns: "auth" })}
           value={code}
           onChangeText={setCode}
           keyboardType="number-pad"
@@ -61,7 +61,7 @@ export default function ResetPasswordScreen() {
           required
         />
         <Input
-          label={t("reset.newPassword", { ns: "auth", defaultValue: "New password" })}
+          label={t("reset.newPassword", { ns: "auth" })}
           value={password}
           onChangeText={setPassword}
           secureTextEntry

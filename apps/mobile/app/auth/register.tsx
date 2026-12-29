@@ -97,13 +97,13 @@ export default function RegisterScreen() {
       <Card>
         {error ? <Notice kind="error" body={error} /> : null}
         <Input
-          label={t("fields.name", { ns: "auth" })}
+          label={t("register.name", { ns: "auth" })}
           value={name}
           onChangeText={setName}
           required
         />
         <Input
-          label={t("fields.phone", { ns: "auth" })}
+          label={t("mobile", { ns: "auth" })}
           value={phone}
           onChangeText={setPhone}
           keyboardType="phone-pad"
@@ -112,7 +112,7 @@ export default function RegisterScreen() {
           required
         />
         <Input
-          label={t("fields.password", { ns: "auth" })}
+          label={t("password", { ns: "auth" })}
           value={password}
           onChangeText={setPassword}
           secureTextEntry
@@ -122,7 +122,7 @@ export default function RegisterScreen() {
 
         {/* Village picker */}
         <Input
-          label={t("fields.village", { ns: "auth" })}
+          label={t("register.village", { ns: "auth" })}
           value={villageQuery}
           onChangeText={setVillageQuery}
           placeholder="Mahodiya / महोदिया"
@@ -172,7 +172,7 @@ export default function RegisterScreen() {
 
         {otherVillageMode ? (
           <Input
-            label={t("fields.villageOther", { ns: "auth", defaultValue: "Village name" })}
+            label={t("register.villageOther", { ns: "auth" })}
             value={villageOther}
             onChangeText={setVillageOther}
             required
@@ -180,12 +180,12 @@ export default function RegisterScreen() {
         ) : null}
 
         <ChipGroup
-          label={t("fields.gender", { ns: "auth", defaultValue: "Gender (optional)" })}
+          label={t("register.gender", { ns: "auth" })}
           value={gender}
           onChange={setGender}
           options={CONSTANTS.genders.map((g) => ({
             value: g,
-            label: t(`genders.${g}`, { ns: "auth", defaultValue: g }),
+            label: t(`register.genders.${g}`, { ns: "auth" }),
           }))}
         />
 

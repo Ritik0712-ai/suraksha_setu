@@ -1,5 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
@@ -49,6 +50,7 @@ export default function TourScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <StatusBar style="dark" />
       <View style={styles.topRow}>
         <Text style={[typo.bodySmall, { color: colors.ink600, fontWeight: "700" }]}>
           {t("tour.step", { ns: "home", n: idx + 1, total: SLIDES.length })}

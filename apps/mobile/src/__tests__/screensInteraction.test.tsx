@@ -8,7 +8,8 @@ import FakeCallScreen from "../../app/fake-call";
 import PortalAerospaceScreen from "../../app/portal/aerospace";
 
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  useSegments: () => [],
 }));
 
 jest.mock("@expo/vector-icons", () => ({
@@ -54,6 +55,7 @@ jest.mock("react-native-safe-area-context", () => {
   return {
     SafeAreaView: View,
     SafeAreaProvider: View,
+    useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
   };
 });
 

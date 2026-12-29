@@ -93,10 +93,8 @@ export default function ContactsScreen() {
         {contacts.length === 0 ? (
           <Notice
             kind="warning"
-            body={t("empty", {
-              ns: "contacts",
-              defaultValue: "Add up to 5 trusted family or friends who will be alerted during SOS.",
-            })}
+            title={t("emptyTitle", { ns: "contacts" })}
+            body={t("intro", { ns: "contacts" })}
           />
         ) : (
           contacts.map((c) => (
@@ -130,13 +128,13 @@ export default function ContactsScreen() {
           </Text>
           {error ? <Notice kind="error" body={error} /> : null}
           <Input
-            label={t("fields.name", { ns: "auth", defaultValue: "Name" })}
+            label={t("name", { ns: "contacts" })}
             value={name}
             onChangeText={setName}
             required
           />
           <ChipGroup
-            label={t("relation", { ns: "contacts", defaultValue: "Relation" })}
+            label={t("relation", { ns: "contacts" })}
             value={relation}
             onChange={setRelation}
             options={CONSTANTS.contactRelations.map((r) => ({
@@ -145,7 +143,7 @@ export default function ContactsScreen() {
             }))}
           />
           <Input
-            label={t("fields.phone", { ns: "auth", defaultValue: "Mobile number" })}
+            label={t("mobile", { ns: "contacts" })}
             value={phone}
             onChangeText={setPhone}
             keyboardType="phone-pad"
@@ -153,11 +151,12 @@ export default function ContactsScreen() {
             required
           />
           <Input
-            label={t("emailOptional", { ns: "contacts", defaultValue: "Email (optional, for instant SOS email)" })}
+            label={t("email", { ns: "contacts" })}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
+            helper={t("emailHelp", { ns: "contacts" })}
           />
           <Button label={t("actions.save", { ns: "common" })} onPress={add} loading={saving} />
         </Card>

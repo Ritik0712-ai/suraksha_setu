@@ -32,7 +32,7 @@ export default function NotificationsScreen() {
     <Screen title={t("header.notifications", { ns: "common" })} showBack>
       {items.some((n) => !n.read) ? (
         <Button
-          label={t("markAllRead", { ns: "notifications", defaultValue: "Mark all as read" })}
+          label={t("markAll", { ns: "notifications" })}
           variant="outlined"
           compact
           onPress={markAll}
@@ -42,7 +42,7 @@ export default function NotificationsScreen() {
       {items.length === 0 ? (
         <Notice
           kind="info"
-          body={t("empty", { ns: "notifications", defaultValue: "No notifications yet." })}
+          body={t("empty", { ns: "notifications" })}
         />
       ) : (
         items.map((n) => (
@@ -65,11 +65,23 @@ export default function NotificationsScreen() {
                 </Text>
               </View>
               <Text style={[typo.body, { color: colors.ink900 }]}>
-                {t(`templates.${n.templateKey}`, {
-                  ns: "notifications",
-                  ...n.params,
-                  defaultValue: `${n.type}: ${Object.values(n.params).join(" · ")}`,
-                })}
+                {t(
+                  `notif.${n.templateKey.replace(/_([a-z])/g, (_, ch: string) => ch.toUpperCase())}`,
+                  {
+                    ns: "notifications",
+                    ...n.params,
+                    ...(n.params.scheme && !n.params.name ? { name: n.params.scheme } : {}),
+                    ...(n.params.status
+                      ? {
+                          status: t(`status.${n.params.status}`, {
+                            ns: "common",
+                            defaultValue: n.params.status,
+                          }),
+                        }
+                      : {}),
+                    defaultValue: `${n.type}: ${Object.values(n.params).join(" · ")}`,
+                  },
+                )}
               </Text>
             </Card>
           </Pressable>

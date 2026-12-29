@@ -149,7 +149,7 @@ export default function ProfileScreen() {
             {status === "authed" ? (
               <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
                 <Input
-                  label={t("fields.name", { ns: "auth", defaultValue: "Name" })}
+                  label={t("name", { ns: "profile" })}
                   value={editName || user?.name || ""}
                   onChangeText={setEditName}
                 />
@@ -176,17 +176,17 @@ export default function ProfileScreen() {
               <>
                 <MenuRow
                   icon="contacts"
-                  label={`${t("title", { ns: "contacts", defaultValue: "Emergency contacts" })} (${user?.emergencyContactCount ?? 0}/5)`}
+                  label={`${t("title", { ns: "contacts" })} (${user?.emergencyContactCount ?? 0}/5)`}
                   onPress={() => router.push("/contacts")}
                 />
                 <MenuRow
                   icon="bookmark"
-                  label={t("saved.title", { ns: "schemes", defaultValue: "Saved schemes" })}
+                  label={t("my.title", { ns: "schemes" })}
                   onPress={() => router.push("/schemes/saved")}
                 />
                 <MenuRow
                   icon="bloodtype"
-                  label={t("donor.title", { ns: "blood", defaultValue: "My blood donor profile" })}
+                  label={t("profile.title", { ns: "blood" })}
                   onPress={() => router.push("/blood/donor")}
                 />
                 <MenuRow
@@ -272,7 +272,7 @@ export default function ProfileScreen() {
 
             {!showDelete ? (
               <Button
-                label={t("delete.button", { ns: "profile", defaultValue: "Delete my account" })}
+                label={t("deleteAccount", { ns: "profile" })}
                 variant="ghost"
                 compact
                 onPress={() => setShowDelete(true)}
@@ -280,7 +280,7 @@ export default function ProfileScreen() {
             ) : (
               <View style={{ gap: spacing.sm }}>
                 <Input
-                  label={t("fields.password", { ns: "auth", defaultValue: "Enter password to confirm" })}
+                  label={t("deletePassword", { ns: "profile" })}
                   value={deletePw}
                   onChangeText={setDeletePw}
                   secureTextEntry

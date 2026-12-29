@@ -165,8 +165,15 @@ function MetricLine({ label, value }: { label: string; value: string }) {
   const typo = useScaledTypography();
   return (
     <View style={styles.metricRow}>
-      <Text style={[typo.bodySmall, { color: colors.ink600, flex: 1 }]}>{label}</Text>
-      <Text style={[typo.bodySmall, { color: colors.navy900, fontWeight: "700" }]}>{value}</Text>
+      <Text style={[typo.bodySmall, { color: colors.ink600, flex: 1, minWidth: 110 }]}>{label}</Text>
+      <Text
+        style={[
+          typo.bodySmall,
+          { color: colors.navy900, fontWeight: "700", flexShrink: 1, maxWidth: "60%", textAlign: "right" },
+        ]}
+      >
+        {value}
+      </Text>
     </View>
   );
 }
@@ -185,8 +192,8 @@ const styles = StyleSheet.create({
   metricRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 4,
+    alignItems: "flex-start",
+    paddingVertical: 6,
     borderBottomWidth: 1,
     borderBottomColor: colors.lineSoft,
     gap: spacing.sm,

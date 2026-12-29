@@ -11,14 +11,10 @@ export default function PrivacyScreen() {
   const typo = useScaledTypography();
 
   return (
-    <Screen title={t("privacy.title", { ns: "info", defaultValue: "Privacy & Data Safety" })} showBack>
+    <Screen title={t("privacy.title", { ns: "info" })} showBack>
       <Card>
         <Text style={[typo.body, { color: colors.ink900 }]}>
-          {t("privacy.body", {
-            ns: "info",
-            defaultValue:
-              "• Access tokens stay in memory only; refresh credentials use Android Keystore (expo-secure-store).\n• Phone numbers for blood donors and SOS/complaints remain masked and are revealed only through audited server requests.\n• Emergency calls and SMS open your phone's system apps with your confirmation — never sent silently.\n• Cyber Suraksha Centre never opens or fetches suspicious URLs automatically.\n• You can delete your account anytime from Profile.",
-          })}
+          {`${t("privacy.intro", { ns: "info" })}\n\n• ${t("privacy.collect1", { ns: "info" })}\n• ${t("privacy.collect2", { ns: "info" })}\n• ${t("privacy.collect3", { ns: "info" })}\n• ${t("privacy.collect4", { ns: "info" })}\n\n• ${t("privacy.see1", { ns: "info" })}\n• ${t("privacy.see2", { ns: "info" })}\n• ${t("privacy.see3", { ns: "info" })}\n\n${t("privacy.deleteBody", { ns: "info" })}`}
         </Text>
       </Card>
     </Screen>

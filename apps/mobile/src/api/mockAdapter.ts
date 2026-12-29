@@ -423,7 +423,7 @@ let mockNotifications: NotificationItem[] = [
   {
     id: "notif-1",
     type: "complaint_status",
-    templateKey: "complaint_status",
+    templateKey: "complaintStatus",
     params: { complaintNo: "SS-2026-000104", status: "IN_PROGRESS" },
     link: "/complaints/cmp-001",
     read: false,
@@ -432,8 +432,8 @@ let mockNotifications: NotificationItem[] = [
   {
     id: "notif-2",
     type: "scheme_updated",
-    templateKey: "scheme_updated",
-    params: { scheme: "Mukhyamantri Ladli Behna Yojana" },
+    templateKey: "schemeUpdated",
+    params: { name: "Mukhyamantri Ladli Behna Yojana" },
     link: "/schemes/mp-ladli-behna-yojana",
     read: true,
     createdAt: "2026-12-20T12:00:00.000Z",

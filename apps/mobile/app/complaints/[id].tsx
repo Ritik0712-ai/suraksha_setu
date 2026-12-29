@@ -39,7 +39,7 @@ export default function ComplaintDetailScreen() {
   const c = query.data;
   if (!c) {
     return (
-      <Screen title={t("modules.complaints", { ns: "common" })} showBack>
+      <Screen title={t("modules.myComplaints", { ns: "common" })} showBack>
         <Notice
           kind="info"
           body={query.isError ? t("states.networkError", { ns: "common" }) : t("states.slow", { ns: "common" })}

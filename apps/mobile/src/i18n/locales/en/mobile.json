@@ -1,6 +1,7 @@
 {
   "mockBanner": "Development mock mode — synthetic Mahodiya data only (not live backend)",
   "nativeAuthPending": "Native device refresh endpoints (/auth/native/*) are pending Codex W1-A rollout; using standard bearer sign-in for local dev.",
+  "mfaCode": "Staff MFA / recovery code",
   "permissions": {
     "locationTitle": "Location access needed",
     "locationBody": "Suraksha Setu uses your GPS location to share SOS coordinates, pin civic complaints, and find nearby emergency services. You can still continue with your village location if denied.",

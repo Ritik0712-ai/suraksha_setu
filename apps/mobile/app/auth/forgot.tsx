@@ -40,15 +40,11 @@ export default function ForgotPasswordScreen() {
         {sent ? (
           <Notice
             kind="success"
-            title={t("forgot.sentTitle", { ns: "auth", defaultValue: "Request submitted" })}
-            body={t("forgot.sentBody", {
-              ns: "auth",
-              defaultValue:
-                "If an email is linked, a reset link was sent. Otherwise ask your Gram Panchayat admin for a 6-digit reset code.",
-            })}
+            title={t("forgot.title", { ns: "auth" })}
+            body={t("forgot.sent", { ns: "auth" })}
             action={
               <Button
-                label={t("reset.title", { ns: "auth", defaultValue: "Enter reset code" })}
+                label={t("forgot.haveCode", { ns: "auth" })}
                 compact
                 onPress={() => router.push({ pathname: "/auth/reset", params: { phone } })}
               />
@@ -57,7 +53,7 @@ export default function ForgotPasswordScreen() {
         ) : (
           <>
             <Input
-              label={t("fields.phone", { ns: "auth" })}
+              label={t("mobile", { ns: "auth" })}
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"

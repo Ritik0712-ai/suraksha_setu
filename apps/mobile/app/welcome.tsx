@@ -1,5 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,6 +20,7 @@ export default function WelcomeScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <StatusBar style="dark" />
       <View style={styles.brandBox}>
         <View style={styles.emblem}>
           <MaterialIcons name="shield" size={48} color={colors.white} />
@@ -56,7 +58,9 @@ export default function WelcomeScreen() {
       <View style={styles.footer}>
         <Pressable onPress={() => openDialer("112")} style={styles.call112}>
           <MaterialIcons name="call" size={20} color={colors.white} />
-          <Text style={styles.call112Text}>आपातकाल? 112 पर कॉल करें · Emergency? Call 112</Text>
+          <Text style={styles.call112Text}>
+            {"आपातकाल? 112 पर कॉल करें\nEmergency? Call 112"}
+          </Text>
         </Pressable>
         <Text style={styles.disclaimer}>
           VIT Bhopal EPICS independent student project · Not a government service
@@ -149,7 +153,7 @@ const styles = StyleSheet.create({
   },
   call112: {
     width: "100%",
-    minHeight: 52,
+    minHeight: 56,
     borderRadius: radii.sm,
     backgroundColor: colors.sos,
     flexDirection: "row",
@@ -157,11 +161,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   call112Text: {
     color: colors.white,
     fontWeight: "700",
     fontSize: 14,
+    textAlign: "center",
+    flexShrink: 1,
+    lineHeight: 20,
   },
   disclaimer: {
     fontSize: 12,

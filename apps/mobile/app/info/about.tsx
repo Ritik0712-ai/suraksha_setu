@@ -11,15 +11,11 @@ export default function AboutScreen() {
   const typo = useScaledTypography();
 
   return (
-    <Screen title={t("about.title", { ns: "info", defaultValue: "About Suraksha Setu" })} showBack>
-      <Notice kind="warning" body={t("footer.disclaimer", { ns: "common" })} />
+    <Screen title={t("about.title", { ns: "info" })} showBack>
+      <Notice kind="warning" body={t("about.notGov", { ns: "info" })} />
       <Card>
         <Text style={[typo.body, { color: colors.ink900 }]}>
-          {t("about.body", {
-            ns: "info",
-            defaultValue:
-              "Suraksha Setu (सुरक्षा सेतु) is a bilingual Hindi/English rural safety and civic-service platform developed as a VIT Bhopal EPICS community-service project for the Mahodiya pilot village in Sehore district, Madhya Pradesh.",
-          })}
+          {`${t("about.what", { ns: "info" })}\n\n${t("about.pilot", { ns: "info" })} ${t("about.project", { ns: "info" })}\n\n${t("about.helplines", { ns: "info" })}`}
         </Text>
       </Card>
     </Screen>

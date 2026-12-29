@@ -1,3 +1,4 @@
+import { MaterialIcons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -60,6 +61,16 @@ export default function PortalOverviewScreen() {
           : user?.authority?.title || user?.role
       }
       showBack
+      rightAction={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("header.profile", { ns: "common" })}
+          onPress={() => router.push("/(tabs)/profile")}
+          style={styles.headerProfileBtn}
+        >
+          <MaterialIcons name="person" size={20} color={colors.white} />
+        </Pressable>
+      }
     >
       {/* Active SOS Alert Banner */}
       {(ov?.kpis.activeSos ?? 0) > 0 ? (
@@ -216,5 +227,14 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.lineSoft,
     gap: spacing.sm,
+  },
+  headerProfileBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

@@ -93,7 +93,7 @@ export default function EmergencyScreen() {
       <Card>
         <View style={styles.rowBetween}>
           <Text style={[typo.h3, { color: colors.navy900, flex: 1 }]}>
-            {t("nearby.title", { ns: "emergency", defaultValue: "Nearby services" })}
+            {t("nearby", { ns: "emergency" })}
           </Text>
           <Button
             label={showMap ? (lang === "hi" ? "सूची" : "List") : (lang === "hi" ? "मैप" : "Map")}
@@ -149,9 +149,9 @@ export default function EmergencyScreen() {
         ) : services.length === 0 && !nearbyQuery.isLoading ? (
           <Notice
             kind="info"
-            body={t("nearby.empty", {
+            body={t("empty", {
               ns: "emergency",
-              defaultValue: "No verified services found nearby. Call 112 or 108 in an emergency.",
+              type: t(`types.${serviceType}`, { ns: "emergency" }),
             })}
           />
         ) : (

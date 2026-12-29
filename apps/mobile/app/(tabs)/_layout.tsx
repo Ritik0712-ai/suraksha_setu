@@ -3,11 +3,14 @@ import { Tabs, useRouter } from "expo-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "@/theme/tokens";
 
 export default function CitizenTabsLayout() {
   const { t } = useTranslation("common");
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(insets.bottom, 10);
 
   return (
     <Tabs
@@ -16,8 +19,8 @@ export default function CitizenTabsLayout() {
         tabBarActiveTintColor: colors.navy700,
         tabBarInactiveTintColor: colors.ink600,
         tabBarStyle: {
-          height: 68,
-          paddingBottom: 10,
+          height: 60 + bottomInset,
+          paddingBottom: bottomInset,
           paddingTop: 6,
           backgroundColor: colors.white,
           borderTopColor: colors.lineSoft,

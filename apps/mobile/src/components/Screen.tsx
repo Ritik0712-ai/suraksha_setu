@@ -1,9 +1,10 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, useSegments } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewProps } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { env } from "@/config/env";
 import { isOfflineNow, useNetwork } from "@/stores/network";
 import { usePreferences } from "@/stores/preferences";
@@ -36,12 +37,31 @@ export function Screen({
 }: ScreenProps) {
   const { t } = useTranslation(["common", "mobile"]);
   const router = useRouter();
+  const segments = useSegments();
+  const insets = useSafeAreaInsets();
   const typo = useScaledTypography();
   const lang = usePreferences((s) => s.language);
   const setLanguage = usePreferences((s) => s.setLanguage);
   const textSize = usePreferences((s) => s.textSize);
   const setTextSize = usePreferences((s) => s.setTextSize);
   const offline = useNetwork(isOfflineNow);
+
+  const inTabs = segments[0] === "(tabs)";
+  const topInsetColor = showEmergencyBar
+    ? colors.sosDark
+    : showHeader
+      ? colors.navy700
+      : colors.surface;
+  const darkTop = showEmergencyBar || showHeader;
+  const bottomPad = inTabs ? spacing.xxl : spacing.xxl + insets.bottom;
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/(tabs)");
+    }
+  };
 
   const cycleTextSize = () => {
     const next = textSize === "sm" ? "md" : textSize === "md" ? "lg" : "sm";
@@ -65,7 +85,10 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+    <View style={styles.safe}>
+      <StatusBar style={darkTop ? "light" : "dark"} />
+      <View style={{ height: insets.top, backgroundColor: topInsetColor }} />
+      <SafeAreaView style={styles.safe} edges={["left", "right"]}>
       {showEmergencyBar ? (
         <Pressable
           accessibilityRole="button"
@@ -87,7 +110,7 @@ export function Screen({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t("actions.back")}
-                onPress={() => router.back()}
+                onPress={handleBack}
                 style={styles.iconBtn}
               >
                 <MaterialIcons name="arrow-back" size={24} color={colors.white} />
@@ -141,16 +164,17 @@ export function Screen({
 
       {scrollable ? (
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}
           keyboardShouldPersistTaps="handled"
           {...scrollProps}
         >
           {content}
         </ScrollView>
       ) : (
-        <View style={{ flex: 1 }}>{content}</View>
+        <View style={{ flex: 1, paddingBottom: inTabs ? 0 : insets.bottom }}>{content}</View>
       )}
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 

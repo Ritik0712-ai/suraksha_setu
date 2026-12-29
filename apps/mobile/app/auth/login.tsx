@@ -16,7 +16,7 @@ import { colors, radii, spacing } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function LoginScreen() {
-  const { t } = useTranslation(["auth", "common", "mobile"]);
+  const { t } = useTranslation(["auth", "common", "mobile", "home"]);
   const router = useRouter();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const typo = useScaledTypography();
@@ -52,7 +52,7 @@ export default function LoginScreen() {
         ...(mfaCode.trim() ? { mfaCode: mfaCode.trim() } : {}),
       });
       await setSession(res);
-      showToast(t("login.title", { ns: "auth" }), "success");
+      showToast(t("greetingName", { ns: "home", name: res.user.name.split(" ")[0] }), "success");
       if (isStaffUser(res.user)) {
         router.replace("/portal");
       } else if (next && next.startsWith("/")) {
@@ -81,7 +81,7 @@ export default function LoginScreen() {
       {knownAccounts.length > 0 ? (
         <Card>
           <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
-            {t("switcher.title", { ns: "auth", defaultValue: "Who is using this phone?" })}
+            {t("who.title", { ns: "auth" })}
           </Text>
           <View style={{ gap: spacing.xs }}>
             {knownAccounts.map((acc) => (
@@ -112,7 +112,7 @@ export default function LoginScreen() {
       <Card>
         {error ? <Notice kind="error" body={error} /> : null}
         <Input
-          label={t("fields.phone", { ns: "auth" })}
+          label={t("mobile", { ns: "auth" })}
           value={phone}
           onChangeText={setPhone}
           keyboardType="phone-pad"
@@ -121,7 +121,7 @@ export default function LoginScreen() {
           required
         />
         <Input
-          label={t("fields.password", { ns: "auth" })}
+          label={t("password", { ns: "auth" })}
           value={password}
           onChangeText={setPassword}
           secureTextEntry={!showPw}
@@ -130,10 +130,7 @@ export default function LoginScreen() {
         />
         {needMfa ? (
           <Input
-            label={t("fields.mfaCode", {
-              ns: "auth",
-              defaultValue: "Staff MFA / recovery code",
-            })}
+            label={t("mfaCode", { ns: "mobile" })}
             value={mfaCode}
             onChangeText={setMfaCode}
             autoCapitalize="none"
