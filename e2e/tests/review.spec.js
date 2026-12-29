@@ -56,6 +56,15 @@ async function visit(page, path, lang) {
     )
     .toBe(true);
   expect(new URL(page.url()).pathname).toBe(path);
+
+  // All synthetic browser accounts share one loopback IP. Leave capacity for
+  // public-route fetches and the next session refresh, without bypassing the API limiter.
+  const limit = session.headers()["ratelimit"] ?? "";
+  const remaining = Number(limit.match(/remaining=(\d+)/)?.[1]);
+  const reset = Number(limit.match(/reset=(\d+)/)?.[1]);
+  if (Number.isFinite(remaining) && remaining <= 15 && Number.isFinite(reset) && reset > 0) {
+    await new Promise((resolve) => setTimeout(resolve, (reset + 1) * 1000));
+  }
 }
 
 for (const lang of ["hi", "en"]) {
