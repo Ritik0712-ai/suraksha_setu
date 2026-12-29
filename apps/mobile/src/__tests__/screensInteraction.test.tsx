@@ -127,7 +127,7 @@ describe("End-to-end screen interactions (Cyber Centre, Fake Call, Aerospace)", 
   });
 
   test("Aerospace Monitoring renders simulation disclaimer and photogrammetry outputs", async () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
     const { getByText } = await render(
       <QueryClientProvider client={qc}>
         <PortalAerospaceScreen />

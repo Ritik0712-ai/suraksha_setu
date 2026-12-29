@@ -115,7 +115,7 @@ describe("Offline Safety Knowledge Centre & Privacy safe caches", () => {
     });
     useSession.setState({ status: "authed", accessToken: "mem-only-token" });
 
-    const qc = new QueryClient();
+    const qc = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
     qc.setQueryData(["schemes", "list"], [{ id: "s1" }]);
     qc.setQueryData(["complaints", "mine"], [{ id: "c1" }]);
 
