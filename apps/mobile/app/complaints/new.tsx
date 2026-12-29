@@ -144,6 +144,7 @@ export default function NewComplaintScreen() {
         await enqueueComplaint({
           userId: user.id,
           idempotencyKey,
+          uploadId,
           category,
           description: description.trim() || undefined,
           landmark: landmark.trim() || undefined,

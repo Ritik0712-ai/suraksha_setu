@@ -72,6 +72,7 @@ function AppBootstrap() {
 
   const drafts = useOfflineQueue((s) => s.drafts);
   const hydrateForUser = useOfflineQueue((s) => s.hydrateForUser);
+  const updateDraftUploadId = useOfflineQueue((s) => s.updateDraftUploadId);
   const removeDraft = useOfflineQueue((s) => s.removeDraft);
   const markDraftError = useOfflineQueue((s) => s.markDraftError);
   const setSyncing = useOfflineQueue((s) => s.setSyncing);
@@ -190,10 +191,11 @@ function AppBootstrap() {
         for (const draft of drafts) {
           if (cancelled) break;
           try {
-            let uploadId: string | undefined;
-            if (draft.photoUri) {
+            let uploadId = draft.uploadId;
+            if (!uploadId && draft.photoUri) {
               const classified = await complaintsApi.classify(draft.photoUri);
               uploadId = classified.uploadId;
+              await updateDraftUploadId(draft.localId, uploadId);
             }
             await complaintsApi.create(
               {
@@ -233,7 +235,7 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <StatusBar style="light" />
           <AppBootstrap />
-          <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
+          <Stack screenOptions={{ headerShown: false, animation: "slide_from_right", presentation: "card" }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="welcome" options={{ animation: "fade" }} />
             <Stack.Screen name="tour" options={{ animation: "fade" }} />

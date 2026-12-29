@@ -157,7 +157,7 @@ export default function LoginScreen() {
           loading={loading}
         />
 
-        {env.useMocks ? (
+        {__DEV__ && env.useMocks ? (
           <View style={styles.demoHelpers}>
             <Button
               label="Demo Citizen (9800000001)"

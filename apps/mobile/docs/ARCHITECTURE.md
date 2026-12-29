@@ -13,7 +13,7 @@ Android Native App (apps/mobile — React Native + Expo + TypeScript)
                                       └── apps/ai (internal key, server only)
 ```
 
-`apps/mobile` never communicates directly with MongoDB, `apps/ai`, or third-party cloud secrets.
+`apps/mobile` never communicates directly with MongoDB, `apps/ai`, or third-party cloud secrets. Release builds enforce HTTPS-only endpoints and reject `localhost`, `127.0.0.1`, `10.0.2.2`, and RFC1918 LAN URLs at runtime and via literal `__DEV__` dead-code elimination (`src/config/env.ts`, `src/api/endpoints.ts`, `app/auth/login.tsx`).
 
 ## 2. Shared Source of Truth
 
@@ -29,6 +29,8 @@ Android Native App (apps/mobile — React Native + Expo + TypeScript)
 
 ## 3. Navigation & Screen Map (Expo Router)
 
+Root `<Stack>` explicitly sets `presentation: "card"` as the default; only `sos/index`, `sos/[id]`, and `fake-call` use `presentation: "fullScreenModal"`. Transitions leaving a modal to a standard route use `router.replace`.
+
 | Route | Screen ID | Access | Module / Purpose |
 | --- | --- | --- | --- |
 | `/welcome` | S-01 | Public | First-run Hindi/English language picker |
@@ -37,30 +39,35 @@ Android Native App (apps/mobile — React Native + Expo + TypeScript)
 | `/(tabs)/schemes` | S-14 | Public | Government schemes catalog, search, category/level filters, offline cache |
 | `/(tabs)/sos-tab` | S-06 trigger | Public / Citizen | Quick center-tab launcher to full-screen `/sos` |
 | `/(tabs)/sahayak` | S-24 | Citizen | Sahayak bilingual hub: scheme Q&A, Panchayat letters, session list |
-| `/(tabs)/profile` | S-27 | Public / Auth | Account profile, emergency contacts, saved schemes, blood donor, language/text size, native sessions, staff portal switch |
-| `/auth/login`, `/auth/register`, `/auth/forgot`, `/auth/reset` | S-03–S-05b | Guest | Phone + password auth, quick account switcher ("Who is using the phone?"), village picker, consent |
-| `/sos`, `/sos/[id]`, `/sos/done` | S-06–S-08 | Public (Guest) / Citizen | 5s countdown, GPS + accuracy/fallback, offline retry, user-initiated SMS/call/WhatsApp intents, live tracking link, socket/polling acknowledgement, "I am safe" |
+| `/(tabs)/profile` | S-27 | Public / Auth | Account profile, emergency contacts, saved schemes, blood donor, language/text size, native sessions (matched by `familyId`), staff MFA enrollment card, staff portal switch |
+| `/auth/login`, `/auth/register`, `/auth/forgot`, `/auth/reset` | S-03–S-05b | Guest | Phone + password auth, `mfaCode` support (`401 MFA_REQUIRED`), quick citizen-only account switcher ("Who is using the phone?"), village picker, consent |
+| `/sos`, `/sos/[id]`, `/sos/done` | S-06–S-08 | Public (Guest) / Citizen | 5s countdown, GPS + accuracy/fallback, offline retry, user-initiated SMS/call/WhatsApp intents, live tracking link, Socket.IO/polling acknowledgement, "I am safe" |
 | `/fake-call` | S-09 | Public (Offline) | Preset caller, delay, full-screen incoming ring + vibration, in-call screen + Hindi TTS voice line |
 | `/emergency` | S-19–S-20 | Public (Offline helplines) | One-tap 112/108/100/101/1091/181/1098/1930 helplines + nearby curated services + native OSM map & GNSS accuracy |
 | `/schemes/[slug]`, `/schemes/check`, `/schemes/results`, `/schemes/saved` | S-15–S-18 | Public / Citizen | Scheme detail + verification trust banner, document checklist, Read Aloud, WhatsApp share, eligibility wizard |
-| `/complaints`, `/complaints/new`, `/complaints/success`, `/complaints/[id]` | S-10–S-13 | Citizen | Camera/gallery upload (resized ≤1280px), AI suggestion + manual fallback, nearby "Me too" duplicate hints, route preview, offline complaint queue, detail timeline, reopen |
+| `/complaints`, `/complaints/new`, `/complaints/success`, `/complaints/[id]` | S-10–S-13 | Citizen | Camera/gallery upload (resized ≤1280px), AI suggestion (`suggestion` DTO normalized) + manual fallback, nearby "Me too" duplicate hints, route preview, idempotent `clientRequestId` offline queue (with persisted `uploadId`), detail timeline, reopen |
 | `/blood`, `/blood/donor` | S-21–S-23 | Citizen | Compatible blood donor search (masked phones, audited 10/day reveal) + donor consent/availability profile |
-| `/sahayak/[sessionId]`, `/sahayak/letter` | S-25–S-26 | Citizen | Chat with client+server emergency keyword pre-check, scheme cards, A4 letter editor/printer (`expo-print`)/WhatsApp share |
-| `/cyber` | C-01 | Public / Citizen | Cyber Suraksha Centre: URL/SMS/QR local bounded analyzer + decode-only QR camera scanner + 1930/cybercrime.gov.in official guidance & lessons |
+| `/sahayak/[sessionId]`, `/sahayak/letter` | S-25–S-26 | Citizen | Chat with client+server emergency keyword pre-check, `ChatSendResponse` incremental merge, scheme cards, A4 letter editor/printer (`expo-print`)/WhatsApp share |
+| `/cyber` | C-01 | Public / Citizen | Cyber Suraksha Centre: URL/SMS/QR local bounded analyzer + consented `POST /cyber/analyze` & citizen `POST /cyber/feedback` + decode-only QR camera scanner + 1930/cybercrime.gov.in official guidance |
 | `/contacts`, `/notifications`, `/info/about`, `/info/privacy` | S-28, S-29 | Auth / Public | Emergency contacts CRUD (max 5), notifications inbox, disclaimers |
-| `/portal`, `/portal/complaints`, `/portal/complaint/[id]`, `/portal/sos`, `/portal/analytics`, `/portal/soc`, `/portal/aerospace` | A-01–A-06, S-SOC, A-AERO | Authority / Admin | Mobile-optimized staff operations: scoped KPIs, complaint workflow + resolution photo + audited reveal, live SOS map + acknowledge/close, analytics, SOC events/incidents/audit integrity, Aerospace metric survey & satellite/GNSS viewer |
+| `/portal`, `/portal/complaints`, `/portal/complaint/[id]`, `/portal/sos`, `/portal/analytics`, `/portal/soc`, `/portal/aerospace` | A-01–A-06, S-SOC, A-AERO | Authority / Admin | Mobile staff operations: scoped KPIs, complaint workflow (valid next transitions only) + resolution photo + audited reveal, live SOS map + ack/close, analytics, admin-only SOC incidents + live `POST /security/integrity/verify`, Aerospace `/aerial/{plan,surveys,gnss,satellite}` + GeoJSON/CSV share |
 
-## 4. Security, Session & Offline Policy
+## 4. Security, Session, Signing & Offline Policy
 
-1. **Native Auth Lifecycle** (`docs/mobile-integration.md` contract `1.0-baseline`):
+1. **Native Auth Lifecycle** (Codex contract `1.1.0-expansion`):
    - In-memory Zustand `accessToken` (15 min TTL).
-   - `expo-secure-store` (Android Keystore) stores ONLY `refreshToken` and `familyId`.
-   - Concurrency-safe `refreshSession()` mutex serializes parallel `401 TOKEN_EXPIRED` retries so rotated tokens are never reused by racing requests.
-   - Logout revokes the native family (`POST /auth/native/logout`) or all devices (`POST /auth/logout-all`) and wipes: `SecureStore` keys, in-memory token, cached citizen profile/contacts, offline complaint queue, and React Query cache.
-   - When `EXPO_PUBLIC_FF_NATIVE_AUTH=false` (before Codex marks W1-A native endpoints implemented), real-API mode transparently reports native-session readiness status and supports `/auth/login` bearer sessions for local development/testing without weakening native token storage.
-2. **Offline Resilience**:
+   - `expo-secure-store` (Android Keystore) stores ONLY `refreshToken`, `familyId`, and `refreshExpiresAt`.
+   - Concurrency-safe `refreshNativeSession()` mutex serializes parallel `401 TOKEN_EXPIRED` retries so rotated tokens are never reused by racing requests.
+   - `POST /auth/native/logout` revokes the active device family; `POST /auth/logout-all` revokes all devices and wipes `SecureStore`, in-memory token, cached citizen profile/contacts, offline complaint queue, and React Query cache.
+   - Staff accounts (`authority`/`admin`) support TOTP enrollment/confirmation and recovery codes via `/security/mfa/*`.
+2. **Release Hardening & Signing**:
+   - `src/config/env.ts` forces `useMocks = false` and rejects non-HTTPS/loopback/emulator/RFC1918 URLs in release builds.
+   - `src/api/endpoints.ts` loads `mockAdapter` lazily only inside literal `__DEV__` branches; `app/auth/login.tsx` gates demo shortcuts behind literal `__DEV__`.
+   - `app.config.ts` (`withReleaseSigning`) reads `SURAKSHA_UPLOAD_*` credentials strictly from user-local Gradle properties or environment variables and throws a `GradleException` if missing on release tasks (never falling back to `debug.keystore`).
+   - Versioning convention: `versionName` = semantic beta/release string (`1.0.0-beta.1`), `versionCode` = `MAJOR*10000 + MINOR*100 + PATCH` (`10001`).
+3. **Offline Resilience**:
    - Helplines (`shared/constants.json`), Fake Call, Cyber local heuristic analyzer, and cached published schemes work completely offline.
-   - Known citizens retain minimal SOS fallback metadata (name + emergency contacts) cleared on logout so user-initiated SOS SMS and 112 calling work without network.
-   - Offline complaint drafts are bound to `userId`, stored with compressed local URI, and automatically synchronized on reconnect (checking `/complaints/mine` first on ambiguous network timeouts to avoid duplicates until W5 idempotency keys ship).
-3. **Maps Without Paid Keys or WebView**:
+   - Known citizens retain minimal SOS fallback metadata (name + emergency contacts, wiped on logout) so user-initiated SOS SMS and 112 calling work without network.
+   - Offline complaint drafts are bound to `userId`, persist `idempotencyKey` (`clientRequestId`) and `uploadId`, and automatically synchronize on reconnect with zero duplicates.
+4. **Maps Without Paid Keys or WebView**:
    - `NativeOsmMap` renders OpenStreetMap tiles natively with `react-native-svg` vector overlays (pins, GPS accuracy radius ring, SOS trail, Aerospace survey polygon and flight lines), falling back to a structured coordinate + accuracy card offline, with one-tap Android `geo:` / Google Maps directions intent.

@@ -73,10 +73,147 @@ export interface AuthSessionResponse {
 export interface NativeDeviceSession {
   familyId: string;
   deviceLabel?: string | null;
-  createdAt: string;
+  createdAt?: string;
   lastUsedAt?: string | null;
   expiresAt?: string | null;
   current?: boolean;
+}
+
+export interface MfaStatusResponse {
+  enabled: boolean;
+  configured: boolean;
+}
+
+export interface MfaEnrollResponse {
+  secret: string;
+  expiresIn: number;
+}
+
+export interface MfaConfirmResponse {
+  recoveryCodes: string[];
+  reauthenticate: boolean;
+}
+
+export interface AuditIntegrityResult {
+  valid: boolean;
+  checked: number;
+  checkpoint: { seq: number; hash: string } | null;
+  issue: string | null;
+}
+
+export type ServerCyberVerdict = "suspicious" | "unknown" | "lower_risk";
+
+export interface ServerCyberAnalysis {
+  version: string;
+  verdict: ServerCyberVerdict;
+  indicatorScore: number;
+  confidence: "strong_indicators" | "moderate_indicators" | "limited_indicators";
+  signals: Array<{ id: string; weight: number }>;
+  normalizedHosts: string[];
+  reputationChecked: boolean;
+}
+
+export interface SurveyApiPoint {
+  lat: number;
+  lng: number;
+}
+
+export interface SurveyApiInput {
+  polygon: SurveyApiPoint[];
+  altitudeM: number;
+  sensorWidthMm: number;
+  sensorHeightMm: number;
+  focalLengthMm: number;
+  imageWidthPx: number;
+  imageHeightPx: number;
+  sideOverlap: number;
+  forwardOverlap: number;
+  speedMps: number;
+  enduranceMin: number;
+  reservePercent: number;
+  turnSeconds: number;
+  transitM: number;
+  windEastMps: number;
+  windNorthMps: number;
+}
+
+export interface AerialPlanResponse {
+  areaM2: number;
+  footprintWidthM: number;
+  footprintHeightM: number;
+  gsdCmPx: number;
+  gsdHeightCmPx: number;
+  lineSpacingM: number;
+  photoSpacingM: number;
+  estimatedImages: number;
+  surveyM: number;
+  connectorM: number;
+  transitM: number;
+  routeM: number;
+  calmMin: number | null;
+  windMin: number | null;
+  usableMin: number;
+  reserveMin: number;
+  withinReserve: boolean;
+  turnCount: number;
+  polygon: SurveyApiPoint[];
+  waypoints: SurveyApiPoint[];
+  assumptions: string[];
+  issues?: Array<{
+    id: string;
+    complaintNo: string;
+    category: string;
+    status: string;
+    location: unknown;
+  }>;
+}
+
+export interface AerialSurveySummary {
+  _id: string;
+  name: string;
+  createdAt: string;
+  plan?: { areaM2?: number };
+}
+
+export interface AerialGnssResponse {
+  quality: "missing" | "uncertain" | "recent";
+  accuracyM: number | null;
+  ageS: number | null;
+  services: Array<{
+    id: string;
+    name: LocalizedText;
+    type: ServiceType;
+    distanceM: number;
+    minM: number | null;
+    maxM: number | null;
+  }>;
+  distanceType: string;
+  routeVerified: boolean;
+}
+
+export interface AerialSatellitePixel {
+  red: number;
+  green: number;
+  nir: number;
+  cloud: boolean;
+}
+
+export interface AerialSatelliteSample {
+  date: string;
+  resolutionM: number;
+  attribution: string;
+  source: "synthetic" | "authorized_import";
+  pixels: AerialSatellitePixel[];
+}
+
+export interface AerialSatelliteResponse {
+  before: { validPixels: number; cloudFraction: number; ndvi: number | null; ndwi: number | null; totalPixels: number };
+  after: { validPixels: number; cloudFraction: number; ndvi: number | null; ndwi: number | null; totalPixels: number };
+  comparable: boolean;
+  deltaNdvi: number | null;
+  deltaNdwi: number | null;
+  assumption: string;
+  simulation: boolean;
 }
 
 export interface EmergencyContact {
@@ -159,6 +296,12 @@ export interface ClassifyResult {
     category: ComplaintCategory;
     confidence: number;
     confident: boolean;
+  } | null;
+  suggestion?: {
+    category: ComplaintCategory;
+    confidence: number;
+    top3?: Array<{ category: ComplaintCategory; confidence: number }>;
+    modelVersion?: string;
   } | null;
   aiUnavailable?: boolean;
 }
@@ -356,6 +499,16 @@ export interface ChatSessionSummary {
 export interface ChatSessionDetail extends ChatSessionSummary {
   messages: ChatMessageItem[];
   remainingToday: number;
+}
+
+export interface ChatSendResponse {
+  session?: ChatSessionSummary;
+  userMessage?: ChatMessageItem;
+  reply?: ChatMessageItem;
+  notice?: ChatMessageItem;
+  remainingToday: number;
+  // Mock mode returns full ChatSessionDetail directly
+  messages?: ChatMessageItem[];
 }
 
 export interface NotificationItem {

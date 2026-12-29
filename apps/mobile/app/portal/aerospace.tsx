@@ -1,6 +1,15 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
+import { normalizeApiError } from "@/api/client";
+import { aerialApi } from "@/api/endpoints";
+import type {
+  AerialGnssResponse,
+  AerialPlanResponse,
+  AerialSatelliteResponse,
+  SurveyApiInput,
+} from "@/api/types";
 import { Button } from "@/components/Button";
 import { Card, Notice, StatusBadge } from "@/components/Card";
 import { Input } from "@/components/Input";
@@ -13,17 +22,33 @@ import {
   surveyToCsv,
   surveyToGeoJson,
 } from "@/security/aerospaceMath";
+import { showToast } from "@/stores/toast";
 import { colors, spacing } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { shareTextNative } from "@/utils/device";
+import { captureLocation } from "@/utils/geo";
 
 export default function PortalAerospaceScreen() {
-  const { t } = useTranslation(["mobile"]);
+  const { t } = useTranslation(["mobile", "common"]);
+  const qc = useQueryClient();
   const typo = useScaledTypography();
+  const canUseApi = env.flags.aerospaceApi && !env.useMocks;
 
   const [altitude, setAltitude] = useState(String(DEFAULT_MAHODIYA_SURVEY.altitudeAglM));
   const [sideOverlap, setSideOverlap] = useState(String(DEFAULT_MAHODIYA_SURVEY.sideOverlapPct));
   const [windSpeed, setWindSpeed] = useState(String(DEFAULT_MAHODIYA_SURVEY.windSpeedMs));
+  const [surveyName, setSurveyName] = useState("Mahodiya Pilot Corridor");
+
+  const [apiBusy, setApiBusy] = useState(false);
+  const [serverPlan, setServerPlan] = useState<AerialPlanResponse | null>(null);
+  const [gnssRes, setGnssRes] = useState<AerialGnssResponse | null>(null);
+  const [satRes, setSatRes] = useState<AerialSatelliteResponse | null>(null);
+
+  const savedQuery = useQuery({
+    queryKey: ["aerial", "surveys"],
+    queryFn: () => aerialApi.surveys(),
+    enabled: canUseApi,
+  });
 
   const result = useMemo(
     () =>
@@ -36,6 +61,103 @@ export default function PortalAerospaceScreen() {
     [altitude, sideOverlap, windSpeed],
   );
 
+  const buildApiInput = (): SurveyApiInput => ({
+    polygon: result.polygon,
+    altitudeM: Math.max(10, Math.min(500, Number(altitude) || 60)),
+    sensorWidthMm: DEFAULT_MAHODIYA_SURVEY.sensorWidthMm,
+    sensorHeightMm: DEFAULT_MAHODIYA_SURVEY.sensorHeightMm,
+    focalLengthMm: DEFAULT_MAHODIYA_SURVEY.focalLengthMm,
+    imageWidthPx: DEFAULT_MAHODIYA_SURVEY.imageWidthPx,
+    imageHeightPx: 3648,
+    sideOverlap: Math.max(0, Math.min(0.95, (Number(sideOverlap) || 70) / 100)),
+    forwardOverlap: Math.max(0, Math.min(0.95, DEFAULT_MAHODIYA_SURVEY.forwardOverlapPct / 100)),
+    speedMps: DEFAULT_MAHODIYA_SURVEY.cruiseSpeedMs,
+    enduranceMin: DEFAULT_MAHODIYA_SURVEY.batteryEnduranceMin,
+    reservePercent: DEFAULT_MAHODIYA_SURVEY.reservePct,
+    turnSeconds: 6,
+    transitM: 200,
+    windEastMps: Math.max(-50, Math.min(50, Number(windSpeed) || 0)),
+    windNorthMps: 0,
+  });
+
+  const runServerPlan = async () => {
+    setApiBusy(true);
+    try {
+      setServerPlan(await aerialApi.plan(buildApiInput()));
+    } catch (err) {
+      showToast(normalizeApiError(err).message || t("states.serverError", { ns: "common" }), "error");
+    } finally {
+      setApiBusy(false);
+    }
+  };
+
+  const saveServerSurvey = async () => {
+    setApiBusy(true);
+    try {
+      await aerialApi.createSurvey({
+        name: surveyName.trim() || "Mahodiya Survey",
+        input: buildApiInput(),
+      });
+      qc.invalidateQueries({ queryKey: ["aerial", "surveys"] });
+      showToast(t("portalMobile.aerospace.surveySaved", { ns: "mobile" }), "success");
+    } catch (err) {
+      showToast(normalizeApiError(err).message || t("states.serverError", { ns: "common" }), "error");
+    } finally {
+      setApiBusy(false);
+    }
+  };
+
+  const checkGnssOnServer = async () => {
+    setApiBusy(true);
+    try {
+      const fix = await captureLocation({ skipRationale: true, timeoutMs: 4000 });
+      const res = await aerialApi.gnss({
+        fix: { lat: fix.lat, lng: fix.lng },
+        accuracyM: fix.accuracyM ?? undefined,
+        at: new Date().toISOString(),
+        approximate: fix.approximate,
+      });
+      setGnssRes(res);
+    } catch (err) {
+      showToast(normalizeApiError(err).message || t("states.serverError", { ns: "common" }), "error");
+    } finally {
+      setApiBusy(false);
+    }
+  };
+
+  const verifySatelliteSample = async () => {
+    setApiBusy(true);
+    try {
+      const res = await aerialApi.satellite({
+        before: {
+          date: "2026-11-18",
+          resolutionM: 10,
+          attribution: "Synthetic Sentinel-2 L2A sample",
+          source: "synthetic",
+          pixels: [
+            { red: 0.08, green: 0.12, nir: 0.28, cloud: false },
+            { red: 0.09, green: 0.11, nir: 0.25, cloud: false },
+          ],
+        },
+        after: {
+          date: "2026-12-18",
+          resolutionM: 10,
+          attribution: "Synthetic Sentinel-2 L2A sample",
+          source: "synthetic",
+          pixels: [
+            { red: 0.07, green: 0.13, nir: 0.34, cloud: false },
+            { red: 0.08, green: 0.12, nir: 0.31, cloud: false },
+          ],
+        },
+      });
+      setSatRes(res);
+    } catch (err) {
+      showToast(normalizeApiError(err).message || t("states.serverError", { ns: "common" }), "error");
+    } finally {
+      setApiBusy(false);
+    }
+  };
+
   return (
     <Screen
       title={t("portalMobile.aerospace.title", { ns: "mobile" })}
@@ -43,7 +165,7 @@ export default function PortalAerospaceScreen() {
       showBack
     >
       <Notice kind="warning" body={t("portalMobile.aerospace.disclaimer", { ns: "mobile" })} />
-      {!env.flags.aerospaceApi ? (
+      {!canUseApi ? (
         <Notice kind="info" body={t("portalMobile.aerospace.apiPending", { ns: "mobile" })} />
       ) : null}
 
@@ -75,6 +197,14 @@ export default function PortalAerospaceScreen() {
           onChangeText={setWindSpeed}
           keyboardType="numeric"
         />
+        {canUseApi ? (
+          <Input
+            label={t("portalMobile.aerospace.surveyNameLabel", { ns: "mobile" })}
+            value={surveyName}
+            onChangeText={setSurveyName}
+            maxLength={80}
+          />
+        ) : null}
       </Card>
 
       {/* Native OSM Map displaying simulated survey polygon & lawnmower coverage track */}
@@ -142,7 +272,77 @@ export default function PortalAerospaceScreen() {
             style={{ flex: 1 }}
           />
         </View>
+
+        {canUseApi ? (
+          <View style={styles.rowBtns}>
+            <Button
+              label={t("portalMobile.aerospace.planServerBtn", { ns: "mobile" })}
+              compact
+              loading={apiBusy}
+              onPress={runServerPlan}
+              style={{ flex: 1 }}
+            />
+            <Button
+              label={t("portalMobile.aerospace.saveSurveyBtn", { ns: "mobile" })}
+              variant="secondary"
+              compact
+              loading={apiBusy}
+              onPress={saveServerSurvey}
+              style={{ flex: 1 }}
+            />
+          </View>
+        ) : null}
       </Card>
+
+      {canUseApi && serverPlan ? (
+        <Card>
+          <Text style={[typo.h3, { color: colors.navy900 }]}>
+            {t("portalMobile.aerospace.serverPlanTitle", { ns: "mobile" })}
+          </Text>
+          <MetricLine label="Area" value={`${Math.round(serverPlan.areaM2)} m²`} />
+          <MetricLine label="Estimated images" value={String(serverPlan.estimatedImages)} />
+          <MetricLine label="Waypoints" value={String(serverPlan.waypoints.length)} />
+          <MetricLine
+            label="Feasible (wind)"
+            value={serverPlan.withinReserve ? "Yes (within reserve)" : "No (exceeds reserve)"}
+          />
+          <MetricLine label="Complaints in area" value={String(serverPlan.issues?.length ?? 0)} />
+        </Card>
+      ) : null}
+
+      {canUseApi ? (
+        <Card>
+          <Text style={[typo.h3, { color: colors.navy900 }]}>
+            {t("portalMobile.aerospace.savedSurveysTitle", { ns: "mobile" })}
+          </Text>
+          {(savedQuery.data ?? []).length === 0 ? (
+            <Text style={[typo.caption, { color: colors.ink600 }]}>
+              {t("portalMobile.aerospace.noSavedSurveys", { ns: "mobile" })}
+            </Text>
+          ) : (
+            (savedQuery.data ?? []).map((s) => (
+              <MetricLine
+                key={s._id}
+                label={s.name}
+                value={s.plan?.areaM2 ? `${Math.round(s.plan.areaM2)} m²` : "saved"}
+              />
+            ))
+          )}
+          <Button
+            label={t("portalMobile.aerospace.gnssCheckBtn", { ns: "mobile" })}
+            variant="outlined"
+            compact
+            loading={apiBusy}
+            onPress={checkGnssOnServer}
+          />
+          {gnssRes ? (
+            <Notice
+              kind="info"
+              body={`GNSS quality: ${gnssRes.quality.toUpperCase()} · ${gnssRes.services.length} nearby service(s) (${gnssRes.distanceType})`}
+            />
+          ) : null}
+        </Card>
+      ) : null}
 
       {/* Satellite & Environmental Monitoring Sample Card */}
       <Card>
@@ -154,8 +354,29 @@ export default function PortalAerospaceScreen() {
         </Text>
         <MetricLine label="Scene Date (Sample)" value="2026-12-18 · Sentinel-2 L2A" />
         <MetricLine label="Spatial Resolution / Cloud Mask" value="10 m · 6.2% cloud cover" />
-        <MetricLine label="Mean NDVI (Vegetation, Sample)" value="0.46 ± 0.04" />
-        <MetricLine label="Mean NDWI (Surface Water, Sample)" value="0.18 ± 0.03" />
+        <MetricLine
+          label="Mean NDVI (Vegetation, Sample)"
+          value={satRes?.after.ndvi != null ? satRes.after.ndvi.toFixed(3) : "0.46 ± 0.04"}
+        />
+        <MetricLine
+          label="Mean NDWI (Surface Water, Sample)"
+          value={satRes?.after.ndwi != null ? satRes.after.ndwi.toFixed(3) : "0.18 ± 0.03"}
+        />
+        {satRes ? (
+          <Notice
+            kind="info"
+            body={`ΔNDVI: ${satRes.deltaNdvi?.toFixed(3) ?? "n/a"} · ΔNDWI: ${satRes.deltaNdwi?.toFixed(3) ?? "n/a"} (synthetic server-computed)`}
+          />
+        ) : null}
+        {canUseApi ? (
+          <Button
+            label={t("portalMobile.aerospace.verifySatBtn", { ns: "mobile" })}
+            variant="outlined"
+            compact
+            loading={apiBusy}
+            onPress={verifySatelliteSample}
+          />
+        ) : null}
       </Card>
     </Screen>
   );

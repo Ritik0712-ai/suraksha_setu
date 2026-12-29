@@ -5,11 +5,12 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { normalizeApiError } from "@/api/client";
-import { authApi, usersApi } from "@/api/endpoints";
+import { authApi, mfaApi, usersApi } from "@/api/endpoints";
 import { Button } from "@/components/Button";
 import { Card, ChipGroup, Notice, StatusBadge } from "@/components/Card";
 import { Input } from "@/components/Input";
 import { Screen } from "@/components/Screen";
+import { env } from "@/config/env";
 import { useOfflineQueue } from "@/stores/offlineQueue";
 import { usePreferences } from "@/stores/preferences";
 import { isSignedInStatus, isStaffUser, useSession } from "@/stores/session";
@@ -24,6 +25,7 @@ export default function ProfileScreen() {
 
   const status = useSession((s) => s.status);
   const user = useSession((s) => s.user);
+  const currentFamilyId = useSession((s) => s.familyId);
   const setGuest = useSession((s) => s.setGuest);
   const setUser = useSession((s) => s.setUser);
   const clearOffline = useOfflineQueue((s) => s.clearAllForLogout);
@@ -38,14 +40,73 @@ export default function ProfileScreen() {
   const [deletePw, setDeletePw] = useState("");
   const [showDelete, setShowDelete] = useState(false);
 
+  const [mfaPassword, setMfaPassword] = useState("");
+  const [mfaCurrentCode, setMfaCurrentCode] = useState("");
+  const [mfaSecret, setMfaSecret] = useState<string | null>(null);
+  const [mfaConfirmCode, setMfaConfirmCode] = useState("");
+  const [mfaRecoveryCodes, setMfaRecoveryCodes] = useState<string[] | null>(null);
+  const [mfaBusy, setMfaBusy] = useState(false);
+  const [mfaError, setMfaError] = useState<string | null>(null);
+
   const signedIn = isSignedInStatus(status);
   const staff = isStaffUser(user);
+  const showMfaCard = staff && status === "authed" && !env.useMocks && (env.flags.nativeAuth || env.flags.socApi);
 
   const sessionsQuery = useQuery({
     queryKey: ["auth", "native-sessions"],
     queryFn: () => authApi.nativeSessions(),
     enabled: status === "authed",
   });
+
+  const mfaQuery = useQuery({
+    queryKey: ["security", "mfa"],
+    queryFn: () => mfaApi.status(),
+    enabled: showMfaCard,
+  });
+
+  const handleStartMfaEnroll = async () => {
+    if (!mfaPassword) return;
+    setMfaBusy(true);
+    setMfaError(null);
+    try {
+      const res = await mfaApi.enroll({
+        password: mfaPassword,
+        ...(mfaCurrentCode.trim() ? { code: mfaCurrentCode.trim() } : {}),
+      });
+      setMfaSecret(res.secret);
+      setMfaRecoveryCodes(null);
+      setMfaPassword("");
+      setMfaCurrentCode("");
+    } catch (err) {
+      setMfaError(normalizeApiError(err).message || t("states.serverError", { ns: "common" }));
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleConfirmMfa = async () => {
+    if (!/^\d{6}$/.test(mfaConfirmCode.trim())) {
+      setMfaError(t("mfa.invalidCode", { ns: "mobile" }));
+      return;
+    }
+    setMfaBusy(true);
+    setMfaError(null);
+    try {
+      const res = await mfaApi.confirm({ code: mfaConfirmCode.trim() });
+      setMfaRecoveryCodes(res.recoveryCodes);
+      setMfaSecret(null);
+      setMfaConfirmCode("");
+      showToast(t("mfa.enabledReauth", { ns: "mobile" }), "warning");
+      if (res.reauthenticate) {
+        await clearOffline();
+        await setGuest({ endedByUser: false });
+      }
+    } catch (err) {
+      setMfaError(normalizeApiError(err).message || t("states.serverError", { ns: "common" }));
+    } finally {
+      setMfaBusy(false);
+    }
+  };
 
   const handleLogout = async (allDevices = false) => {
     try {
@@ -203,6 +264,88 @@ export default function ProfileScreen() {
             />
           </Card>
 
+          {/* Staff MFA Enrollment Card (Codex W3-S /security/mfa/*) */}
+          {showMfaCard ? (
+            <Card>
+              <View style={styles.rowBetween}>
+                <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
+                  {t("mfa.title", { ns: "mobile" })}
+                </Text>
+                <StatusBadge
+                  tone={mfaQuery.data?.enabled ? "green" : "amber"}
+                  label={
+                    mfaQuery.data?.enabled
+                      ? t("mfa.enabled", { ns: "mobile" })
+                      : t("mfa.disabled", { ns: "mobile" })
+                  }
+                />
+              </View>
+              <Text style={[typo.caption, { color: colors.ink600 }]}>
+                {t("mfa.subtitle", { ns: "mobile" })}
+              </Text>
+              {mfaError ? <Notice kind="error" body={mfaError} /> : null}
+              {mfaRecoveryCodes ? (
+                <Notice
+                  kind="warning"
+                  title={t("mfa.recoveryTitle", { ns: "mobile" })}
+                  body={mfaRecoveryCodes.join("  ")}
+                />
+              ) : null}
+              {mfaSecret ? (
+                <View style={{ gap: spacing.sm }}>
+                  <Notice
+                    kind="info"
+                    title={t("mfa.secretLabel", { ns: "mobile" })}
+                    body={mfaSecret}
+                  />
+                  <Input
+                    label={t("mfa.totpCode", { ns: "mobile" })}
+                    value={mfaConfirmCode}
+                    onChangeText={setMfaConfirmCode}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                  />
+                  <Button
+                    label={t("mfa.confirmBtn", { ns: "mobile" })}
+                    compact
+                    loading={mfaBusy}
+                    onPress={handleConfirmMfa}
+                  />
+                </View>
+              ) : (
+                <View style={{ gap: spacing.sm }}>
+                  <Input
+                    label={t("password", { ns: "auth" })}
+                    value={mfaPassword}
+                    onChangeText={setMfaPassword}
+                    secureTextEntry
+                    autoCapitalize="none"
+                  />
+                  {mfaQuery.data?.enabled ? (
+                    <Input
+                      label={t("mfaCode", { ns: "mobile" })}
+                      value={mfaCurrentCode}
+                      onChangeText={setMfaCurrentCode}
+                      autoCapitalize="none"
+                    />
+                  ) : null}
+                  <Button
+                    label={
+                      mfaQuery.data?.enabled
+                        ? t("mfa.rotateBtn", { ns: "mobile" })
+                        : t("mfa.enrollBtn", { ns: "mobile" })
+                    }
+                    variant="outlined"
+                    compact
+                    loading={mfaBusy}
+                    disabled={!mfaPassword || mfaQuery.data?.configured === false}
+                    onPress={handleStartMfaEnroll}
+                  />
+                </View>
+              )}
+            </Card>
+          ) : null}
+
           {/* Native Device Sessions (Codex W1-A /auth/native/sessions) */}
           <Card>
             <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
@@ -214,32 +357,45 @@ export default function ProfileScreen() {
             {sessionsQuery.data === null ? (
               <Notice kind="info" body={t("sessions.unavailable", { ns: "mobile" })} />
             ) : (
-              (sessionsQuery.data ?? []).map((sess) => (
-                <View key={sess.familyId} style={styles.sessionRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[typo.bodySmall, { fontWeight: "600", color: colors.ink900 }]}>
-                      {sess.deviceLabel || sess.familyId.slice(0, 8)}
-                    </Text>
-                    {sess.current ? (
-                      <Text style={[typo.caption, { color: colors.green700 }]}>
-                        {t("sessions.current", { ns: "mobile" })}
+              (sessionsQuery.data ?? []).map((sess) => {
+                const isCurrent = Boolean(
+                  sess.current || (currentFamilyId && sess.familyId === currentFamilyId),
+                );
+                const lastUsed = sess.lastUsedAt
+                  ? new Date(sess.lastUsedAt).toLocaleString()
+                  : null;
+                return (
+                  <View key={sess.familyId} style={styles.sessionRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[typo.bodySmall, { fontWeight: "600", color: colors.ink900 }]}>
+                        {sess.deviceLabel || `Session ${sess.familyId.slice(0, 8)}`}
                       </Text>
+                      {lastUsed ? (
+                        <Text style={[typo.caption, { color: colors.ink600 }]}>
+                          {t("sessions.lastUsed", { ns: "mobile", at: lastUsed })}
+                        </Text>
+                      ) : null}
+                      {isCurrent ? (
+                        <Text style={[typo.caption, { color: colors.green700 }]}>
+                          {t("sessions.current", { ns: "mobile" })}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {!isCurrent ? (
+                      <Button
+                        label={t("sessions.revoke", { ns: "mobile" })}
+                        variant="dangerOutlined"
+                        compact
+                        onPress={async () => {
+                          await authApi.revokeNativeSession(sess.familyId).catch(() => {});
+                          sessionsQuery.refetch();
+                          showToast(t("sessions.revoked", { ns: "mobile" }), "info");
+                        }}
+                      />
                     ) : null}
                   </View>
-                  {!sess.current ? (
-                    <Button
-                      label={t("sessions.revoke", { ns: "mobile" })}
-                      variant="dangerOutlined"
-                      compact
-                      onPress={async () => {
-                        await authApi.revokeNativeSession(sess.familyId).catch(() => {});
-                        sessionsQuery.refetch();
-                        showToast(t("sessions.revoked", { ns: "mobile" }), "info");
-                      }}
-                    />
-                  ) : null}
-                </View>
-              ))
+                );
+              })
             )}
           </Card>
 

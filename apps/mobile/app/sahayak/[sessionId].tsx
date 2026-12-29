@@ -57,8 +57,20 @@ export default function SahayakChatScreen() {
     setDraft("");
     setSending(true);
     try {
-      const updated = await chatApi.send(sessionId, { text: clean, skipEmergencyCheck });
-      qc.setQueryData(["chat", "session", sessionId], updated);
+      const res = await chatApi.send(sessionId, { text: clean, skipEmergencyCheck });
+      qc.setQueryData(["chat", "session", sessionId], (prev: typeof session) => {
+        if (Array.isArray(res.messages)) {
+          return res;
+        }
+        const appended = [res.userMessage, res.notice, res.reply].filter(Boolean) as ChatMessageItem[];
+        const base = res.session ?? prev;
+        if (!base) return prev;
+        return {
+          ...base,
+          messages: [...(prev?.messages ?? []), ...appended],
+          remainingToday: res.remainingToday,
+        };
+      });
     } catch (err) {
       const e = normalizeApiError(err);
       showToast(e.message || t("states.networkError", { ns: "common" }), "error");

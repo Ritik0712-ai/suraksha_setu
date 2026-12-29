@@ -194,7 +194,7 @@ export default function SosActiveScreen() {
                 label={t("active.addContacts", { ns: "sos" })}
                 variant="outlined"
                 compact
-                onPress={() => router.push("/contacts")}
+                onPress={() => router.replace("/contacts")}
               />
             }
           />

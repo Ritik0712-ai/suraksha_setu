@@ -46,11 +46,25 @@ export default function PortalComplaintManageScreen() {
     );
   }
 
+  const allowedNextStatuses: ComplaintStatus[] =
+    c?.status === "SUBMITTED"
+      ? ["VERIFIED", "REJECTED"]
+      : c?.status === "VERIFIED"
+        ? ["REJECTED"]
+        : c?.status === "ASSIGNED"
+          ? ["IN_PROGRESS"]
+          : c?.status === "IN_PROGRESS"
+            ? ["RESOLVED"]
+            : CONSTANTS.complaintStatus.slice();
+
   const updateStatus = async () => {
+    const targetStatus = allowedNextStatuses.includes(nextStatus)
+      ? nextStatus
+      : allowedNextStatuses[0];
     setBusy(true);
     try {
       await complaintsApi.setStatus(c.id, {
-        status: nextStatus,
+        status: targetStatus,
         publicNote: !internalNote && note.trim() ? note.trim() : undefined,
         internalNote: internalNote && note.trim() ? note.trim() : undefined,
       });
@@ -124,9 +138,9 @@ export default function PortalComplaintManageScreen() {
       <Card>
         <ChipGroup
           label={lang === "hi" ? "नई स्थिति चुनें" : "Update status"}
-          value={nextStatus}
+          value={allowedNextStatuses.includes(nextStatus) ? nextStatus : allowedNextStatuses[0]}
           onChange={setNextStatus}
-          options={CONSTANTS.complaintStatus.map((s) => ({
+          options={allowedNextStatuses.map((s) => ({
             value: s,
             label: t(`status.${s}`, { ns: "common" }),
           }))}

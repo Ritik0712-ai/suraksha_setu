@@ -1,9 +1,21 @@
 import { http } from "@/api/client";
-import { mockApi } from "@/api/mockAdapter";
+function devMock(): typeof import("@/api/mockAdapter").mockApi {
+  if (__DEV__) {
+    return (require("@/api/mockAdapter") as typeof import("@/api/mockAdapter")).mockApi;
+  }
+  throw new Error("MOCKS_DISABLED_IN_RELEASE");
+}
 import type {
+  AerialGnssResponse,
+  AerialPlanResponse,
+  AerialSatelliteResponse,
+  AerialSatelliteSample,
+  AerialSurveySummary,
+  AuditIntegrityResult,
   AuthSessionResponse,
   BloodDonorProfile,
   BloodDonorSearchResult,
+  ChatSendResponse,
   ChatSessionDetail,
   ChatSessionSummary,
   ClassifyResult,
@@ -15,6 +27,9 @@ import type {
   EmergencyServiceItem,
   JurisdictionOption,
   LetterDraft,
+  MfaConfirmResponse,
+  MfaEnrollResponse,
+  MfaStatusResponse,
   NativeDeviceSession,
   NearbyComplaintHint,
   NotificationItem,
@@ -23,9 +38,12 @@ import type {
   SavedSchemeItem,
   SchemeCard,
   SchemeDetail,
+  ServerCyberAnalysis,
+  ServerCyberVerdict,
   SocEventPreview,
   SosAuthorityView,
   SosOwnerView,
+  SurveyApiInput,
   UserProfile,
 } from "@/api/types";
 import type {
@@ -48,7 +66,7 @@ const unwrap = <T>(p: Promise<{ data: { data: T } }>): Promise<T> => p.then((r) 
 
 export const healthApi = {
   get: async (): Promise<{ status: string; db?: string; ai?: string }> => {
-    if (env.useMocks) return { status: "ok", db: "mock", ai: "mock" };
+    if (__DEV__ && env.useMocks) return { status: "ok", db: "mock", ai: "mock" };
     const r = await http.get("/health", { validateStatus: () => true });
     return r.data;
   },
@@ -64,7 +82,7 @@ export interface ServerFeatureFlags {
 
 export const featuresApi = {
   get: async (): Promise<ServerFeatureFlags> => {
-    if (env.useMocks) {
+    if (__DEV__ && env.useMocks) {
       return {
         contractVersion: "1.1-mock",
         nativeAuth: true,
@@ -83,7 +101,7 @@ export const authApi = {
     password: string;
     mfaCode?: string;
   }): Promise<AuthSessionResponse> => {
-    if (env.useMocks) return mockApi.login(body.phone);
+    if (__DEV__ && env.useMocks) return devMock().login(body.phone);
     const path = env.flags.nativeAuth ? "/auth/native/login" : "/auth/login";
     return unwrap<AuthSessionResponse>(http.post(path, body));
   },
@@ -98,13 +116,13 @@ export const authApi = {
     gender?: Gender;
     consent: true;
   }): Promise<AuthSessionResponse> => {
-    if (env.useMocks) return mockApi.register(body);
+    if (__DEV__ && env.useMocks) return devMock().register(body);
     const path = env.flags.nativeAuth ? "/auth/native/register" : "/auth/register";
     return unwrap<AuthSessionResponse>(http.post(path, body));
   },
 
   logout: async (): Promise<{ ok: boolean }> => {
-    if (env.useMocks) return { ok: true };
+    if (__DEV__ && env.useMocks) return { ok: true };
     if (env.flags.nativeAuth) {
       // Codex W1-A /auth/native/logout authenticates via Bearer nativeFamilyId (no body needed)
       return unwrap<{ ok: boolean }>(http.post("/auth/native/logout"));
@@ -113,35 +131,35 @@ export const authApi = {
   },
 
   logoutAll: async (): Promise<{ ok: boolean }> => {
-    if (env.useMocks) return { ok: true };
+    if (__DEV__ && env.useMocks) return { ok: true };
     return unwrap<{ ok: boolean }>(http.post("/auth/logout-all"));
   },
 
   forgot: async (body: { phone: string }): Promise<{ ok: boolean }> => {
-    if (env.useMocks) return { ok: true };
+    if (__DEV__ && env.useMocks) return { ok: true };
     return unwrap<{ ok: boolean }>(http.post("/auth/password/forgot", body));
   },
 
   reset: async (
     body: { token: string; password: string } | { phone: string; code: string; password: string },
   ): Promise<{ ok: boolean }> => {
-    if (env.useMocks) return { ok: true };
+    if (__DEV__ && env.useMocks) return { ok: true };
     return unwrap<{ ok: boolean }>(http.post("/auth/password/reset", body));
   },
 
   me: async (): Promise<UserProfile> => {
-    if (env.useMocks) return mockApi.me();
+    if (__DEV__ && env.useMocks) return devMock().me();
     return unwrap<UserProfile>(http.get("/auth/me"));
   },
 
   nativeSessions: async (): Promise<NativeDeviceSession[] | null> => {
-    if (env.useMocks) return mockApi.nativeSessions();
+    if (__DEV__ && env.useMocks) return devMock().nativeSessions();
     if (!env.flags.nativeAuth) return null;
     return unwrap<NativeDeviceSession[]>(http.get("/auth/native/sessions"));
   },
 
   revokeNativeSession: async (familyId: string): Promise<{ ok: boolean }> => {
-    if (env.useMocks) return { ok: true };
+    if (__DEV__ && env.useMocks) return { ok: true };
     return unwrap<{ ok: boolean }>(http.delete(`/auth/native/sessions/${encodeURIComponent(familyId)}`));
   },
 };
@@ -156,8 +174,8 @@ export const usersApi = {
     jurisdictionId?: string;
     villageOther?: string;
   }): Promise<UserProfile> => {
-    if (env.useMocks) {
-      const cur = await mockApi.me();
+    if (__DEV__ && env.useMocks) {
+      const cur = await devMock().me();
       return { ...cur, ...body };
     }
     return unwrap<UserProfile>(http.patch("/users/me", body));
@@ -167,18 +185,18 @@ export const usersApi = {
     currentPassword: string;
     newPassword: string;
   }): Promise<AuthSessionResponse> => {
-    if (env.useMocks) return mockApi.login("9800000001");
+    if (__DEV__ && env.useMocks) return devMock().login("9800000001");
     const path = env.flags.nativeAuth ? "/auth/native/password" : "/users/me/password";
     return unwrap<AuthSessionResponse>(http.put(path, body));
   },
 
   remove: async (body: { password: string }): Promise<{ ok: boolean }> => {
-    if (env.useMocks) return { ok: true };
+    if (__DEV__ && env.useMocks) return { ok: true };
     return unwrap<{ ok: boolean }>(http.delete("/users/me", { data: body }));
   },
 
   contacts: async (): Promise<EmergencyContact[]> => {
-    if (env.useMocks) return mockApi.contacts();
+    if (__DEV__ && env.useMocks) return devMock().contacts();
     return unwrap<EmergencyContact[]>(http.get("/users/me/contacts"));
   },
 
@@ -188,7 +206,7 @@ export const usersApi = {
     phone: string;
     email?: string | null;
   }): Promise<EmergencyContact> => {
-    if (env.useMocks) return mockApi.addContact({ ...body, email: body.email ?? null });
+    if (__DEV__ && env.useMocks) return devMock().addContact({ ...body, email: body.email ?? null });
     return unwrap<EmergencyContact>(http.post("/users/me/contacts", body));
   },
 
@@ -196,8 +214,8 @@ export const usersApi = {
     id: string,
     body: Partial<{ name: string; relation: ContactRelation; phone: string; email: string | null }>,
   ): Promise<EmergencyContact> => {
-    if (env.useMocks) {
-      const list = await mockApi.contacts();
+    if (__DEV__ && env.useMocks) {
+      const list = await devMock().contacts();
       const found = list.find((c) => c.id === id) ?? list[0];
       return { ...found, ...body };
     }
@@ -205,14 +223,14 @@ export const usersApi = {
   },
 
   removeContact: async (id: string): Promise<{ ok: boolean }> => {
-    if (env.useMocks) return mockApi.removeContact(id);
+    if (__DEV__ && env.useMocks) return devMock().removeContact(id);
     return unwrap<{ ok: boolean }>(http.delete(`/users/me/contacts/${id}`));
   },
 };
 
 export const jurisdictionsApi = {
   search: async (params?: { type?: string; q?: string }): Promise<JurisdictionOption[]> => {
-    if (env.useMocks) return mockApi.jurisdictions(params?.q);
+    if (__DEV__ && env.useMocks) return devMock().jurisdictions(params?.q);
     return unwrap<JurisdictionOption[]>(http.get("/jurisdictions", { params }));
   },
 };
@@ -226,17 +244,17 @@ export const sosApi = {
     triggeredAt?: string;
     createdVia?: "online" | "offline_retry";
   }): Promise<SosOwnerView> => {
-    if (env.useMocks) return mockApi.triggerSos(body);
+    if (__DEV__ && env.useMocks) return devMock().triggerSos(body);
     return unwrap<SosOwnerView>(http.post("/sos", body));
   },
 
   get: async (id: string): Promise<SosOwnerView> => {
-    if (env.useMocks) return mockApi.getSos(id);
+    if (__DEV__ && env.useMocks) return devMock().getSos(id);
     return unwrap<SosOwnerView>(http.get(`/sos/${id}`));
   },
 
   mine: async (params?: { open?: 1 | "1" | "true" }): Promise<SosOwnerView[]> => {
-    if (env.useMocks) return mockApi.activeMineSos();
+    if (__DEV__ && env.useMocks) return devMock().activeMineSos();
     return unwrap<SosOwnerView[]>(http.get("/sos/mine", { params }));
   },
 
@@ -244,35 +262,47 @@ export const sosApi = {
     id: string,
     body: { lat: number; lng: number; accuracyM?: number; at?: string },
   ): Promise<{ ok: boolean }> => {
-    if (env.useMocks) return { ok: true };
+    if (__DEV__ && env.useMocks) return { ok: true };
     return unwrap<{ ok: boolean }>(http.post(`/sos/${id}/location`, body));
   },
 
   resolve: async (id: string): Promise<SosOwnerView> => {
-    if (env.useMocks) return mockApi.resolveSos();
+    if (__DEV__ && env.useMocks) return devMock().resolveSos();
     return unwrap<SosOwnerView>(http.post(`/sos/${id}/resolve`));
   },
 };
 
 export const complaintsApi = {
   classify: async (uri: string, mimeType = "image/jpeg"): Promise<ClassifyResult> => {
-    if (env.useMocks) return mockApi.classifyPhoto();
+    if (__DEV__ && env.useMocks) return devMock().classifyPhoto();
     const form = new FormData();
     form.append("image", {
       uri,
       name: "complaint.jpg",
       type: mimeType,
     } as unknown as Blob);
-    return unwrap<ClassifyResult>(
+    const raw = await unwrap<ClassifyResult>(
       http.post("/complaints/classify", form, {
         timeout: 45_000,
         headers: { "Content-Type": "multipart/form-data" },
       }),
     );
+    // Codex API returns `suggestion: { category, confidence, top3, modelVersion }` (HTTP 201).
+    if (!raw.aiSuggestion && raw.suggestion) {
+      return {
+        ...raw,
+        aiSuggestion: {
+          category: raw.suggestion.category,
+          confidence: raw.suggestion.confidence,
+          confident: raw.suggestion.confidence >= 0.5,
+        },
+      };
+    }
+    return raw;
   },
 
   warmup: async (): Promise<{ ai: string }> => {
-    if (env.useMocks) return { ai: "mock" };
+    if (__DEV__ && env.useMocks) return { ai: "mock" };
     return unwrap<{ ai: string }>(http.get("/complaints/classify/warmup"));
   },
 
@@ -281,7 +311,7 @@ export const complaintsApi = {
     lat?: number;
     lng?: number;
   }): Promise<ComplaintRoutePreview> => {
-    if (env.useMocks) return mockApi.routePreview(params.category);
+    if (__DEV__ && env.useMocks) return devMock().routePreview(params.category);
     return unwrap<ComplaintRoutePreview>(http.get("/complaints/route-preview", { params }));
   },
 
@@ -290,17 +320,17 @@ export const complaintsApi = {
     lat?: number;
     lng?: number;
   }): Promise<NearbyComplaintHint[]> => {
-    if (env.useMocks) return mockApi.nearbyComplaints(params.category);
+    if (__DEV__ && env.useMocks) return devMock().nearbyComplaints(params.category);
     return unwrap<NearbyComplaintHint[]>(http.get("/complaints/nearby", { params }));
   },
 
   support: async (id: string): Promise<{ supporterCount: number; supportedByMe: boolean }> => {
-    if (env.useMocks) return { supporterCount: 4, supportedByMe: true };
+    if (__DEV__ && env.useMocks) return { supporterCount: 4, supportedByMe: true };
     return unwrap(http.post(`/complaints/${id}/support`));
   },
 
   unsupport: async (id: string): Promise<{ supporterCount: number; supportedByMe: boolean }> => {
-    if (env.useMocks) return { supporterCount: 3, supportedByMe: false };
+    if (__DEV__ && env.useMocks) return { supporterCount: 3, supportedByMe: false };
     return unwrap(http.delete(`/complaints/${id}/support`));
   },
 
@@ -315,29 +345,26 @@ export const complaintsApi = {
     },
     idempotencyKey?: string,
   ): Promise<ComplaintDetail> => {
-    if (env.useMocks) return mockApi.createComplaint(body);
-    return unwrap<ComplaintDetail>(
-      http.post("/complaints", body, {
-        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
-      }),
-    );
+    if (__DEV__ && env.useMocks) return devMock().createComplaint(body);
+    const payload = idempotencyKey ? { ...body, clientRequestId: idempotencyKey } : body;
+    return unwrap<ComplaintDetail>(http.post("/complaints", payload));
   },
 
   mine: async (params?: {
     status?: "open" | "resolved" | "rejected";
     page?: number;
   }): Promise<{ items: ComplaintListItem[]; nextPage: number | null }> => {
-    if (env.useMocks) return mockApi.myComplaints(params?.status);
+    if (__DEV__ && env.useMocks) return devMock().myComplaints(params?.status);
     return unwrap(http.get("/complaints/mine", { params }));
   },
 
   get: async (id: string): Promise<ComplaintDetail> => {
-    if (env.useMocks) return mockApi.complaintDetail(id);
+    if (__DEV__ && env.useMocks) return devMock().complaintDetail(id);
     return unwrap<ComplaintDetail>(http.get(`/complaints/${id}`));
   },
 
   reopen: async (id: string, body: { reason: string }): Promise<ComplaintDetail> => {
-    if (env.useMocks) return mockApi.complaintDetail(id);
+    if (__DEV__ && env.useMocks) return devMock().complaintDetail(id);
     return unwrap<ComplaintDetail>(http.post(`/complaints/${id}/reopen`, body));
   },
 
@@ -349,8 +376,8 @@ export const complaintsApi = {
     page?: number;
     limit?: number;
   }): Promise<{ items: ComplaintListItem[]; total?: number; nextPage?: number | null }> => {
-    if (env.useMocks) {
-      const r = await mockApi.myComplaints();
+    if (__DEV__ && env.useMocks) {
+      const r = await devMock().myComplaints();
       return { items: r.items, total: r.items.length, nextPage: null };
     }
     return unwrap(http.get("/complaints", { params }));
@@ -365,8 +392,8 @@ export const complaintsApi = {
       rejection?: { code: RejectionReason; text?: string };
     },
   ): Promise<ComplaintDetail> => {
-    if (env.useMocks) {
-      const detail = await mockApi.complaintDetail(id);
+    if (__DEV__ && env.useMocks) {
+      const detail = await devMock().complaintDetail(id);
       detail.status = body.status;
       return { ...detail };
     }
@@ -377,8 +404,8 @@ export const complaintsApi = {
     id: string,
     body: { visibility: "public" | "internal"; text: string },
   ): Promise<ComplaintDetail> => {
-    if (env.useMocks) {
-      const detail = await mockApi.complaintDetail(id);
+    if (__DEV__ && env.useMocks) {
+      const detail = await devMock().complaintDetail(id);
       detail.timeline = [
         ...detail.timeline,
         {
@@ -397,7 +424,7 @@ export const complaintsApi = {
   },
 
   resolutionPhoto: async (id: string, uri: string): Promise<ComplaintDetail> => {
-    if (env.useMocks) return mockApi.complaintDetail(id);
+    if (__DEV__ && env.useMocks) return devMock().complaintDetail(id);
     const form = new FormData();
     form.append("image", {
       uri,
@@ -413,19 +440,19 @@ export const complaintsApi = {
   },
 
   revealPhone: async (id: string, target: "citizen" | "onBehalf"): Promise<{ phone: string }> => {
-    if (env.useMocks) return { phone: "+919800000001" };
+    if (__DEV__ && env.useMocks) return { phone: "+919800000001" };
     return unwrap<{ phone: string }>(http.post(`/complaints/${id}/reveal-phone`, { target }));
   },
 };
 
 export const schemesApi = {
   list: async (params?: { category?: string; level?: string; q?: string }): Promise<SchemeCard[]> => {
-    if (env.useMocks) return mockApi.schemes(params);
+    if (__DEV__ && env.useMocks) return devMock().schemes(params);
     return unwrap<SchemeCard[]>(http.get("/schemes", { params }));
   },
 
   get: async (slug: string): Promise<SchemeDetail> => {
-    if (env.useMocks) return mockApi.schemeDetail(slug);
+    if (__DEV__ && env.useMocks) return devMock().schemeDetail(slug);
     return unwrap<SchemeDetail>(http.get(`/schemes/${encodeURIComponent(slug)}`));
   },
 
@@ -436,12 +463,12 @@ export const schemesApi = {
     results: EligibilityResultItem[];
     counts: { likely: number; maybe: number; no: number };
   }> => {
-    if (env.useMocks) return mockApi.eligibility(body.answers);
+    if (__DEV__ && env.useMocks) return devMock().eligibility(body.answers);
     return unwrap(http.post("/schemes/eligibility", body));
   },
 
   saved: async (): Promise<SavedSchemeItem[]> => {
-    if (env.useMocks) return mockApi.savedSchemes();
+    if (__DEV__ && env.useMocks) return devMock().savedSchemes();
     return unwrap<SavedSchemeItem[]>(http.get("/users/me/saved-schemes"));
   },
 
@@ -449,12 +476,12 @@ export const schemesApi = {
     schemeId: string,
     body: { checkedDocuments?: string[] } = {},
   ): Promise<{ schemeId: string; checkedDocuments: string[] }> => {
-    if (env.useMocks) return mockApi.saveScheme(schemeId, body.checkedDocuments);
+    if (__DEV__ && env.useMocks) return devMock().saveScheme(schemeId, body.checkedDocuments);
     return unwrap(http.put(`/users/me/saved-schemes/${schemeId}`, body));
   },
 
   unsave: async (schemeId: string): Promise<{ removed: boolean }> => {
-    if (env.useMocks) return mockApi.unsaveScheme(schemeId);
+    if (__DEV__ && env.useMocks) return devMock().unsaveScheme(schemeId);
     return unwrap(http.delete(`/users/me/saved-schemes/${schemeId}`));
   },
 };
@@ -471,14 +498,14 @@ export const emergencyApi = {
     from: { lat: number; lng: number };
     approximate: boolean;
   }> => {
-    if (env.useMocks) return mockApi.nearbyEmergency(params.type, params.lat, params.lng);
+    if (__DEV__ && env.useMocks) return devMock().nearbyEmergency(params.type, params.lat, params.lng);
     return unwrap(http.get("/emergency/nearby", { params }));
   },
 };
 
 export const donorsApi = {
   me: async (): Promise<BloodDonorProfile> => {
-    if (env.useMocks) return mockApi.donorMe();
+    if (__DEV__ && env.useMocks) return devMock().donorMe();
     return unwrap<BloodDonorProfile>(http.get("/donors/me"));
   },
 
@@ -489,17 +516,17 @@ export const donorsApi = {
     available: boolean;
     consent: true;
   }): Promise<BloodDonorProfile> => {
-    if (env.useMocks) return mockApi.saveDonor(body);
+    if (__DEV__ && env.useMocks) return devMock().saveDonor(body);
     return unwrap<BloodDonorProfile>(http.put("/donors/me", body));
   },
 
   availability: async (available: boolean): Promise<BloodDonorProfile> => {
-    if (env.useMocks) return mockApi.saveDonor({ bloodGroup: "O+", available });
+    if (__DEV__ && env.useMocks) return devMock().saveDonor({ bloodGroup: "O+", available });
     return unwrap<BloodDonorProfile>(http.patch("/donors/me/availability", { available }));
   },
 
   remove: async (): Promise<{ removed: boolean }> => {
-    if (env.useMocks) return { removed: true };
+    if (__DEV__ && env.useMocks) return { removed: true };
     return unwrap(http.delete("/donors/me"));
   },
 
@@ -510,7 +537,7 @@ export const donorsApi = {
     radiusKm?: number;
     includeCompatible?: boolean;
   }): Promise<{ donors: BloodDonorSearchResult[]; remainingRevealsToday: number }> => {
-    if (env.useMocks) return mockApi.searchDonors(params.bloodGroup, params.includeCompatible ?? true);
+    if (__DEV__ && env.useMocks) return devMock().searchDonors(params.bloodGroup, params.includeCompatible ?? true);
     return unwrap(http.get("/donors/search", { params }));
   },
 
@@ -518,19 +545,19 @@ export const donorsApi = {
     donorId: string,
     bloodGroupSearched: BloodGroup,
   ): Promise<{ phone: string; remainingRevealsToday?: number }> => {
-    if (env.useMocks) return { phone: "+919800000021", remainingRevealsToday: 9 };
+    if (__DEV__ && env.useMocks) return { phone: "+919800000021", remainingRevealsToday: 9 };
     return unwrap(http.post(`/donors/${donorId}/reveal`, { bloodGroupSearched }));
   },
 };
 
 export const chatApi = {
   warmup: async (): Promise<void> => {
-    if (env.useMocks) return;
+    if (__DEV__ && env.useMocks) return;
     await http.get("/chat/warmup").catch(() => {});
   },
 
   sessions: async (): Promise<ChatSessionSummary[]> => {
-    if (env.useMocks) return mockApi.chatSessions();
+    if (__DEV__ && env.useMocks) return devMock().chatSessions();
     return unwrap<ChatSessionSummary[]>(http.get("/chat/sessions"));
   },
 
@@ -539,15 +566,15 @@ export const chatApi = {
     schemeId?: string;
     letterType?: LetterType;
   }): Promise<ChatSessionDetail> => {
-    if (env.useMocks) return mockApi.startChatSession(body.mode, body.letterType);
+    if (__DEV__ && env.useMocks) return devMock().startChatSession(body.mode, body.letterType);
     return unwrap<ChatSessionDetail>(http.post("/chat/sessions", body));
   },
 
   get: async (id: string): Promise<ChatSessionDetail> => {
-    if (env.useMocks) {
-      const list = await mockApi.chatSessions();
+    if (__DEV__ && env.useMocks) {
+      const list = await devMock().chatSessions();
       const first = list.find((x) => x.id === id) ?? list[0];
-      return mockApi.sendChatMessage(first.id, "").catch(() => ({
+      return devMock().sendChatMessage(first.id, "").catch(() => ({
         ...first,
         messages: [],
         remainingToday: 29,
@@ -559,9 +586,9 @@ export const chatApi = {
   send: async (
     id: string,
     body: { text: string; skipEmergencyCheck?: boolean },
-  ): Promise<ChatSessionDetail> => {
-    if (env.useMocks) return mockApi.sendChatMessage(id, body.text, body.skipEmergencyCheck);
-    return unwrap<ChatSessionDetail>(
+  ): Promise<ChatSendResponse> => {
+    if (__DEV__ && env.useMocks) return devMock().sendChatMessage(id, body.text, body.skipEmergencyCheck);
+    return unwrap<ChatSendResponse>(
       http.post(`/chat/sessions/${id}/messages`, body, { timeout: 85_000 }),
     );
   },
@@ -571,19 +598,19 @@ export const chatApi = {
     messageId: string,
     body: LetterDraft,
   ): Promise<{ letterEdited: LetterDraft }> => {
-    if (env.useMocks) return { letterEdited: body };
+    if (__DEV__ && env.useMocks) return { letterEdited: body };
     return unwrap(http.put(`/chat/sessions/${sessionId}/messages/${messageId}/letter`, body));
   },
 
   remove: async (id: string): Promise<{ ok: boolean }> => {
-    if (env.useMocks) return { ok: true };
+    if (__DEV__ && env.useMocks) return { ok: true };
     return unwrap(http.delete(`/chat/sessions/${id}`));
   },
 };
 
 export const feedbackApi = {
   vote: async (body: { target: "sahayak_reply" | "scheme"; targetId: string; helpful: boolean }) => {
-    if (env.useMocks) return { ok: true };
+    if (__DEV__ && env.useMocks) return { ok: true };
     return unwrap(http.post("/feedback", body));
   },
 };
@@ -594,35 +621,35 @@ export const notificationsApi = {
     nextPage: number | null;
     unread: number;
   }> => {
-    if (env.useMocks) return mockApi.notifications();
+    if (__DEV__ && env.useMocks) return devMock().notifications();
     return unwrap(http.get("/notifications", { params }));
   },
 
   read: async (body: { ids: string[] } | { all: true }): Promise<{ marked: number; unread: number }> => {
-    if (env.useMocks) return mockApi.markNotificationsRead("all" in body, "ids" in body ? body.ids : undefined);
+    if (__DEV__ && env.useMocks) return devMock().markNotificationsRead("all" in body, "ids" in body ? body.ids : undefined);
     return unwrap(http.post("/notifications/read", body));
   },
 };
 
 export const portalApi = {
   overview: async (): Promise<PortalOverview> => {
-    if (env.useMocks) return mockApi.portalOverview();
+    if (__DEV__ && env.useMocks) return devMock().portalOverview();
     return unwrap<PortalOverview>(http.get("/admin/overview"));
   },
 
   analytics: async (params?: { from?: string; to?: string }): Promise<PortalAnalytics> => {
-    if (env.useMocks) return mockApi.portalAnalytics();
+    if (__DEV__ && env.useMocks) return devMock().portalAnalytics();
     return unwrap<PortalAnalytics>(http.get("/admin/analytics", { params }));
   },
 
   sosActive: async (params?: { window?: "24h" }): Promise<SosAuthorityView[]> => {
-    if (env.useMocks) return mockApi.portalSosActive();
+    if (__DEV__ && env.useMocks) return devMock().portalSosActive();
     return unwrap<SosAuthorityView[]>(http.get("/sos/active", { params }));
   },
 
   sosAcknowledge: async (id: string): Promise<SosAuthorityView> => {
-    if (env.useMocks) {
-      const list = await mockApi.portalSosActive();
+    if (__DEV__ && env.useMocks) {
+      const list = await devMock().portalSosActive();
       return { ...list[0], status: "ACKNOWLEDGED", acknowledgedAt: new Date().toISOString() };
     }
     return unwrap<SosAuthorityView>(http.post(`/sos/${id}/acknowledge`));
@@ -632,8 +659,8 @@ export const portalApi = {
     id: string,
     body: { outcome: SosCloseOutcome; note?: string },
   ): Promise<SosAuthorityView> => {
-    if (env.useMocks) {
-      const list = await mockApi.portalSosActive();
+    if (__DEV__ && env.useMocks) {
+      const list = await devMock().portalSosActive();
       return { ...list[0], status: "RESOLVED_BY_AUTHORITY", closeOutcome: body.outcome };
     }
     return unwrap<SosAuthorityView>(http.post(`/sos/${id}/close`, body));
@@ -643,84 +670,115 @@ export const portalApi = {
     id: string,
     body: { target: "user" } | { target: "contact"; index: number },
   ): Promise<{ phone: string }> => {
-    if (env.useMocks) return { phone: "+919800000001" };
+    if (__DEV__ && env.useMocks) return { phone: "+919800000001" };
     return unwrap<{ phone: string }>(http.post(`/sos/${id}/reveal-phone`, body));
   },
 
   // Feature-flagged SOC expansion adapter (Codex W3-S /security/*)
   socEvents: async (): Promise<{ mode: "api" | "preview"; events: SocEventPreview[] }> => {
-    if (env.flags.socApi && !env.useMocks) {
+    if (env.flags.socApi && !(__DEV__ && env.useMocks)) {
       const rows = await unwrap<
         Array<{
           _id?: string;
           id?: string;
           kind?: string;
+          subject?: string;
+          routeFamily?: string;
           severity?: SocEventPreview["severity"];
           state?: SocEventPreview["status"];
-          summary?: string;
           count?: number;
-          actorRedacted?: string;
+          note?: string;
           lastSeenAt?: string;
           synthetic?: boolean;
         }>
       >(http.get("/security/incidents"));
-      const events: SocEventPreview[] = rows.map((r) => ({
-        id: String(r.id ?? r._id ?? ""),
-        eventType: r.kind ?? "security.event",
-        severity: r.severity ?? "medium",
-        status: r.state ?? "open",
-        summary: { en: r.summary ?? r.kind ?? "Security incident", hi: r.summary ?? r.kind ?? "सुरक्षा घटना" },
-        count: r.count ?? 1,
-        redactedActor: r.actorRedacted ?? "redacted",
-        detectedAt: r.lastSeenAt ?? new Date().toISOString(),
-        synthetic: Boolean(r.synthetic),
-      }));
+      const events: SocEventPreview[] = rows.map((r) => {
+        const label = r.note || `${r.kind ?? "security.event"} (${r.routeFamily ?? "api"})`;
+        return {
+          id: String(r.id ?? r._id ?? ""),
+          eventType: r.kind ?? "security.event",
+          severity: r.severity ?? "medium",
+          status: r.state ?? "open",
+          summary: { en: label, hi: label },
+          count: r.count ?? 1,
+          redactedActor: r.subject ?? "redacted",
+          detectedAt: r.lastSeenAt ?? new Date().toISOString(),
+          synthetic: Boolean(r.synthetic),
+        };
+      });
       return { mode: "api", events };
     }
-    return { mode: "preview", events: await mockApi.socEvents() };
+    if (__DEV__) return { mode: "preview", events: await devMock().socEvents() };
+    return { mode: "preview", events: [] };
   },
 
   updateSocEvent: async (id: string, state: "acknowledged" | "resolved", note?: string) => {
-    if (env.flags.socApi && !env.useMocks) {
+    if (env.flags.socApi && !(__DEV__ && env.useMocks)) {
       return unwrap(http.patch(`/security/incidents/${id}`, { state, ...(note ? { note } : {}) }));
     }
-    return mockApi.updateSocEvent(id, state);
+    if (__DEV__) return devMock().updateSocEvent(id, state);
+    throw new Error("SOC_API_DISABLED");
   },
 
-  verifyAuditIntegrity: async () => {
-    if (env.flags.socApi && !env.useMocks) {
-      return unwrap<{ ok: boolean; checked?: number }>(http.post("/security/integrity/verify", {}));
+  verifyAuditIntegrity: async (): Promise<AuditIntegrityResult> => {
+    if (env.flags.socApi && !(__DEV__ && env.useMocks)) {
+      return unwrap<AuditIntegrityResult>(http.post("/security/integrity/verify", {}));
     }
-    return { ok: true, checked: 0 };
+    return { valid: true, checked: 0, checkpoint: null, issue: null };
+  },
+};
+
+// Staff MFA API (Codex W3-S /security/mfa/*)
+export const mfaApi = {
+  status: async (): Promise<MfaStatusResponse> => {
+    if (__DEV__ && env.useMocks) return { enabled: false, configured: false };
+    return unwrap<MfaStatusResponse>(http.get("/security/mfa"));
+  },
+  enroll: async (body: { password: string; code?: string }): Promise<MfaEnrollResponse> => {
+    return unwrap<MfaEnrollResponse>(http.post("/security/mfa/enroll", body));
+  },
+  confirm: async (body: { code: string }): Promise<MfaConfirmResponse> => {
+    return unwrap<MfaConfirmResponse>(http.post("/security/mfa/confirm", body));
   },
 };
 
 // Feature-flagged Cyber Suraksha Centre API (Codex W2-C /cyber/*)
 export const cyberApi = {
-  analyze: async (body: { kind: "link" | "message" | "qr"; text: string }) => {
-    return unwrap<Record<string, unknown>>(http.post("/cyber/analyze", body));
+  analyze: async (body: { kind: "link" | "message" | "qr"; text: string }): Promise<ServerCyberAnalysis> => {
+    return unwrap<ServerCyberAnalysis>(http.post("/cyber/analyze", body));
   },
-  feedback: async (body: { verdict: string; helpful: boolean }) => {
-    if (env.useMocks || !env.flags.cyberApi) return { ok: true };
+  feedback: async (body: { verdict: ServerCyberVerdict; helpful: boolean }) => {
+    if ((__DEV__ && env.useMocks) || !env.flags.cyberApi) return { ok: true };
     return unwrap<{ ok: boolean }>(http.post("/cyber/feedback", body));
   },
 };
 
 // Feature-flagged Aerial Infrastructure Monitoring API (Codex W4-A /aerial/*)
 export const aerialApi = {
-  surveys: async () => {
-    if (env.useMocks || !env.flags.aerospaceApi) return [];
-    return unwrap<Array<{ _id: string; name: string; createdAt: string }>>(http.get("/aerial/surveys"));
+  surveys: async (): Promise<AerialSurveySummary[]> => {
+    if ((__DEV__ && env.useMocks) || !env.flags.aerospaceApi) return [];
+    return unwrap<AerialSurveySummary[]>(http.get("/aerial/surveys"));
   },
-  plan: async (input: Record<string, unknown>) => {
-    return unwrap<Record<string, unknown>>(http.post("/aerial/plan", input));
+  plan: async (input: SurveyApiInput): Promise<AerialPlanResponse> => {
+    return unwrap<AerialPlanResponse>(http.post("/aerial/plan", input));
+  },
+  createSurvey: async (body: { name: string; input: SurveyApiInput }) => {
+    return unwrap<{ _id: string; name: string; createdAt: string; plan: AerialPlanResponse }>(
+      http.post("/aerial/surveys", body),
+    );
   },
   gnss: async (body: {
     fix: { lat: number; lng: number } | null;
     accuracyM?: number;
     at?: string;
     approximate?: boolean;
-  }) => {
-    return unwrap<Record<string, unknown>>(http.post("/aerial/gnss", body));
+  }): Promise<AerialGnssResponse> => {
+    return unwrap<AerialGnssResponse>(http.post("/aerial/gnss", body));
+  },
+  satellite: async (body: {
+    before: AerialSatelliteSample;
+    after: AerialSatelliteSample;
+  }): Promise<AerialSatelliteResponse> => {
+    return unwrap<AerialSatelliteResponse>(http.post("/aerial/satellite", body));
   },
 };

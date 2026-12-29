@@ -57,5 +57,10 @@
     "android:prebuild": "expo prebuild --platform android --no-install",
     "android:apk": "cd android && ./gradlew assembleDebug"
   },
+  "overrides": {
+    "minimatch": "11.0.30",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2"
+  },
   "private": true
 }

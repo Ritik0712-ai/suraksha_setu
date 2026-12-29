@@ -8,6 +8,7 @@ import { portalApi } from "@/api/endpoints";
 import { Button } from "@/components/Button";
 import { Card, Notice, StatusBadge } from "@/components/Card";
 import { Screen } from "@/components/Screen";
+import { env } from "@/config/env";
 import { pickLocalized } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 import { isStaffUser, useSession } from "@/stores/session";
@@ -135,13 +136,15 @@ export default function PortalOverviewScreen() {
             onPress={() => router.push("/portal/analytics")}
             style={styles.navBtn}
           />
-          <Button
-            label={t("portalMobile.tabs.soc", { ns: "mobile" })}
-            variant="secondary"
-            compact
-            onPress={() => router.push("/portal/soc")}
-            style={styles.navBtn}
-          />
+          {user?.role === "admin" || env.useMocks ? (
+            <Button
+              label={t("portalMobile.tabs.soc", { ns: "mobile" })}
+              variant="secondary"
+              compact
+              onPress={() => router.push("/portal/soc")}
+              style={styles.navBtn}
+            />
+          ) : null}
           <Button
             label={t("portalMobile.tabs.aerospace", { ns: "mobile" })}
             variant="outlined"

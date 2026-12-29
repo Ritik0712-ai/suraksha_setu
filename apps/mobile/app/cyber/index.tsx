@@ -3,16 +3,22 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
+import { normalizeApiError } from "@/api/client";
+import { cyberApi } from "@/api/endpoints";
+import type { ServerCyberAnalysis, ServerCyberVerdict } from "@/api/types";
 import { Button } from "@/components/Button";
 import { Card, ChipGroup, Notice, StatusBadge } from "@/components/Card";
 import { Input } from "@/components/Input";
 import { Screen } from "@/components/Screen";
+import { env } from "@/config/env";
 import {
   analyzeCyberInput,
   MAX_CYBER_INPUT_LENGTH,
   type CyberAnalysisResult,
 } from "@/security/cyberAnalyzer";
 import { usePreferences } from "@/stores/preferences";
+import { useSession } from "@/stores/session";
+import { showToast } from "@/stores/toast";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { openDialer, openExternalUrlManually } from "@/utils/device";
@@ -26,16 +32,57 @@ export default function CyberCentreScreen() {
   const { t } = useTranslation(["mobile", "common"]);
   const typo = useScaledTypography();
   const lang = usePreferences((s) => s.language);
+  const user = useSession((s) => s.user);
+  const canUseCyberApi = env.flags.cyberApi && !env.useMocks;
 
   const [tab, setTab] = useState<"check" | "qr" | "learn">("check");
   const [input, setInput] = useState("");
+  const [inputKind, setInputKind] = useState<"link" | "message" | "qr">("message");
   const [result, setResult] = useState<CyberAnalysisResult | null>(null);
+  const [serverResult, setServerResult] = useState<ServerCyberAnalysis | null>(null);
+  const [checkingServer, setCheckingServer] = useState(false);
+  const [feedbackSent, setFeedbackSent] = useState<boolean | null>(null);
   const [qrScanned, setQrScanned] = useState<string | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
 
-  const runAnalysis = (text: string) => {
-    const analyzed = analyzeCyberInput(text);
-    setResult(analyzed);
+  const runAnalysis = (text: string, kind: "link" | "message" | "qr" = "message") => {
+    const inferredKind =
+      kind === "qr" ? "qr" : /^https?:\/\/\S+$/i.test(text.trim()) ? "link" : "message";
+    setInputKind(inferredKind);
+    setResult(analyzeCyberInput(text));
+    setServerResult(null);
+    setFeedbackSent(null);
+  };
+
+  const toServerVerdict = (v: CyberAnalysisResult["verdict"]): ServerCyberVerdict => {
+    if (v === "high_risk" || v === "caution") return "suspicious";
+    if (v === "lower_risk") return "lower_risk";
+    return "unknown";
+  };
+
+  const verifyWithServer = async () => {
+    if (!input.trim()) return;
+    setCheckingServer(true);
+    try {
+      const apiRes = await cyberApi.analyze({ kind: inputKind, text: input.trim() });
+      setServerResult(apiRes);
+    } catch (err) {
+      showToast(normalizeApiError(err).message || t("states.networkError", { ns: "common" }), "error");
+    } finally {
+      setCheckingServer(false);
+    }
+  };
+
+  const sendFeedback = async (helpful: boolean) => {
+    if (!result) return;
+    try {
+      const verdict = serverResult?.verdict ?? toServerVerdict(result.verdict);
+      await cyberApi.feedback({ verdict, helpful });
+      setFeedbackSent(helpful);
+      showToast(t("cyber.feedbackThanks", { ns: "mobile" }), "success");
+    } catch (err) {
+      showToast(normalizeApiError(err).message || t("states.serverError", { ns: "common" }), "error");
+    }
   };
 
   const verdictStyle = (v: CyberAnalysisResult["verdict"]) => {
@@ -169,6 +216,43 @@ export default function CyberCentreScreen() {
               <Text style={[typo.caption, { color: colors.ink500 }]}>
                 {t("cyber.neverAutoOpen", { ns: "mobile" })}
               </Text>
+
+              {canUseCyberApi ? (
+                <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
+                  <Button
+                    label={t("cyber.verifyServerBtn", { ns: "mobile" })}
+                    variant="outlined"
+                    compact
+                    loading={checkingServer}
+                    onPress={verifyWithServer}
+                  />
+                  {serverResult ? (
+                    <Notice
+                      kind={serverResult.verdict === "suspicious" ? "error" : serverResult.verdict === "lower_risk" ? "success" : "info"}
+                      title={`${t("cyber.modeApi", { ns: "mobile" })} (v${serverResult.version})`}
+                      body={`${serverResult.verdict.toUpperCase()} · score ${serverResult.indicatorScore} · ${serverResult.signals.map((s) => s.id).join(", ") || "no signals"}`}
+                    />
+                  ) : null}
+                  {user?.role === "citizen" ? (
+                    <View style={styles.rowBtns}>
+                      <Button
+                        label={t("cyber.helpfulYes", { ns: "mobile" })}
+                        variant={feedbackSent === true ? "secondary" : "ghost"}
+                        compact
+                        onPress={() => sendFeedback(true)}
+                        style={{ flex: 1 }}
+                      />
+                      <Button
+                        label={t("cyber.helpfulNo", { ns: "mobile" })}
+                        variant={feedbackSent === false ? "dangerOutlined" : "ghost"}
+                        compact
+                        onPress={() => sendFeedback(false)}
+                        style={{ flex: 1 }}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
             </Card>
           ) : null}
         </>
@@ -204,7 +288,7 @@ export default function CyberCentreScreen() {
                   label={t("cyber.analyzeBtn", { ns: "mobile" })}
                   onPress={() => {
                     setInput(qrScanned);
-                    runAnalysis(qrScanned);
+                    runAnalysis(qrScanned, "qr");
                     setTab("check");
                   }}
                   style={{ flex: 1 }}

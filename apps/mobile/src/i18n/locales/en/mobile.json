@@ -2,6 +2,20 @@
   "mockBanner": "Development mock mode — synthetic Mahodiya data only (not live backend)",
   "nativeAuthPending": "Native device refresh endpoints (/auth/native/*) are pending Codex W1-A rollout; using standard bearer sign-in for local dev.",
   "mfaCode": "Staff MFA / recovery code",
+  "mfa": {
+    "title": "Two-factor security (MFA)",
+    "subtitle": "Protect authority and admin sign-ins with TOTP codes.",
+    "enabled": "MFA Enabled",
+    "disabled": "MFA Off",
+    "enrollBtn": "Enable MFA",
+    "rotateBtn": "Rotate MFA secret",
+    "secretLabel": "Add this base32 secret to your authenticator app",
+    "totpCode": "6-digit authenticator code",
+    "confirmBtn": "Confirm & activate MFA",
+    "invalidCode": "Enter a 6-digit code.",
+    "recoveryTitle": "Save these single-use recovery codes now",
+    "enabledReauth": "MFA enabled. All sessions were signed out; please sign in again."
+  },
   "permissions": {
     "locationTitle": "Location access needed",
     "locationBody": "Suraksha Setu uses your GPS location to share SOS coordinates, pin civic complaints, and find nearby emergency services. You can still continue with your village location if denied.",
@@ -27,6 +41,7 @@
     "revoke": "Revoke",
     "revokeAll": "Sign out all devices",
     "unavailable": "Device session list will be live once native auth (/auth/native/sessions) is enabled on the backend.",
+    "lastUsed": "Last active: {{at}}",
     "revoked": "Session revoked"
   },
   "cyber": {
@@ -61,6 +76,10 @@
     "findingsTitle": "Why we flagged this",
     "noFindings": "No common scam heuristics triggered, but always verify the sender independently before paying or entering credentials.",
     "neverAutoOpen": "Links are never fetched or opened automatically.",
+    "verifyServerBtn": "Verify with server rules",
+    "helpfulYes": "Helpful",
+    "helpfulNo": "Not helpful",
+    "feedbackThanks": "Feedback recorded.",
     "reportTitle": "Report cyber fraud officially",
     "report1930": "Call 1930 — National Cyber Crime Helpline",
     "reportPortal": "Official portal: cybercrime.gov.in (manual open)",
@@ -104,6 +123,11 @@
       "sosAvailabilityNote": "Emergency availability rule: legitimate SOS requests are NEVER blocked or delayed by automated risk scores.",
       "auditChain": "Audit log hash-chain verification",
       "chainValid": "Synthetic checkpoint verified (tamper detection active)",
+      "chainReady": "Ready to verify server audit ledger",
+      "chainValidLive": "Verified {{count}} ledger entries",
+      "chainInvalid": "Audit chain verification failed",
+      "verifyBtn": "Verify audit chain",
+      "adminOnly": "Security Operations (SOC) requires an Admin account.",
       "acknowledge": "Acknowledge",
       "resolve": "Mark resolved",
       "severity": "Severity"
@@ -130,6 +154,15 @@
       },
       "exportGeoJson": "Share GeoJSON plan",
       "exportCsv": "Share CSV waypoints",
+      "surveyNameLabel": "Survey name (for server save)",
+      "planServerBtn": "Plan on server",
+      "saveSurveyBtn": "Save survey",
+      "surveySaved": "Survey saved to server.",
+      "serverPlanTitle": "Server survey calculation",
+      "savedSurveysTitle": "Saved server surveys",
+      "noSavedSurveys": "No saved surveys yet.",
+      "gnssCheckBtn": "Check GNSS quality on server",
+      "verifySatBtn": "Verify synthetic satellite sample",
       "satelliteTitle": "Satellite & Environmental Indicators (Sample)",
       "satelliteNote": "Sample Sentinel-2 L2A metadata (10m spatial resolution, cloud mask <8%). Live external satellite feeds are not claimed."
     }

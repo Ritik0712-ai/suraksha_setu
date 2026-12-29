@@ -12,6 +12,7 @@ export interface OfflineComplaintDraft {
   localId: string;
   userId: string;
   idempotencyKey: string;
+  uploadId?: string;
   category: ComplaintCategory;
   description?: string;
   landmark?: string;
@@ -45,6 +46,7 @@ interface OfflineQueueState {
   syncing: boolean;
   hydrateForUser: (userId: string | null) => Promise<void>;
   enqueueComplaint: (draft: Omit<OfflineComplaintDraft, "localId" | "attempts" | "createdAt">) => Promise<OfflineComplaintDraft>;
+  updateDraftUploadId: (localId: string, uploadId: string) => Promise<void>;
   removeDraft: (localId: string) => Promise<void>;
   markDraftError: (localId: string, error: string) => Promise<void>;
   setPendingSos: (sos: PendingOfflineSos | null) => void;
@@ -90,6 +92,12 @@ export const useOfflineQueue = create<OfflineQueueState>((set, get) => ({
     set({ drafts: next });
     await persistDrafts(next);
     return draft;
+  },
+
+  async updateDraftUploadId(localId, uploadId) {
+    const next = get().drafts.map((d) => (d.localId === localId ? { ...d, uploadId } : d));
+    set({ drafts: next });
+    await persistDrafts(next);
   },
 
   async removeDraft(localId) {

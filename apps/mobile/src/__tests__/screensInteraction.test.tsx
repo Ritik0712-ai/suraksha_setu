@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render } from "@testing-library/react-native";
 import React from "react";
 import * as Linking from "expo-linking";
@@ -16,10 +17,19 @@ jest.mock("@expo/vector-icons", () => ({
   MaterialIcons: () => null,
 }));
 
-jest.mock("expo-camera", () => ({
-  CameraView: () => null,
-  useCameraPermissions: () => [{ granted: false }, jest.fn()],
-}));
+let mockCameraGranted = false;
+let mockLastOnBarcodeScanned: ((ev: { data: string }) => void) | null = null;
+jest.mock("expo-camera", () => {
+  const ReactLib = require("react");
+  const { View } = require("react-native");
+  return {
+    CameraView: (props: { onBarcodeScanned?: (ev: { data: string }) => void }) => {
+      mockLastOnBarcodeScanned = props.onBarcodeScanned ?? null;
+      return ReactLib.createElement(View, { testID: "mock-camera-view" });
+    },
+    useCameraPermissions: () => [{ granted: mockCameraGranted }, jest.fn()],
+  };
+});
 
 jest.mock("expo-linking", () => ({
   openURL: jest.fn(async () => true),
@@ -86,6 +96,26 @@ describe("End-to-end screen interactions (Cyber Centre, Fake Call, Aerospace)", 
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
+  test("Cyber Suraksha Centre decodes synthetic QR payload safely and never auto-opens URL", async () => {
+    mockCameraGranted = true;
+    const { getByText } = await render(<CyberCentreScreen />);
+    await fireEvent.press(getByText("Scan QR"));
+    expect(mockLastOnBarcodeScanned).toBeTruthy();
+
+    const { act } = require("@testing-library/react-native");
+    await act(async () => {
+      mockLastOnBarcodeScanned?.({ data: "http://sbi-kyc-verify-update.xyz/otp?id=9999" });
+    });
+
+    expect(getByText("Decoded QR payload (not opened)")).toBeTruthy();
+    expect(Linking.openURL).not.toHaveBeenCalled();
+
+    await fireEvent.press(getByText("Check safely (no link opened)"));
+    expect(getByText("Suspicious indicators found")).toBeTruthy();
+    expect(Linking.openURL).not.toHaveBeenCalled();
+    mockCameraGranted = false;
+  });
+
   test("Fake Call transitions from setup to incoming call and active call screen offline", async () => {
     const { getByText } = await render(<FakeCallScreen />);
     await fireEvent.press(getByText("Start"));
@@ -97,7 +127,12 @@ describe("End-to-end screen interactions (Cyber Centre, Fake Call, Aerospace)", 
   });
 
   test("Aerospace Monitoring renders simulation disclaimer and photogrammetry outputs", async () => {
-    const { getByText } = await render(<PortalAerospaceScreen />);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { getByText } = await render(
+      <QueryClientProvider client={qc}>
+        <PortalAerospaceScreen />
+      </QueryClientProvider>,
+    );
     expect(getByText(/NOT UAV flight control/i)).toBeTruthy();
     expect(getByText("1.64 cm/px")).toBeTruthy();
     expect(getByText("90 m × 60 m")).toBeTruthy();
