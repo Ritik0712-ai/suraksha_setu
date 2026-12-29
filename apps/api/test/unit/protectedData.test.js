@@ -37,3 +37,14 @@ it("prepares reversible migration for a legacy non-searchable complaint phone", 
   );
   expect(inverse.$set["onBehalfOf.phone"]).toBe(row.onBehalfOf.phone);
 });
+
+it("rejects partially configured or invalid keyrings before starting the API", async () => {
+  const { loadEnv } = await import("../../src/config/env.js");
+  expect(() => loadEnv({ NODE_ENV: "test", DATA_ENCRYPTION_KEYS: "{}" })).toThrow(/Configure both/);
+  expect(() =>
+    loadEnv({ NODE_ENV: "test", DATA_ENCRYPTION_KEYS: "{}", DATA_ENCRYPTION_ACTIVE_KEY: "v1" }),
+  ).toThrow(/Invalid data encryption/);
+  expect(() => loadEnv({ NODE_ENV: "test", STAFF_MFA_REQUIRED: "1" })).toThrow(
+    /needs a data encryption/,
+  );
+});

@@ -485,7 +485,9 @@ describe("voice: 🔊 listen and 🎤 speak-to-type", () => {
   it("types what the user says into the message box", async () => {
     backend({ sessions: [session()] });
     renderApp("/sahayak/s1");
-    await userEvent.click(await screen.findByRole("button", { name: "बोलकर लिखें" }));
+    const microphone = await screen.findByRole("button", { name: "बोलकर लिखें" });
+    await waitFor(() => expect(microphone).toBeEnabled());
+    await userEvent.click(microphone);
     const r = recognizers[0];
     expect(r.started).toBe(true);
     expect(r.lang).toBe("hi-IN");

@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { keyring } from "../lib/protectedData.js";
 
 const optional = z
   .string()
@@ -82,6 +83,15 @@ export function loadEnv(source = process.env) {
     throw new Error(`Invalid environment: ${issues}`);
   }
   const env = parsed.data;
+  if (Boolean(env.DATA_ENCRYPTION_KEYS) !== Boolean(env.DATA_ENCRYPTION_ACTIVE_KEY))
+    throw new Error("Configure both DATA_ENCRYPTION_KEYS and DATA_ENCRYPTION_ACTIVE_KEY");
+  try {
+    keyring(env);
+  } catch {
+    throw new Error("Invalid data encryption key configuration");
+  }
+  if (env.STAFF_MFA_REQUIRED && !env.DATA_ENCRYPTION_KEYS)
+    throw new Error("STAFF_MFA_REQUIRED needs a data encryption keyring");
   if (env.NODE_ENV === "production") {
     const required = [
       "MONGODB_URI",

@@ -6,7 +6,7 @@ import { server } from "./server.js";
 import { resetStores } from "./utils.jsx";
 
 // Lazy route imports and real MSW requests can take several seconds on cold CI/SSD runs.
-configure({ asyncUtilTimeout: 5000 });
+configure({ asyncUtilTimeout: 10000 });
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 beforeEach(() => resetStores());

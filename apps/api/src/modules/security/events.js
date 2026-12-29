@@ -49,6 +49,11 @@ export async function recordSecurityEvent({ env, kind, subject, routeFamily, syn
     { upsert: true, new: true },
   );
   const severity = eventSeverity(kind, record.count);
+  if (record.state === "resolved")
+    await SecurityIncident.updateOne(
+      { _id: record._id, state: "resolved", count: record.count },
+      { $set: { state: "open" } },
+    );
   if (record.severity !== severity)
     await SecurityIncident.updateOne(
       { _id: record._id, count: record.count },
