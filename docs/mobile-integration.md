@@ -1,0 +1,26 @@
+# Android integration contract
+
+Revision `1.0-baseline` — source `7bddbe5`, feature branch `feat/multidisciplinary-expansion`. The OpenAPI document is the current interface index plus precise native-auth design. Existing Zod validators and response serializers linked from each operation are authoritative; native routes are proposed until W1 tests and status mark them implemented.
+
+## Endpoints and identity
+
+Production REST root: `https://suraksha-setu-api-jrcl.onrender.com/api/v1`; Socket.IO: the same host, path `/socket.io`, `auth: { token: accessToken }`. Android emulator local REST root `http://10.0.2.2:5000/api/v1`; use an isolated local API and test database. Web same-origin `/api/v1` and its `ss_rt` HTTP-only cookie remain stable. No AI internal endpoints, DB or AI keys in APK. Feature branch does not change production availability.
+
+All JSON success responses generally use `{ "data": ... }`; errors `{ "error": { "code": "VALIDATION_ERROR", "message": "...", "details": [{ "field": "...", "issue": "..." }] } }`. Set `Accept-Language: hi` or `en`; Hindi default. Health is raw `{status,db,ai}` and CSV/photo responses are binary. IDs are strings; timestamps ISO-8601; GeoJSON `[longitude,latitude]` versus request objects `{lat,lng}`. Use `shared/constants.json` for enums. Citizen, authority and admin share identity; authority scope includes jurisdiction and complaint department (SOS ignores department). UI permissions never replace API checks.
+
+## Native session design (W1)
+
+Separate JSON endpoints under `/auth/native`: `POST /register`, `/login`, `/refresh`, `/logout`, `GET /sessions`, `DELETE /sessions/:familyId`, `PUT /password`. Credentials are never accepted in a URL. Login takes the existing `{phone,password}`; register the existing consent/profile payload. Success data adds `refreshToken` (opaque), `refreshExpiresAt` (ISO date), `familyId` and existing `accessToken`, `expiresIn` (900), `user`. Refresh accepts `{refreshToken}` and rotates it on every use. Store only refresh token in OS-backed secure storage, access token in memory; serialize refresh across all API requests. Replace stored credential atomically; if rotation response is lost or reused, sign in again. On `TOKEN_EXPIRED` refresh once, replay eligible request once. On refresh 401 clear local credentials; never fall back to a web cookie. Logout/revoke target the family, including native access-token validation. Password change revokes all sessions and returns a new native family. `POST /auth/logout-all` is the existing all-device endpoint. Privileged MFA will be introduced with a staged rollout; don't assume staff can bypass it on native.
+
+## Existing client flows
+
+- Consent/register: `POST /auth/register` accepts `name`, `phone`, `password`, `jurisdictionId` or `villageOther`, optional `language`, `gender`, `consent:true`; web sets cookie. `GET /auth/me`, `/users/me` changes and contacts use bearer. Native uses same DTOs with native auth routes.
+- SOS: `POST /sos` body `{source:"gps",lat:23.2,lng:77.08,accuracyM:12,createdVia:"online"}` or `{source:"village"}`. Offline retry may set `triggeredAt` and `createdVia:"offline_retry"`; active SOS is reused by server. Client prompts for SMS/call intent, never silently sends; location updates `/sos/:id/location`, safe `/sos/:id/resolve`, public tracking only active. Do not queue a new emergency without user awareness.
+- Complaints: `POST /complaints/classify` multipart one `image` (JPEG/PNG/WebP magic bytes, max 5 MiB) returns upload ID and optional suggestion. `POST /complaints` accepts `{category,uploadId?,description?,landmark?,location?:{lat,lng,accuracyM?},onBehalfOf?}`. Manual category allowed, location absent uses village. Existing `/complaints/nearby` and `/:id/support` reduce duplicates. Existing complaint create is not guaranteed idempotent; after ambiguous response list own records before resubmitting until W5 publishes idempotency.
+- Notification polling `GET /notifications`, `POST /notifications/read`; Socket.IO emits `notification:new`, `sos:new`, `sos:location`, `sos:updated`, `sos:acknowledged`, `complaint:new`, `complaint:updated`. Reconnect with refreshed token and refetch scoped lists. No client socket write events, push service not yet contracted.
+- Schemes, Sahayak, emergency, blood and admin routes: see contract index and validators; honor masked contact and server reveal; do not cache sensitive staff or location data on shared devices.
+- New module routes will only be integrated when marked implemented and tested in `feature-status.md`. UI mocks may use synthetic fixtures, but show no fabricated provider results.
+
+## Retry and acceptance
+
+GET requests can retry with bounded exponential backoff. Do not blindly retry non-idempotent POST or repeat SOS external intents. Offline drafts are account-bound, encrypted where supported, cleared on logout or account switch; conflict policy will be versioned in W5. Android device tests must cover OS secure storage, refresh concurrency, revocation, permissions, call/SMS intents, offline queue, geolocation, images, notification reconnect, text scaling and Hindi/English. Use synthetic users only. Cross-client acceptance uses the same isolated API/DB identity, complaint and SOS records.
