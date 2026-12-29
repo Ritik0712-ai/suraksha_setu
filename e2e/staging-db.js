@@ -186,7 +186,11 @@ try {
     const encrypted = join(temp, "dump.archive.gz.gpg");
     const run = (command, args, input) => {
       const result = spawnSync(command, args, { encoding: "utf8", input });
-      assert.equal(result.status, 0, `${command} failed`);
+      const details = String(result.stderr ?? result.error?.message ?? "")
+        .replace(/mongodb(?:\+srv)?:\/\/[^\s"']+/g, "[synthetic database URI]")
+        .replaceAll(rootPassword, "[redacted]")
+        .replaceAll(backupPassword, "[redacted]");
+      assert.equal(result.status, 0, `${command} failed: ${details}`);
     };
     const docker = (args) =>
       run("docker", [
@@ -194,6 +198,8 @@ try {
         "--rm",
         "--network",
         "host",
+        "--user",
+        `${process.getuid()}:${process.getgid()}`,
         "-v",
         `${temp}:/backup`,
         "mongo:8",
@@ -219,6 +225,7 @@ try {
       docker([
         "mongodump",
         `--uri=${uri("stage_backup", backupPassword)}`,
+        `--db=${dbName}`,
         "--archive=/backup/dump.archive.gz",
         "--gzip",
       ]);

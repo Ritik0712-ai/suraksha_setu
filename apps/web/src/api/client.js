@@ -45,7 +45,7 @@ export function refreshSession() {
           now.status !== before.status
         )
           throw new axios.CanceledError("session changed during refresh");
-        if (before.user && res.data.data.user.id !== before.user.id)
+        if (before.user?.id && res.data.data.user.id !== before.user.id)
           throw new axios.CanceledError("refresh account changed");
         now.setSession(res.data.data);
         return res.data.data;
