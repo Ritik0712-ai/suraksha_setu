@@ -116,31 +116,35 @@ describe("Offline Safety Knowledge Centre & Privacy safe caches", () => {
     useSession.setState({ status: "authed", accessToken: "mem-only-token" });
 
     const qc = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
-    qc.setQueryData(["schemes", "list"], [{ id: "s1" }]);
-    qc.setQueryData(["complaints", "mine"], [{ id: "c1" }]);
+    try {
+      qc.setQueryData(["schemes", "list"], [{ id: "s1" }]);
+      qc.setQueryData(["complaints", "mine"], [{ id: "c1" }]);
 
-    const before = await inspectLocalStorageSummary();
-    expect(before.safeCacheKeyCount).toBe(2);
-    expect(before.pendingComplaintsCount).toBe(1);
-    expect(before.hasPendingSos).toBe(true);
-    expect(before.isSignedIn).toBe(true);
+      const before = await inspectLocalStorageSummary();
+      expect(before.safeCacheKeyCount).toBe(2);
+      expect(before.pendingComplaintsCount).toBe(1);
+      expect(before.hasPendingSos).toBe(true);
+      expect(before.isSignedIn).toBe(true);
 
-    const result = await clearSafeCaches(qc);
-    expect(result.removedKeys).toEqual(SAFE_CACHE_KEYS);
+      const result = await clearSafeCaches(qc);
+      expect(result.removedKeys).toEqual(SAFE_CACHE_KEYS);
 
-    // Safe caches cleared
-    expect(await AsyncStorage.getItem("ss_mobile_schemes_cache_v1")).toBeNull();
-    expect(await AsyncStorage.getItem(UPDATE_CACHE_KEY)).toBeNull();
-    expect(qc.getQueryData(["schemes", "list"])).toBeUndefined();
+      // Safe caches cleared
+      expect(await AsyncStorage.getItem("ss_mobile_schemes_cache_v1")).toBeNull();
+      expect(await AsyncStorage.getItem(UPDATE_CACHE_KEY)).toBeNull();
+      expect(qc.getQueryData(["schemes", "list"])).toBeUndefined();
 
-    // Protected state untouched
-    expect(await AsyncStorage.getItem("ss_mobile_offline_complaints_v1")).not.toBeNull();
-    expect(await AsyncStorage.getItem("ss_mobile_prefs_v1")).not.toBeNull();
-    expect(await AsyncStorage.getItem(SAFETY_BOOKMARKS_KEY)).not.toBeNull();
-    expect(useOfflineQueue.getState().drafts).toHaveLength(1);
-    expect(useOfflineQueue.getState().pendingSos).not.toBeNull();
-    expect(useSession.getState().status).toBe("authed");
-    expect(useSession.getState().accessToken).toBe("mem-only-token");
-    expect(qc.getQueryData(["complaints", "mine"])).toEqual([{ id: "c1" }]);
+      // Protected state untouched
+      expect(await AsyncStorage.getItem("ss_mobile_offline_complaints_v1")).not.toBeNull();
+      expect(await AsyncStorage.getItem("ss_mobile_prefs_v1")).not.toBeNull();
+      expect(await AsyncStorage.getItem(SAFETY_BOOKMARKS_KEY)).not.toBeNull();
+      expect(useOfflineQueue.getState().drafts).toHaveLength(1);
+      expect(useOfflineQueue.getState().pendingSos).not.toBeNull();
+      expect(useSession.getState().status).toBe("authed");
+      expect(useSession.getState().accessToken).toBe("mem-only-token");
+      expect(qc.getQueryData(["complaints", "mine"])).toEqual([{ id: "c1" }]);
+    } finally {
+      qc.clear();
+    }
   });
 });

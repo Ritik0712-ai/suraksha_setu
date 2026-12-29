@@ -2,6 +2,7 @@ import {
   withAndroidManifest,
   withAppBuildGradle,
   withDangerousMod,
+  withGradleProperties,
   withProjectBuildGradle,
   withStringsXml,
 } from "@expo/config-plugins";
@@ -9,8 +10,33 @@ import type { ExpoConfig, ConfigContext } from "expo/config";
 import fs from "node:fs";
 import path from "node:path";
 
-const APP_VERSION_NAME = process.env.APP_VERSION_NAME || "1.0.0-beta.2";
-const APP_VERSION_CODE = Number(process.env.APP_VERSION_CODE || "10002");
+const APP_VERSION_NAME = process.env.APP_VERSION_NAME || "1.0.0-beta.3";
+const APP_VERSION_CODE = Number(process.env.APP_VERSION_CODE || "10003");
+
+export const RELEASE_ARCHITECTURES = "armeabi-v7a,arm64-v8a";
+export const RELEASE_GRADLE_PROPERTIES: Record<string, string> = {
+  reactNativeArchitectures: RELEASE_ARCHITECTURES,
+  "android.enableMinifyInReleaseBuilds": "true",
+  "android.enableShrinkResourcesInReleaseBuilds": "true",
+  "expo.gif.enabled": "false",
+  "expo.useLegacyPackaging": "false",
+};
+
+// Persistently restricts Expo prebuild output to ARMv7/ARM64 (excluding x86/x86_64 emulator ABIs),
+// enables R8 minification & resource shrinking, disables unused Fresco GIF decoding, and preserves
+// 16KB-page-aligned JNI packaging.
+function withReleaseOptimizations(config: ExpoConfig): ExpoConfig {
+  return withGradleProperties(config, (cfg) => {
+    const keys = new Set(Object.keys(RELEASE_GRADLE_PROPERTIES));
+    cfg.modResults = cfg.modResults.filter(
+      (item) => !(item.type === "property" && keys.has(item.key)),
+    );
+    for (const [key, value] of Object.entries(RELEASE_GRADLE_PROPERTIES)) {
+      cfg.modResults.push({ type: "property", key, value });
+    }
+    return cfg;
+  });
+}
 
 // Pins Android NDK 28.2.13676358 (installed locally) alongside Expo SDK 58's SDK 37 / Build Tools 37.0.0.
 function withPinnedAndroidSdk(config: ExpoConfig): ExpoConfig {
@@ -79,7 +105,9 @@ function withReleaseSigning(config: ExpoConfig): ExpoConfig {
   });
 }
 
-// Preserves ExpoModulesV2 enum entries for expo-haptics crossing into JS so R8 emits zero warnings.
+// Preserves expo.modules.haptics.arguments.** enum entries and fields under R8.
+// Upstream expo-haptics@58.0.8 enums do not implement Enumerable, so ExpoModulesV2 logs a benign
+// non-blocking startup notice without fragile node_modules patching.
 function withR8KeepRules(config: ExpoConfig): ExpoConfig {
   return withDangerousMod(config, [
     "android",
@@ -272,10 +300,11 @@ function withAndroidShortcuts(config: ExpoConfig): ExpoConfig {
 }
 
 export default ({ config }: ConfigContext): ExpoConfig =>
-  withAndroidShortcuts(
-    withR8KeepRules(
-      withReleaseSigning(
-        withPinnedAndroidSdk({
+  withReleaseOptimizations(
+    withAndroidShortcuts(
+      withR8KeepRules(
+        withReleaseSigning(
+          withPinnedAndroidSdk({
           ...config,
           name: "Suraksha Setu",
           slug: "suraksha-setu",
@@ -363,4 +392,5 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         }),
       ),
     ),
+  ),
   );

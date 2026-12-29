@@ -23,11 +23,18 @@ export const useToast = create<ToastState>((set) => ({
     const id = Date.now();
     set({ current: { id, text, kind } });
     timer = setTimeout(() => {
+      timer = null;
       set((s) => (s.current?.id === id ? { current: null } : s));
     }, 3600);
+    if (timer && typeof timer === "object" && "unref" in timer && typeof timer.unref === "function") {
+      timer.unref();
+    }
   },
   clear() {
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
     set({ current: null });
   },
 }));

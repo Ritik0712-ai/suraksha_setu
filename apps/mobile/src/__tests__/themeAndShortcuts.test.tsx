@@ -1,5 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import configFactory, { SHORTCUT_DEFINITIONS } from "../../app.config";
+import configFactory, {
+  RELEASE_ARCHITECTURES,
+  RELEASE_GRADLE_PROPERTIES,
+  SHORTCUT_DEFINITIONS,
+} from "../../app.config";
 import { usePreferences } from "@/stores/preferences";
 import { darkColors, getThemeColors, lightColors, resolveTheme } from "@/theme/tokens";
 
@@ -53,11 +57,20 @@ describe("Theme persistence, dark contrast & Android launcher shortcuts", () => 
     expect(usePreferences.getState().themeMode).toBe("dark");
   });
 
-  test("app.config.ts sets beta.2 versioning, automatic theme, blocks install perm, and defines 4 safe shortcuts", () => {
+  test("app.config.ts sets beta.3 versioning, ARM-only release optimizations, automatic theme, blocks install perm, and defines 4 safe shortcuts", () => {
     const cfg = configFactory({ config: {} as never, projectRoot: "", staticConfigPath: null, packageJsonPath: null });
-    expect(cfg.version).toBe("1.0.0-beta.2");
-    expect(cfg.android?.versionCode).toBe(10002);
+    expect(cfg.version).toBe("1.0.0-beta.3");
+    expect(cfg.android?.versionCode).toBe(10003);
     expect(cfg.userInterfaceStyle).toBe("automatic");
+    expect(RELEASE_ARCHITECTURES).toBe("armeabi-v7a,arm64-v8a");
+    expect(RELEASE_ARCHITECTURES).not.toContain("x86");
+    expect(RELEASE_GRADLE_PROPERTIES).toEqual({
+      reactNativeArchitectures: "armeabi-v7a,arm64-v8a",
+      "android.enableMinifyInReleaseBuilds": "true",
+      "android.enableShrinkResourcesInReleaseBuilds": "true",
+      "expo.gif.enabled": "false",
+      "expo.useLegacyPackaging": "false",
+    });
     expect(cfg.android?.blockedPermissions).toContain("android.permission.REQUEST_INSTALL_PACKAGES");
     expect(cfg.android?.blockedPermissions).toContain("android.permission.SYSTEM_ALERT_WINDOW");
     expect(cfg.android?.blockedPermissions).toContain("android.permission.RECORD_AUDIO");

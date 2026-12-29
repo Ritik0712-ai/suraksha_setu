@@ -113,3 +113,26 @@
   - **Dark Mode & Persistence**: Switched Appearance to `Dark` (`#0B1220` background, `#141F33` cards, WCAG AA contrast, bold red SOS preserved); force-stop + cold restart retained Dark Mode, English, and `A+`.
   - **Native ML Kit On-Device QR Decoding**: Decoded a synthetic CoreImage QR PNG (`http://sbi-kyc-verify-update.xyz/otp?id=1234`) via the Android photo picker and `Camera.scanFromURLAsync` with Camera permission **OFF**; displayed decoded payload without auto-opening and ran `Check safely (no link opened)` → `Suspicious indicators found` (`Confidence: 95% (Local bounded analyzer)`). Temporary test image folder removed and media store rescanned.
   - **Logcat & Device Hygiene**: PID-scoped Logcat had zero `FATAL EXCEPTION`, `AndroidRuntime`, uncaught `ReactNativeJS`, or `fullScreenModal` warnings (`wifi_on=1`, `mobile_data=1`). Non-blocking `ExpoModulesV2` startup warnings remain due to upstream `expo-haptics` Kotlin enums not implementing `Enumerable` (de-obfuscated to `NotificationType`, `ImpactStyle`, `HapticType` with enum entries preserved).
+
+## 6. Release Optimization Verification (`v1.0.0-beta.3`, 2026-12-30)
+
+- **Clean Jest Exit & Automated Checks**:
+  - `npm run typecheck`: **0 errors** (`tsc --noEmit`).
+  - `npm test -- --watchAll=false`: **14 / 14 suites passed, 46 / 46 tests passed** (`9.485 s`, exit `0`, **zero** open-handle / force-exit warnings).
+  - `./node_modules/.bin/jest --watchAll=false --runInBand --detectOpenHandles --openHandlesTimeout=1000`: **14 / 14 suites passed, 46 / 46 tests passed** (`7.856 s`, exit `0`, **zero** open handles).
+  - `npm audit` and `npm audit --omit=dev`: **`found 0 vulnerabilities`** across all mobile packages.
+- **Optimized Signed APK & Static Security Verification**:
+  - Artifact: `apps/mobile/dist/suraksha-setu-v1.0.0-beta.3-android-signed.apk` (`com.surakshasetu.app`, `versionName=1.0.0-beta.3`, `versionCode=10003`, **`58.63 MB` / `61,481,053` bytes** — down **`50.4%`** from `118.28 MB` in `beta.2`).
+  - ABI breakdown (`lib/` = `45.58 MB`): **`arm64-v8a` (`27.03 MB`)** and **`armeabi-v7a` (`18.55 MB`)** only; **zero `x86` / `x86_64`** (`native-code: 'arm64-v8a' 'armeabi-v7a'`). `assets/` = `5.40 MB`, `(root)` = `4.63 MB`, `res/` = `2.34 MB` (R8 minify + `enableShrinkResourcesInReleaseBuilds=true` + `expo.gif.enabled=false` + `expo.useLegacyPackaging=false`).
+  - Checksum (`shasum -a 256 -c`): **`OK`** (`3015b19acc1174096376c55c48c3ad0d0e5ac606b0966f01945eb6a78d99949b`).
+  - Signature (`apksigner verify --verbose --print-certs`): APK Signature Scheme v2 verified; identical RSA 2048 certificate SHA-256 (`f913f4a1aa3fb18ab11f1d2a0124077cfa76bd9b72b365e81105f472470f2284`), SHA-1 (`aa467f6810e4a1650da4355bb5dc0d64c1ef9f64`).
+  - Permissions (`aapt2 dump permissions`): Zero `SEND_SMS`, `CALL_PHONE`, `RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`, or `REQUEST_INSTALL_PACKAGES`.
+  - Hermes bundle scan: **`0` hits** across all 10 forbidden dev/mock/loopback/secret strings; production HTTPS host count `1`.
+- **Physical Samsung Galaxy S25 (`SM-S931B`, Android 17 / API 37, Metro OFF, no `adb reverse`)**:
+  - **In-place upgrade (`10002 → 10003`)**: `firstInstallTime=2026-12-29 19:58:31` preserved identically; `lastUpdateTime=2026-12-30 03:50:01`; skipped `/welcome`, retained **English**, **`A+`**, **Dark Mode**, and **`Saved (1)`** safety-guide bookmark.
+  - **Cold start (unlocked, `LaunchState: COLD`)**: Run 1 **`TotalTime: 276 ms` (`WaitTime: 277 ms`)**; Run 2 **`TotalTime: 250 ms` (`WaitTime: 253 ms`)**.
+  - **Memory (`dumpsys meminfo com.surakshasetu.app`)**: **`TOTAL PSS: 157,052 KB` (~`153.4 MB`)**, **`TOTAL RSS: 275,152 KB`**.
+  - **Static Shortcuts (`dumpsys shortcut` under `shrinkResources=true`)**: All 4 static shortcuts registered with intact labels and vector drawables (`shortcut_sos` `rank=0`, `shortcut_fake_call` `rank=1`, `shortcut_cyber` `rank=2`, `shortcut_emergency` `rank=3`).
+  - **Critical Deep Links**: Verified `surakshasetu://sos` (guest/confirmation only, zero auto-trigger), `sos/practice` (`SIMULATION MODE`), `safety-guides` (`10 guides`, `Saved (1)`), `updates` (`v1.0.0-beta.3 (10003)`), `info/privacy` (live permissions), and `emergency` (8 offline helplines).
+  - **Real Physical Camera QR Scan**: Displayed a CoreImage-generated `800×800` synthetic phishing QR (`http://sbi-kyc-verify-update.xyz/otp?id=1234`) externally on the MacBook screen; live Galaxy S25 rear camera (`CameraId-0`, `CAMERA_STATE_OPEN → CAMERA_STATE_ACTIVE`) decoded the payload in ~1 second, displayed **`Decoded QR payload (not opened)`** with zero auto-navigation (`topResumedActivity=com.surakshasetu.app/.MainActivity`), and **`Check safely (no link opened)`** returned **`Suspicious indicators found`** (`Confidence: 95% (Local bounded analyzer (works offline))`, `sbi-kyc-verify-update.xyz`).
+  - **Logcat & Connectivity**: Zero `FATAL EXCEPTION`, `AndroidRuntime`, uncaught `ReactNativeJS`, or missing-resource errors (`wifi_on=1`, `mobile_data=1`). Reviewed benign startup notices: upstream `expo-haptics@58.0.8` / `ExpoModulesV2` non-`Enumerable` enums, Fabric `ViewManagerPropertyUpdater`, intentional `enableOnBackInvokedCallback="false"`, and vendor Qualcomm/Samsung lines (`Adreno-AppProfiles`, `libpenguin.so`).
