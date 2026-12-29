@@ -2,7 +2,8 @@
 // No environment/database credentials are read. All users and records are generated here.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +15,7 @@ import { verifyIntegrity } from "../apps/api/src/modules/security/ledger.js";
 import { loadEnv } from "../apps/api/src/config/env.js";
 import { keyring, open } from "../apps/api/src/lib/protectedData.js";
 
+const execute = promisify(execFile);
 const fromApi = createRequire(new URL("../apps/api/package.json", import.meta.url));
 const mongoose = fromApi("mongoose");
 const { MongoClient, ObjectId } = fromApi("mongodb");
@@ -133,8 +135,8 @@ try {
   const cli = fileURLToPath(
     new URL("../apps/api/src/scripts/protect-complaint-phones.js", import.meta.url),
   );
-  function migrate(direction, active, apply = true) {
-    const result = spawnSync(
+  async function migrate(direction, active, apply = true) {
+    const result = await execute(
       process.execPath,
       [cli, "--database", dbName, "--direction", direction, ...(apply ? ["--apply"] : [])],
       {
@@ -145,15 +147,16 @@ try {
           DATA_ENCRYPTION_ACTIVE_KEY: active,
         },
         encoding: "utf8",
+        timeout: 30_000,
+        killSignal: "SIGKILL",
       },
     );
-    assert.equal(result.status, 0, result.stderr);
     return JSON.parse(result.stdout);
   }
-  assert.equal(migrate("encrypt", "v1", false).candidates, 1);
-  assert.equal(migrate("encrypt", "v1").changed, 1);
-  assert.equal(migrate("encrypt", "v1").changed, 0);
-  assert.equal(migrate("rotate", "v2").changed, 1);
+  assert.equal((await migrate("encrypt", "v1", false)).candidates, 1);
+  assert.equal((await migrate("encrypt", "v1")).changed, 1);
+  assert.equal((await migrate("encrypt", "v1")).changed, 0);
+  assert.equal((await migrate("rotate", "v2")).changed, 1);
   const protectedRow = await db.collection("complaints").findOne({ _id: complaint._id });
   assert.equal(protectedRow.onBehalfOf.phone, undefined);
   assert.equal(protectedRow.onBehalfOf.encryptedPhone.version, "v2");
@@ -168,12 +171,13 @@ try {
     ),
     complaint.onBehalfOf.phone,
   );
-  assert.equal(migrate("decrypt", "v2").changed, 1);
+  assert.equal((await migrate("decrypt", "v2")).changed, 1);
   assert.equal(
     (await db.collection("complaints").findOne({ _id: complaint._id })).onBehalfOf.phone,
     complaint.onBehalfOf.phone,
   );
   assert.equal((await verifyIntegrity(auditKey, checkpoint.checkpoint)).valid, true);
+  console.log("PASS: scoped database roles and reversible protection migration");
   // Verify recovery from a snapshot in another isolated database. CI also rehearses the
   // exact mongodump → GPG → mongorestore archive path used by the nightly backup job.
   const restored = root.db(`${dbName}_restored`);
@@ -184,13 +188,24 @@ try {
     const pass = `${randomBytes(32).toString("hex")}\n`;
     const plain = join(temp, "dump.archive.gz");
     const encrypted = join(temp, "dump.archive.gz.gpg");
-    const run = (command, args, input) => {
-      const result = spawnSync(command, args, { encoding: "utf8", input, timeout: 90_000 });
-      const details = String(result.stderr ?? result.error?.message ?? "")
-        .replace(/mongodb(?:\+srv)?:\/\/[^\s"']+/g, "[synthetic database URI]")
-        .replaceAll(rootPassword, "[redacted]")
-        .replaceAll(backupPassword, "[redacted]");
-      assert.equal(result.status, 0, `${command} failed: ${details}`);
+    // Keep the event loop available while the separate MongoDB process writes its logs.
+    const run = async (command, args, input) => {
+      try {
+        const task = execute(command, args, {
+          encoding: "utf8",
+          timeout: 90_000,
+          killSignal: "SIGKILL",
+        });
+        task.child.stdin.on("error", () => {});
+        task.child.stdin.end(input);
+        await task;
+      } catch (error) {
+        const details = String(error.stderr || error.code || "command failed")
+          .replace(/mongodb(?:\+srv)?:\/\/[^\s"']+/g, "[synthetic database URI]")
+          .replaceAll(rootPassword, "[redacted]")
+          .replaceAll(backupPassword, "[redacted]");
+        throw new Error(`${command} failed: ${details}`);
+      }
     };
     const gpg = (args) =>
       run(
@@ -209,17 +224,22 @@ try {
         pass,
       );
     try {
-      run("mongodump", [
+      console.log("Staging archive: dumping synthetic database");
+      await run("mongodump", [
         `--uri=${uri("stage_backup", backupPassword)}&serverSelectionTimeoutMS=10000`,
         `--db=${dbName}`,
         `--archive=${plain}`,
         "--gzip",
       ]);
-      gpg(["--symmetric", "--cipher-algo", "AES256", "--output", encrypted, plain]);
+      console.log("Staging archive: encrypting and decrypting");
+      await gpg(["--symmetric", "--cipher-algo", "AES256", "--output", encrypted, plain]);
       rmSync(plain);
-      gpg(["--decrypt", "--output", plain, encrypted]);
-      run("mongorestore", [
-        `--uri=${uri("stage_root", rootPassword)}&serverSelectionTimeoutMS=10000`,
+      await gpg(["--decrypt", "--output", plain, encrypted]);
+      console.log("Staging archive: restoring into a separate synthetic database");
+      const restoreUri = new URL(uri("stage_root", rootPassword));
+      restoreUri.pathname = "/";
+      await run("mongorestore", [
+        `--uri=${restoreUri}&serverSelectionTimeoutMS=10000`,
         `--archive=${plain}`,
         "--gzip",
         `--nsInclude=${dbName}.*`,
@@ -228,6 +248,7 @@ try {
       ]);
       console.log("PASS: nightly GPG encrypted archive and mongorestore rehearsal");
     } finally {
+      await run("gpgconf", ["--homedir", home, "--kill", "all"]).catch(() => {});
       rmSync(temp, { recursive: true, force: true });
     }
   } else {

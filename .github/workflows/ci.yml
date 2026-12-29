@@ -63,7 +63,7 @@ jobs:
           DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')" \
             python manage.py check --deploy --fail-level WARNING
   ai-security:
-    name: AI dependencies (pip-audit release gate)
+    name: AI and development dependencies (pip-audit release gate)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -74,12 +74,12 @@ jobs:
         with:
           python-version: "3.11"
       # Independent release gate; dependency advisories remain failures but do not hide E2E results.
-      - run: pip install pip-audit && pip-audit -r requirements.txt
+      - run: pip install pip-audit && pip-audit -r requirements-dev.txt
 
   staging:
     name: Isolated staging permissions, migration and encrypted backup recovery
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

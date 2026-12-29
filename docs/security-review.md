@@ -18,6 +18,7 @@ Reviewed feature branch from `d873d8e` on 29 December 2026. Testing used synthet
 ## Dependency findings
 
 - Full npm dependency audit: zero advisories at review time. Python `pip-audit -r apps/ai/requirements.txt` reports Pillow 13.0.0 / CVE-2026-137940 (moderate). The upstream [advisory](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9) and [fix commit](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08) describe a signed integer overflow in ImageMath division/modulo. The official PyPI listing had no fixed release on the review date. The classifier has no ImageMath execution path, uses an explicit decoder allowlist before parsing any untrusted header, rejects TIFF and tests that the TIFF decoder is never entered. This is application-level reachability mitigation. The package advisory remains open and the CI audit gate still fails until a vetted fixed release is available. No ignore or suppression was added.
+- The separate development-dependency scan initially reported pytest 8.4.2 / [PYSEC-2026-1845](https://osv.dev/vulnerability/PYSEC-2026-1845). The requirements now require pytest 9.0.3 or newer within major version 9. Local pytest 9.2.0 passed all 72 AI tests and `pip check`; the complete development requirements audit now reports only the existing Pillow advisory. CI scans development and runtime requirements together.
 - The default branch has its own older dependency findings and has not been updated by this feature-branch review.
 
 ## Release criteria

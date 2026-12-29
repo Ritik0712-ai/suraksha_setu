@@ -37,10 +37,18 @@ const citizenPaths = [
   "/fake-call",
 ];
 async function visit(page, path, lang) {
+  // A direct reload rotates the cookie. Wait for the response before the next navigation;
+  // otherwise a fast public screen could abort a still-in-flight refresh and invalidate its family.
+  const refreshed = page.waitForResponse((response) =>
+    response.url().endsWith("/api/v1/auth/refresh"),
+  );
   await page.goto(path);
+  const session = await refreshed;
+  expect(session.ok(), `${path} refresh status ${session.status()}`).toBe(true);
+  await session.finished();
   await expect(page.locator("html")).toHaveAttribute("lang", lang);
   await expect(page.locator("main")).toBeVisible();
-  await expect(page.locator("main").getByRole("heading").first()).toBeVisible();
+  await expect(page.locator("main").getByRole("heading").first(), `${path} heading`).toBeVisible();
   await expect
     .poll(
       () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
