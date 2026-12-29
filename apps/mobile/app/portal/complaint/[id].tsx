@@ -13,7 +13,7 @@ import { Screen } from "@/components/Screen";
 import { CONSTANTS, type ComplaintStatus } from "@/config/constants";
 import { usePreferences } from "@/stores/preferences";
 import { showToast } from "@/stores/toast";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { openDialer } from "@/utils/device";
 import { pickPhotoFromCamera } from "@/utils/image";
@@ -22,6 +22,7 @@ export default function PortalComplaintManageScreen() {
   const { t } = useTranslation(["common", "portal"]);
   const qc = useQueryClient();
   const typo = useScaledTypography();
+  const tc = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -107,12 +108,12 @@ export default function PortalComplaintManageScreen() {
     <Screen title={c.complaintNo} subtitle={c.category.replace(/_/g, " ")} showBack>
       <Card>
         <StatusBadge tone="saffron" label={t(`status.${c.status}`, { ns: "common" })} />
-        {c.description ? <Text style={[typo.body, { color: colors.ink900 }]}>{c.description}</Text> : null}
+        {c.description ? <Text style={[typo.body, { color: tc.ink900 }]}>{c.description}</Text> : null}
         {c.imageUrl ? <Image source={{ uri: c.imageUrl }} style={styles.photo} /> : null}
         {c.citizen ? (
-          <View style={styles.citizenBox}>
-            <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>{c.citizen.name}</Text>
-            <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
+          <View style={[styles.citizenBox, { borderTopColor: tc.lineSoft }]}>
+            <Text style={[typo.bodyStrong, { color: tc.navy900 }]}>{c.citizen.name}</Text>
+            <Text style={[typo.bodySmall, { color: tc.ink600 }]}>
               {revealedPhone || c.citizen.maskedPhone || "Masked"}
             </Text>
             {revealedPhone ? (
@@ -179,7 +180,6 @@ const styles = StyleSheet.create({
   citizenBox: {
     paddingTop: spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: colors.lineSoft,
-    gap: spacing.xs,
+        gap: spacing.xs,
   },
 });

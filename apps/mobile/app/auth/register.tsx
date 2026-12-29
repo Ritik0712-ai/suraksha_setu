@@ -15,13 +15,14 @@ import { pickLocalized } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 import { useSession } from "@/stores/session";
 import { showToast } from "@/stores/toast";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function RegisterScreen() {
   const { t } = useTranslation(["auth", "common"]);
   const router = useRouter();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const setSession = useSession((s) => s.setSession);
 
@@ -139,12 +140,12 @@ export default function RegisterScreen() {
                   style={[
                     styles.villageChip,
                     {
-                      backgroundColor: selected ? colors.navy700 : colors.surface,
-                      borderColor: selected ? colors.navy700 : colors.lineSoft,
+                      backgroundColor: selected ? c.navy700 : c.surface,
+                      borderColor: selected ? c.navy700 : c.lineSoft,
                     },
                   ]}
                 >
-                  <Text style={[typo.bodySmall, { color: selected ? colors.white : colors.ink900 }]}>
+                  <Text style={[typo.bodySmall, { color: selected ? c.white : c.ink900 }]}>
                     {pickLocalized(j.name, lang)}
                   </Text>
                 </Pressable>
@@ -163,9 +164,9 @@ export default function RegisterScreen() {
           <MaterialIcons
             name={otherVillageMode ? "check-box" : "check-box-outline-blank"}
             size={24}
-            color={colors.navy700}
+            color={c.navy700}
           />
-          <Text style={[typo.bodySmall, { color: colors.ink900, flex: 1 }]}>
+          <Text style={[typo.bodySmall, { color: c.ink900, flex: 1 }]}>
             {t("register.notListed", { ns: "auth", defaultValue: "My village is not listed" })}
           </Text>
         </Pressable>
@@ -193,9 +194,9 @@ export default function RegisterScreen() {
           <MaterialIcons
             name={consent ? "check-box" : "check-box-outline-blank"}
             size={26}
-            color={colors.navy700}
+            color={c.navy700}
           />
-          <Text style={[typo.bodySmall, { color: colors.ink900, flex: 1 }]}>
+          <Text style={[typo.bodySmall, { color: c.ink900, flex: 1 }]}>
             {t("register.consent", {
               ns: "auth",
               defaultValue:

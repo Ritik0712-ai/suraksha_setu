@@ -12,16 +12,18 @@ import { Input } from "@/components/Input";
 import { Screen } from "@/components/Screen";
 import { env } from "@/config/env";
 import { useOfflineQueue } from "@/stores/offlineQueue";
-import { usePreferences } from "@/stores/preferences";
+import { usePreferences, type ThemeMode } from "@/stores/preferences";
 import { isSignedInStatus, isStaffUser, useSession } from "@/stores/session";
 import { showToast } from "@/stores/toast";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { useUpdateCentre } from "@/stores/updateCentre";
+import { spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function ProfileScreen() {
-  const { t } = useTranslation(["profile", "common", "mobile"]);
+  const { t } = useTranslation(["profile", "common", "mobile", "auth", "contacts", "schemes", "blood", "home"]);
   const router = useRouter();
   const typo = useScaledTypography();
+  const c = useThemeColors();
 
   const status = useSession((s) => s.status);
   const user = useSession((s) => s.user);
@@ -34,6 +36,11 @@ export default function ProfileScreen() {
   const setLanguage = usePreferences((s) => s.setLanguage);
   const textSize = usePreferences((s) => s.textSize);
   const setTextSize = usePreferences((s) => s.setTextSize);
+  const themeMode = usePreferences((s) => s.themeMode);
+  const setThemeMode = usePreferences((s) => s.setThemeMode);
+
+  const updateOutcome = useUpdateCentre((s) => s.outcome);
+  const hasUpdate = updateOutcome?.status === "update_available";
 
   const [editName, setEditName] = useState(user?.name ?? "");
   const [savingName, setSavingName] = useState(false);
@@ -152,7 +159,7 @@ export default function ProfileScreen() {
 
   return (
     <Screen title={t("header.profile", { ns: "common" })}>
-      {/* Accessibility & Language Settings (always available for guests too) */}
+      {/* Accessibility, Language & Theme Settings (always available for guests too) */}
       <Card>
         <ChipGroup
           label={t("languageToggleLabel", { ns: "common" })}
@@ -173,12 +180,52 @@ export default function ProfileScreen() {
             { value: "lg", label: `A+ (${t("header.sizeLg", { ns: "common" })})` },
           ]}
         />
+        <ChipGroup<ThemeMode>
+          label={t("theme.label", { ns: "mobile" })}
+          value={themeMode}
+          onChange={(m) => setThemeMode(m)}
+          options={[
+            { value: "system", label: t("theme.system", { ns: "mobile" }) },
+            { value: "light", label: t("theme.light", { ns: "mobile" }) },
+            { value: "dark", label: t("theme.dark", { ns: "mobile" }) },
+          ]}
+        />
+      </Card>
+
+      {/* Always-available M7 Safety, Privacy & App Tools */}
+      <Card>
+        <MenuRow
+          icon="science"
+          label={t("practice.title", { ns: "mobile" })}
+          onPress={() => router.push("/sos/practice")}
+        />
+        <MenuRow
+          icon="menu-book"
+          label={t("guides.title", { ns: "mobile" })}
+          onPress={() => router.push("/safety-guides" as never)}
+        />
+        <MenuRow
+          icon="shield"
+          label={t("privacyCentre.title", { ns: "mobile" })}
+          onPress={() => router.push("/info/privacy")}
+        />
+        <MenuRow
+          icon="system-update"
+          label={t("updates.title", { ns: "mobile" })}
+          badge={hasUpdate ? t("updates.badgeNew", { ns: "mobile" }) : undefined}
+          onPress={() => router.push("/updates" as never)}
+          isLast
+        />
       </Card>
 
       {!signedIn ? (
         <Card>
-          <Text style={[typo.body, { color: colors.ink900 }]}>
-            {t("account.text", { ns: "home", defaultValue: "Create an account or log in to manage contacts, complaints, and saved schemes." })}
+          <Text style={[typo.body, { color: c.ink900 }]}>
+            {t("account.text", {
+              ns: "home",
+              defaultValue:
+                "Create an account or log in to manage contacts, complaints, and saved schemes.",
+            })}
           </Text>
           <View style={styles.rowBtns}>
             <Button
@@ -199,9 +246,9 @@ export default function ProfileScreen() {
           <Card>
             <View style={styles.rowBetween}>
               <View style={{ flex: 1 }}>
-                <Text style={[typo.h2, { color: colors.navy900 }]}>{user?.name}</Text>
+                <Text style={[typo.h2, { color: c.navy900 }]}>{user?.name}</Text>
                 {user?.phone ? (
-                  <Text style={[typo.bodySmall, { color: colors.ink600 }]}>{user.phone}</Text>
+                  <Text style={[typo.bodySmall, { color: c.ink600 }]}>{user.phone}</Text>
                 ) : null}
               </View>
               <StatusBadge tone="navy" label={user?.role ?? "citizen"} />
@@ -261,6 +308,7 @@ export default function ProfileScreen() {
               icon="notifications"
               label={t("header.notifications", { ns: "common" })}
               onPress={() => router.push("/notifications")}
+              isLast
             />
           </Card>
 
@@ -268,7 +316,7 @@ export default function ProfileScreen() {
           {showMfaCard ? (
             <Card>
               <View style={styles.rowBetween}>
-                <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
+                <Text style={[typo.bodyStrong, { color: c.navy900 }]}>
                   {t("mfa.title", { ns: "mobile" })}
                 </Text>
                 <StatusBadge
@@ -280,7 +328,7 @@ export default function ProfileScreen() {
                   }
                 />
               </View>
-              <Text style={[typo.caption, { color: colors.ink600 }]}>
+              <Text style={[typo.caption, { color: c.ink600 }]}>
                 {t("mfa.subtitle", { ns: "mobile" })}
               </Text>
               {mfaError ? <Notice kind="error" body={mfaError} /> : null}
@@ -348,10 +396,10 @@ export default function ProfileScreen() {
 
           {/* Native Device Sessions (Codex W1-A /auth/native/sessions) */}
           <Card>
-            <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
+            <Text style={[typo.bodyStrong, { color: c.navy900 }]}>
               {t("sessions.title", { ns: "mobile" })}
             </Text>
-            <Text style={[typo.caption, { color: colors.ink600 }]}>
+            <Text style={[typo.caption, { color: c.ink600 }]}>
               {t("sessions.subtitle", { ns: "mobile" })}
             </Text>
             {sessionsQuery.data === null ? (
@@ -365,18 +413,21 @@ export default function ProfileScreen() {
                   ? new Date(sess.lastUsedAt).toLocaleString()
                   : null;
                 return (
-                  <View key={sess.familyId} style={styles.sessionRow}>
+                  <View
+                    key={sess.familyId}
+                    style={[styles.sessionRow, { borderTopColor: c.lineSoft }]}
+                  >
                     <View style={{ flex: 1 }}>
-                      <Text style={[typo.bodySmall, { fontWeight: "600", color: colors.ink900 }]}>
+                      <Text style={[typo.bodySmall, { fontWeight: "600", color: c.ink900 }]}>
                         {sess.deviceLabel || `Session ${sess.familyId.slice(0, 8)}`}
                       </Text>
                       {lastUsed ? (
-                        <Text style={[typo.caption, { color: colors.ink600 }]}>
+                        <Text style={[typo.caption, { color: c.ink600 }]}>
                           {t("sessions.lastUsed", { ns: "mobile", at: lastUsed })}
                         </Text>
                       ) : null}
                       {isCurrent ? (
-                        <Text style={[typo.caption, { color: colors.green700 }]}>
+                        <Text style={[typo.caption, { color: c.green700 }]}>
                           {t("sessions.current", { ns: "mobile" })}
                         </Text>
                       ) : null}
@@ -459,18 +510,31 @@ export default function ProfileScreen() {
 function MenuRow({
   icon,
   label,
+  badge,
+  isLast = false,
   onPress,
 }: {
   icon: keyof typeof MaterialIcons.glyphMap;
   label: string;
+  badge?: string;
+  isLast?: boolean;
   onPress: () => void;
 }) {
   const typo = useScaledTypography();
+  const c = useThemeColors();
   return (
-    <Pressable onPress={onPress} style={styles.menuRow}>
-      <MaterialIcons name={icon} size={22} color={colors.navy700} />
-      <Text style={[typo.body, { color: colors.ink900, flex: 1 }]}>{label}</Text>
-      <MaterialIcons name="chevron-right" size={22} color={colors.ink500} />
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[
+        styles.menuRow,
+        !isLast ? { borderBottomWidth: 1, borderBottomColor: c.lineSoft } : null,
+      ]}
+    >
+      <MaterialIcons name={icon} size={22} color={c.navy700} />
+      <Text style={[typo.body, { color: c.ink900, flex: 1 }]}>{label}</Text>
+      {badge ? <StatusBadge tone="saffron" label={badge} /> : null}
+      <MaterialIcons name="chevron-right" size={22} color={c.ink500} />
     </Pressable>
   );
 }
@@ -491,8 +555,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.md,
     minHeight: 52,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.lineSoft,
   },
   sessionRow: {
     flexDirection: "row",
@@ -500,6 +562,5 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: spacing.xs,
     borderTopWidth: 1,
-    borderTopColor: colors.lineSoft,
   },
 });

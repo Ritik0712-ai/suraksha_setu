@@ -13,7 +13,7 @@ import { Screen } from "@/components/Screen";
 import { pickLocalized } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 import { showToast } from "@/stores/toast";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { openWhatsAppShare, speakAloud, stopSpeaking } from "@/utils/device";
 
@@ -21,6 +21,7 @@ export default function ComplaintDetailScreen() {
   const { t } = useTranslation(["complaints", "common"]);
   const qc = useQueryClient();
   const typo = useScaledTypography();
+  const tc = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -87,23 +88,23 @@ export default function ComplaintDetailScreen() {
             tone={c.status === "RESOLVED" ? "green" : c.status === "REJECTED" ? "red" : "saffron"}
             label={statusLabel}
           />
-          <Text style={[typo.caption, { color: colors.ink500 }]}>
+          <Text style={[typo.caption, { color: tc.ink500 }]}>
             {new Date(c.createdAt).toLocaleDateString()}
           </Text>
         </View>
 
-        <Text style={[typo.h3, { color: colors.navy900 }]}>
+        <Text style={[typo.h3, { color: tc.navy900 }]}>
           {t(`categories.${c.category}`, { ns: "complaints", defaultValue: c.category })}
         </Text>
-        {c.landmark ? <Text style={[typo.bodySmall, { color: colors.ink600 }]}>{c.landmark}</Text> : null}
-        {c.description ? <Text style={[typo.body, { color: colors.ink900 }]}>{c.description}</Text> : null}
-        {c.imageUrl ? <Image source={{ uri: c.imageUrl }} style={styles.photo} /> : null}
+        {c.landmark ? <Text style={[typo.bodySmall, { color: tc.ink600 }]}>{c.landmark}</Text> : null}
+        {c.description ? <Text style={[typo.body, { color: tc.ink900 }]}>{c.description}</Text> : null}
+        {c.imageUrl ? <Image source={{ uri: c.imageUrl }} style={[styles.photo, { backgroundColor: tc.canvas }]} /> : null}
         {c.resolutionImageUrl ? (
           <View style={{ gap: 6 }}>
-            <Text style={[typo.bodyStrong, { color: colors.green700 }]}>
+            <Text style={[typo.bodyStrong, { color: tc.green700 }]}>
               {lang === "hi" ? "समाधान फ़ोटो" : "Resolution photo"}
             </Text>
-            <Image source={{ uri: c.resolutionImageUrl }} style={styles.photo} />
+            <Image source={{ uri: c.resolutionImageUrl }} style={[styles.photo, { backgroundColor: tc.canvas }]} />
           </View>
         ) : null}
 
@@ -139,16 +140,16 @@ export default function ComplaintDetailScreen() {
       ) : null}
 
       <Card>
-        <Text style={[typo.h3, { color: colors.navy900 }]}>
+        <Text style={[typo.h3, { color: tc.navy900 }]}>
           {lang === "hi" ? "स्थिति समयरेखा" : "Timeline"}
         </Text>
         {c.timeline.map((ev, i) => (
-          <View key={`${ev.at}-${i}`} style={styles.timelineItem}>
-            <Text style={[typo.bodySmall, { fontWeight: "700", color: colors.navy700 }]}>
+          <View key={`${ev.at}-${i}`} style={[styles.timelineItem, { borderLeftColor: tc.navy700 }]}>
+            <Text style={[typo.bodySmall, { fontWeight: "700", color: tc.navy700 }]}>
               {ev.toStatus ? t(`status.${ev.toStatus}`, { ns: "common" }) : ev.type.replace(/_/g, " ")}
             </Text>
-            {ev.text ? <Text style={[typo.bodySmall, { color: colors.ink900 }]}>{ev.text}</Text> : null}
-            <Text style={[typo.caption, { color: colors.ink500 }]}>
+            {ev.text ? <Text style={[typo.bodySmall, { color: tc.ink900 }]}>{ev.text}</Text> : null}
+            <Text style={[typo.caption, { color: tc.ink500 }]}>
               {new Date(ev.at).toLocaleString()}
             </Text>
           </View>
@@ -157,7 +158,7 @@ export default function ComplaintDetailScreen() {
 
       {c.canReopen ? (
         <Card>
-          <Text style={[typo.h3, { color: colors.navy900 }]}>
+          <Text style={[typo.h3, { color: tc.navy900 }]}>
             {lang === "hi" ? "शिकायत दोबारा खोलें" : "Reopen complaint"}
           </Text>
           <Input
@@ -192,12 +193,10 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 200,
     borderRadius: radii.sm,
-    backgroundColor: colors.surface,
-  },
+      },
   timelineItem: {
     borderLeftWidth: 3,
-    borderLeftColor: colors.navy700,
-    paddingLeft: spacing.md,
+        paddingLeft: spacing.md,
     paddingVertical: spacing.xs,
     gap: 2,
   },

@@ -11,13 +11,14 @@ import { Screen } from "@/components/Screen";
 import { CONSTANTS, type BloodGroup } from "@/config/constants";
 import { usePreferences } from "@/stores/preferences";
 import { showToast } from "@/stores/toast";
-import { colors, spacing } from "@/theme/tokens";
+import { spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function DonorProfileScreen() {
   const { t } = useTranslation(["blood", "common"]);
   const qc = useQueryClient();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const lang = usePreferences((s) => s.language);
 
   const [bloodGroup, setBloodGroup] = useState<BloodGroup>("O+");
@@ -84,7 +85,7 @@ export default function DonorProfileScreen() {
                   : "Hidden"
             }
           />
-          <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
+          <Text style={[typo.bodySmall, { color: c.ink600 }]}>
             {lang === "hi"
               ? `इस महीने आपका नंबर ${query.data.viewsThisMonth} लोगों ने देखा।`
               : `Your number was viewed ${query.data.viewsThisMonth} time(s) this month.`}
@@ -104,9 +105,9 @@ export default function DonorProfileScreen() {
           <MaterialIcons
             name={available ? "check-box" : "check-box-outline-blank"}
             size={24}
-            color={colors.navy700}
+            color={c.navy700}
           />
-          <Text style={[typo.body, { color: colors.ink900, flex: 1 }]}>
+          <Text style={[typo.body, { color: c.ink900, flex: 1 }]}>
             {lang === "hi" ? "रक्तदान खोज में उपलब्ध दिखाएँ" : "Show as available in donor search"}
           </Text>
         </Pressable>
@@ -115,9 +116,9 @@ export default function DonorProfileScreen() {
           <MaterialIcons
             name={consent ? "check-box" : "check-box-outline-blank"}
             size={24}
-            color={colors.navy700}
+            color={c.navy700}
           />
-          <Text style={[typo.bodySmall, { color: colors.ink900, flex: 1 }]}>
+          <Text style={[typo.bodySmall, { color: c.ink900, flex: 1 }]}>
             {lang === "hi"
               ? "मैं स्वेच्छा से रक्तदाता के रूप में जुड़ रहा/रही हूँ और समझता/समझती हूँ कि ज़रूरतमंद लॉग के साथ मेरा नंबर देख सकते हैं।"
               : "I voluntarily consent to register as a blood donor and allow logged number reveals to signed-in citizens."}

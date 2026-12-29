@@ -8,13 +8,14 @@ import { Card, Notice, StatusBadge } from "@/components/Card";
 import { Screen } from "@/components/Screen";
 import { pickLocalized } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
-import { colors } from "@/theme/tokens";
+import { useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function SavedSchemesScreen() {
   const { t } = useTranslation(["schemes", "home"]);
   const router = useRouter();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const lang = usePreferences((s) => s.language);
 
   const query = useQuery({
@@ -39,7 +40,7 @@ export default function SavedSchemesScreen() {
         items.map((item) => (
           <Pressable key={item.id} onPress={() => router.push(`/schemes/${item.slug}`)}>
             <Card>
-              <Text style={[typo.h3, { color: colors.navy900 }]}>
+              <Text style={[typo.h3, { color: c.navy900 }]}>
                 {pickLocalized(item.name, lang)}
               </Text>
               <StatusBadge
@@ -51,7 +52,7 @@ export default function SavedSchemesScreen() {
                 })}
               />
               {item.missingDocuments.length > 0 ? (
-                <Text style={[typo.bodySmall, { color: colors.saffron700 }]}>
+                <Text style={[typo.bodySmall, { color: c.saffron700 }]}>
                   {t("reminders.need", {
                     ns: "home",
                     list: item.missingDocuments.map((d) => pickLocalized(d.label, lang)).join(", "),

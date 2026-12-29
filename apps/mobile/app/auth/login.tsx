@@ -12,7 +12,7 @@ import { Screen } from "@/components/Screen";
 import { env } from "@/config/env";
 import { isStaffUser, useSession } from "@/stores/session";
 import { showToast } from "@/stores/toast";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function LoginScreen() {
@@ -20,6 +20,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const typo = useScaledTypography();
+  const tc = useThemeColors();
 
   const setSession = useSession((s) => s.setSession);
   const knownAccounts = useSession((s) => s.knownAccounts);
@@ -80,20 +81,20 @@ export default function LoginScreen() {
       {/* "Who is using the phone?" citizen account switcher (names & numbers only, never tokens/passwords) */}
       {knownAccounts.length > 0 ? (
         <Card>
-          <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
+          <Text style={[typo.bodyStrong, { color: tc.navy900 }]}>
             {t("who.title", { ns: "auth" })}
           </Text>
           <View style={{ gap: spacing.xs }}>
             {knownAccounts.map((acc) => (
-              <View key={acc.id} style={styles.accountRow}>
+              <View key={acc.id} style={[styles.accountRow, { borderColor: tc.lineSoft }]}>
                 <Pressable
                   onPress={() => setPhone(acc.phone.replace(/^\+91/, ""))}
                   style={styles.accountSelect}
                 >
-                  <MaterialIcons name="person" size={20} color={colors.navy700} />
+                  <MaterialIcons name="person" size={20} color={tc.navy700} />
                   <View style={{ flex: 1 }}>
-                    <Text style={[typo.bodyStrong, { color: colors.ink900 }]}>{acc.name}</Text>
-                    <Text style={[typo.caption, { color: colors.ink600 }]}>{acc.phone}</Text>
+                    <Text style={[typo.bodyStrong, { color: tc.ink900 }]}>{acc.name}</Text>
+                    <Text style={[typo.caption, { color: tc.ink600 }]}>{acc.phone}</Text>
                   </View>
                 </Pressable>
                 <Pressable
@@ -101,7 +102,7 @@ export default function LoginScreen() {
                   onPress={() => removeKnownAccount(acc.id)}
                   style={styles.removeBtn}
                 >
-                  <MaterialIcons name="close" size={20} color={colors.ink600} />
+                  <MaterialIcons name="close" size={20} color={tc.ink600} />
                 </Pressable>
               </View>
             ))}
@@ -142,9 +143,9 @@ export default function LoginScreen() {
           <MaterialIcons
             name={showPw ? "visibility-off" : "visibility"}
             size={20}
-            color={colors.navy700}
+            color={tc.navy700}
           />
-          <Text style={[typo.bodySmall, { color: colors.navy700, fontWeight: "600" }]}>
+          <Text style={[typo.bodySmall, { color: tc.navy700, fontWeight: "600" }]}>
             {showPw
               ? t("actions.hidePassword", { ns: "common" })
               : t("actions.showPassword", { ns: "common" })}
@@ -202,8 +203,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: radii.sm,
+        borderRadius: radii.sm,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },

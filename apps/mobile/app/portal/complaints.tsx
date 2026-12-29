@@ -10,13 +10,14 @@ import { Screen } from "@/components/Screen";
 import { CONSTANTS, type ComplaintStatus } from "@/config/constants";
 import { pickLocalized } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
-import { colors, spacing } from "@/theme/tokens";
+import { spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function PortalComplaintsScreen() {
   const { t } = useTranslation(["common", "mobile"]);
   const router = useRouter();
   const typo = useScaledTypography();
+  const tc = useThemeColors();
   const lang = usePreferences((s) => s.language);
 
   const [statusFilter, setStatusFilter] = useState<ComplaintStatus | "all">("all");
@@ -65,16 +66,16 @@ export default function PortalComplaintsScreen() {
           <Pressable key={c.id} onPress={() => router.push(`/portal/complaint/${c.id}`)}>
             <Card>
               <View style={styles.rowBetween}>
-                <Text style={[typo.caption, { color: colors.navy700, fontWeight: "700" }]}>
+                <Text style={[typo.caption, { color: tc.navy700, fontWeight: "700" }]}>
                   {c.complaintNo}
                 </Text>
                 <StatusBadge tone="saffron" label={t(`status.${c.status}`, { ns: "common" })} />
               </View>
-              <Text style={[typo.bodyStrong, { color: colors.ink900 }]}>
+              <Text style={[typo.bodyStrong, { color: tc.ink900 }]}>
                 {c.category.replace(/_/g, " ")} · {pickLocalized(c.village, lang)}
               </Text>
               {c.landmark ? (
-                <Text style={[typo.caption, { color: colors.ink600 }]}>{c.landmark}</Text>
+                <Text style={[typo.caption, { color: tc.ink600 }]}>{c.landmark}</Text>
               ) : null}
             </Card>
           </Pressable>

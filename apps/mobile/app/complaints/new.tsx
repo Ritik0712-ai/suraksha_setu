@@ -16,7 +16,7 @@ import { useOfflineQueue } from "@/stores/offlineQueue";
 import { usePreferences } from "@/stores/preferences";
 import { useSession } from "@/stores/session";
 import { showToast } from "@/stores/toast";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { captureLocation, type GeoFix } from "@/utils/geo";
 import { pickPhotoFromCamera, pickPhotoFromGallery } from "@/utils/image";
@@ -26,6 +26,7 @@ export default function NewComplaintScreen() {
   const router = useRouter();
   const qc = useQueryClient();
   const typo = useScaledTypography();
+  const tc = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const user = useSession((s) => s.user);
   const enqueueComplaint = useOfflineQueue((s) => s.enqueueComplaint);
@@ -167,7 +168,7 @@ export default function NewComplaintScreen() {
 
       {/* Step 1: Photo (optional) + AI suggestion */}
       <Card>
-        <Text style={[typo.h3, { color: colors.navy900 }]}>
+        <Text style={[typo.h3, { color: tc.navy900 }]}>
           {lang === "hi" ? "1. फ़ोटो जोड़ें (वैकल्पिक)" : "1. Add a photo (optional)"}
         </Text>
         <View style={styles.rowBtns}>
@@ -187,7 +188,7 @@ export default function NewComplaintScreen() {
             style={{ flex: 1 }}
           />
         </View>
-        {photoUri ? <Image source={{ uri: photoUri }} style={styles.preview} /> : null}
+        {photoUri ? <Image source={{ uri: photoUri }} style={[styles.preview, { backgroundColor: tc.canvas }]} /> : null}
         {aiNote ? <Notice kind="info" body={aiNote} /> : null}
       </Card>
 
@@ -221,10 +222,10 @@ export default function NewComplaintScreen() {
                 {(nearbyQuery.data ?? []).slice(0, 2).map((n) => (
                   <View key={n.id} style={styles.nearbyRow}>
                     <View style={{ flex: 1 }}>
-                      <Text style={[typo.bodySmall, { fontWeight: "700", color: colors.ink900 }]}>
+                      <Text style={[typo.bodySmall, { fontWeight: "700", color: tc.ink900 }]}>
                         {n.complaintNo} · {n.landmark || `${n.distanceM} m`}
                       </Text>
-                      <Text style={[typo.caption, { color: colors.ink600 }]}>
+                      <Text style={[typo.caption, { color: tc.ink600 }]}>
                         👥 +{n.supporterCount}
                       </Text>
                     </View>
@@ -244,7 +245,7 @@ export default function NewComplaintScreen() {
 
       {/* Step 3: Location & Details */}
       <Card>
-        <Text style={[typo.h3, { color: colors.navy900 }]}>
+        <Text style={[typo.h3, { color: tc.navy900 }]}>
           {lang === "hi" ? "3. जगह और विवरण" : "3. Location & details"}
         </Text>
         <View style={styles.rowBetween}>
@@ -310,8 +311,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 190,
     borderRadius: radii.sm,
-    backgroundColor: colors.surface,
-  },
+      },
   nearbyRow: {
     flexDirection: "row",
     alignItems: "center",

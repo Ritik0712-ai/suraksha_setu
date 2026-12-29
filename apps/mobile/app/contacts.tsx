@@ -12,12 +12,13 @@ import { Screen } from "@/components/Screen";
 import { CONSTANTS, type ContactRelation } from "@/config/constants";
 import { useSession } from "@/stores/session";
 import { showToast } from "@/stores/toast";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function ContactsScreen() {
   const { t } = useTranslation(["contacts", "common"]);
   const typo = useScaledTypography();
+  const tc = useThemeColors();
   const qc = useQueryClient();
   const cacheContacts = useSession((s) => s.cacheContacts);
   const user = useSession((s) => s.user);
@@ -98,14 +99,14 @@ export default function ContactsScreen() {
           />
         ) : (
           contacts.map((c) => (
-            <View key={c.id} style={styles.row}>
+            <View key={c.id} style={[styles.row, { borderBottomColor: tc.lineSoft }]}>
               <View style={{ flex: 1 }}>
-                <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>{c.name}</Text>
-                <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
+                <Text style={[typo.bodyStrong, { color: tc.navy900 }]}>{c.name}</Text>
+                <Text style={[typo.bodySmall, { color: tc.ink600 }]}>
                   {t(`relations.${c.relation}`, { ns: "common" })} · {c.phone}
                 </Text>
                 {c.email ? (
-                  <Text style={[typo.caption, { color: colors.ink500 }]}>{c.email}</Text>
+                  <Text style={[typo.caption, { color: tc.ink500 }]}>{c.email}</Text>
                 ) : null}
               </View>
               <Pressable
@@ -114,7 +115,7 @@ export default function ContactsScreen() {
                 onPress={() => remove(c.id)}
                 style={styles.delBtn}
               >
-                <MaterialIcons name="delete-outline" size={24} color={colors.sos} />
+                <MaterialIcons name="delete-outline" size={24} color={tc.sos} />
               </Pressable>
             </View>
           ))
@@ -123,7 +124,7 @@ export default function ContactsScreen() {
 
       {contacts.length < CONSTANTS.maxEmergencyContacts ? (
         <Card>
-          <Text style={[typo.h3, { color: colors.navy900 }]}>
+          <Text style={[typo.h3, { color: tc.navy900 }]}>
             {t("add", { ns: "contacts", defaultValue: "Add emergency contact" })}
           </Text>
           {error ? <Notice kind="error" body={error} /> : null}
@@ -171,7 +172,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: colors.lineSoft,
     gap: spacing.sm,
   },
   delBtn: {

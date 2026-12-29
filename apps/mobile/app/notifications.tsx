@@ -7,7 +7,7 @@ import { notificationsApi } from "@/api/endpoints";
 import { Button } from "@/components/Button";
 import { Card, Notice, StatusBadge } from "@/components/Card";
 import { Screen } from "@/components/Screen";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function NotificationsScreen() {
@@ -15,6 +15,7 @@ export default function NotificationsScreen() {
   const router = useRouter();
   const qc = useQueryClient();
   const typo = useScaledTypography();
+  const tc = useThemeColors();
 
   const query = useQuery({
     queryKey: ["notifications"],
@@ -57,14 +58,14 @@ export default function NotificationsScreen() {
               else if (n.link?.startsWith("/schemes/")) router.push(n.link as never);
             }}
           >
-            <Card style={!n.read ? styles.unread : undefined}>
+            <Card style={!n.read ? [styles.unread, { borderColor: tc.navy700 }] : undefined}>
               <View style={styles.row}>
                 <StatusBadge tone={n.read ? "neutral" : "saffron"} label={n.type.replace(/_/g, " ")} />
-                <Text style={[typo.caption, { color: colors.ink500 }]}>
+                <Text style={[typo.caption, { color: tc.ink500 }]}>
                   {new Date(n.createdAt).toLocaleDateString()}
                 </Text>
               </View>
-              <Text style={[typo.body, { color: colors.ink900 }]}>
+              <Text style={[typo.body, { color: tc.ink900 }]}>
                 {t(
                   `notif.${n.templateKey.replace(/_([a-z])/g, (_, ch: string) => ch.toUpperCase())}`,
                   {
@@ -93,9 +94,7 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   unread: {
-    borderColor: colors.navy700,
     borderWidth: 1.5,
-    backgroundColor: colors.navy100,
   },
   row: {
     flexDirection: "row",

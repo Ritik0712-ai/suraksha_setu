@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { colors, radii, spacing, touchTargets } from "@/theme/tokens";
+import { radii, spacing, touchTargets, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export function Card({
@@ -10,7 +10,18 @@ export function Card({
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  const c = useThemeColors();
+  return (
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: c.card, borderColor: c.lineSoft },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 
 export function Notice({
@@ -25,11 +36,12 @@ export function Notice({
   action?: React.ReactNode;
 }) {
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const palette = {
-    info: { bg: colors.info50, border: colors.info600, fg: colors.navy900 },
-    warning: { bg: colors.amber50, border: colors.amber700, fg: colors.ink900 },
-    error: { bg: colors.sos50, border: colors.sos, fg: colors.sosDark },
-    success: { bg: colors.green50, border: colors.green700, fg: colors.green700 },
+    info: { bg: c.info50, border: c.info600, fg: c.navy900 },
+    warning: { bg: c.amber50, border: c.amber700, fg: c.isDark ? c.amber700 : c.ink900 },
+    error: { bg: c.sos50, border: c.sos, fg: c.sosText },
+    success: { bg: c.green50, border: c.green700, fg: c.green700 },
   }[kind];
 
   return (
@@ -38,7 +50,7 @@ export function Notice({
       style={[styles.notice, { backgroundColor: palette.bg, borderColor: palette.border }]}
     >
       {title ? <Text style={[typo.bodyStrong, { color: palette.fg }]}>{title}</Text> : null}
-      {body ? <Text style={[typo.bodySmall, { color: colors.ink900 }]}>{body}</Text> : null}
+      {body ? <Text style={[typo.bodySmall, { color: c.ink900 }]}>{body}</Text> : null}
       {action ? <View style={{ marginTop: spacing.xs }}>{action}</View> : null}
     </View>
   );
@@ -52,13 +64,14 @@ export function StatusBadge({
   tone?: "neutral" | "navy" | "saffron" | "green" | "amber" | "red";
 }) {
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const palette = {
-    neutral: { bg: colors.surface, fg: colors.ink900, border: colors.lineSoft },
-    navy: { bg: colors.navy100, fg: colors.navy700, border: colors.navy700 },
-    saffron: { bg: colors.saffron50, fg: colors.saffron700, border: colors.saffron700 },
-    green: { bg: colors.green50, fg: colors.green700, border: colors.green700 },
-    amber: { bg: colors.amber50, fg: colors.amber700, border: colors.amber700 },
-    red: { bg: colors.sos50, fg: colors.sos, border: colors.sos },
+    neutral: { bg: c.canvas, fg: c.ink900, border: c.lineSoft },
+    navy: { bg: c.navy100, fg: c.navy700, border: c.navy700 },
+    saffron: { bg: c.saffron50, fg: c.saffron700, border: c.saffron700 },
+    green: { bg: c.green50, fg: c.green700, border: c.green700 },
+    amber: { bg: c.amber50, fg: c.amber700, border: c.amber700 },
+    red: { bg: c.sos50, fg: c.sosText, border: c.sos },
   }[tone];
 
   return (
@@ -85,9 +98,12 @@ export function ChipGroup<T extends string | number>({
   label?: string;
 }) {
   const typo = useScaledTypography();
+  const c = useThemeColors();
   return (
     <View style={{ gap: spacing.sm }}>
-      {label ? <Text style={[typo.bodySmall, { fontWeight: "600", color: colors.ink900 }]}>{label}</Text> : null}
+      {label ? (
+        <Text style={[typo.bodySmall, { fontWeight: "600", color: c.ink900 }]}>{label}</Text>
+      ) : null}
       <View style={styles.chipWrap}>
         {options.map((opt) => {
           const selected = opt.value === value;
@@ -100,15 +116,15 @@ export function ChipGroup<T extends string | number>({
               style={[
                 styles.chip,
                 {
-                  backgroundColor: selected ? colors.navy700 : colors.white,
-                  borderColor: selected ? colors.navy700 : colors.lineStrong,
+                  backgroundColor: selected ? c.primaryBtnBg : c.card,
+                  borderColor: selected ? c.primaryBtnBg : c.lineStrong,
                 },
               ]}
             >
               <Text
                 style={[
                   typo.bodySmall,
-                  { color: selected ? colors.white : colors.ink900, fontWeight: selected ? "700" : "500" },
+                  { color: selected ? c.white : c.ink900, fontWeight: selected ? "700" : "500" },
                 ]}
               >
                 {opt.label}
@@ -123,9 +139,7 @@ export function ChipGroup<T extends string | number>({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: colors.lineSoft,
     borderRadius: radii.md,
     padding: spacing.lg,
     gap: spacing.sm,

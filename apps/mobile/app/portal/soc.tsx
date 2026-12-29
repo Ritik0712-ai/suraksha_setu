@@ -12,13 +12,14 @@ import { env } from "@/config/env";
 import { usePreferences } from "@/stores/preferences";
 import { useSession } from "@/stores/session";
 import { showToast } from "@/stores/toast";
-import { colors, spacing } from "@/theme/tokens";
+import { spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function PortalSocScreen() {
   const { t } = useTranslation(["mobile", "common"]);
   const qc = useQueryClient();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const user = useSession((s) => s.user);
   const canAccess = user?.role === "admin" || env.useMocks;
@@ -86,7 +87,7 @@ export default function PortalSocScreen() {
       <Notice kind="info" body={t("portalMobile.soc.sosAvailabilityNote", { ns: "mobile" })} />
 
       <Card>
-        <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
+        <Text style={[typo.bodyStrong, { color: c.navy900 }]}>
           {t("portalMobile.soc.auditChain", { ns: "mobile" })}
         </Text>
         {integrity ? (
@@ -130,8 +131,8 @@ export default function PortalSocScreen() {
               label={ev.status.toUpperCase()}
             />
           </View>
-          <Text style={[typo.bodyStrong, { color: colors.ink900 }]}>{ev.summary[lang]}</Text>
-          <Text style={[typo.caption, { color: colors.ink600 }]}>
+          <Text style={[typo.bodyStrong, { color: c.ink900 }]}>{ev.summary[lang]}</Text>
+          <Text style={[typo.caption, { color: c.ink600 }]}>
             {ev.eventType} · {ev.redactedActor} · ×{ev.count}
             {ev.synthetic ? " · SYNTHETIC" : ""}
           </Text>

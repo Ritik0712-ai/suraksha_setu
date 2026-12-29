@@ -12,7 +12,7 @@ import { pickLocalized } from "@/i18n";
 import { useOfflineQueue } from "@/stores/offlineQueue";
 import { usePreferences } from "@/stores/preferences";
 import { isSignedInStatus, isStaffUser, useSession } from "@/stores/session";
-import { colors, radii, spacing, touchTargets } from "@/theme/tokens";
+import { radii, spacing, touchTargets, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 interface TileDef {
@@ -28,6 +28,7 @@ export default function HomeScreen() {
   const { t } = useTranslation(["home", "common", "sos", "mobile"]);
   const router = useRouter();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const reminderSnoozedUntil = usePreferences((s) => s.reminderSnoozedUntil);
   const snoozeReminders = usePreferences((s) => s.snoozeReminders);
@@ -97,6 +98,20 @@ export default function HomeScreen() {
       tint: "green",
     },
     {
+      route: "/safety-guides",
+      labelKey: "guides.shortBtn",
+      ns: "mobile",
+      icon: "menu-book",
+      tint: "green",
+    },
+    {
+      route: "/sos/practice",
+      labelKey: "practice.shortBtn",
+      ns: "mobile",
+      icon: "science",
+      tint: "saffron",
+    },
+    {
       route: "/blood",
       labelKey: "modules.blood",
       icon: "bloodtype",
@@ -131,10 +146,12 @@ export default function HomeScreen() {
             onPress={() => router.push("/notifications")}
             style={styles.bellBtn}
           >
-            <MaterialIcons name="notifications" size={22} color={colors.white} />
+            <MaterialIcons name="notifications" size={22} color={c.white} />
             {unreadCount > 0 ? (
-              <View style={styles.badgeDot}>
-                <Text style={styles.badgeText}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
+              <View style={[styles.badgeDot, { backgroundColor: c.saffron500 }]}>
+                <Text style={[styles.badgeText, { color: c.white }]}>
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </Text>
               </View>
             ) : null}
           </Pressable>
@@ -143,18 +160,18 @@ export default function HomeScreen() {
     >
       {/* Greeting + Guest Register / Login */}
       <View style={styles.greetingBlock}>
-        <Text style={[typo.h1, { color: colors.navy900 }]}>
+        <Text style={[typo.h1, { color: c.navy900 }]}>
           {signedIn
             ? t("greetingName", { ns: "home", name: firstName })
             : t("greeting", { ns: "home" })}
         </Text>
-        <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
+        <Text style={[typo.bodySmall, { color: c.ink600 }]}>
           {t("tagline", { ns: "common" })}
         </Text>
 
         {!signedIn && status !== "loading" ? (
           <View style={styles.guestCta}>
-            <Text style={[typo.bodySmall, { color: colors.ink900 }]}>
+            <Text style={[typo.bodySmall, { color: c.ink900 }]}>
               {t("account.text", { ns: "home" })}
             </Text>
             <View style={styles.rowBtns}>
@@ -242,16 +259,20 @@ export default function HomeScreen() {
         accessibilityRole="button"
         accessibilityLabel={`${t("sosCard.title", { ns: "home" })} - ${t("sosCard.button", { ns: "home" })}`}
         onPress={() => router.push("/sos")}
-        style={({ pressed }) => [styles.sosCard, pressed ? { opacity: 0.9 } : null]}
+        style={({ pressed }) => [
+          styles.sosCard,
+          { backgroundColor: c.sos },
+          pressed ? { opacity: 0.9 } : null,
+        ]}
       >
-        <View style={styles.sosCircle}>
-          <Text style={styles.sosCircleText}>SOS</Text>
+        <View style={[styles.sosCircle, { borderColor: c.white }]}>
+          <Text style={[styles.sosCircleText, { color: c.white }]}>SOS</Text>
         </View>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={[typo.h2, { color: colors.white }]}>
+          <Text style={[typo.h2, { color: c.white }]}>
             {t("sosCard.title", { ns: "home" })}
           </Text>
-          <Text style={[typo.bodyStrong, { color: colors.white }]}>
+          <Text style={[typo.bodyStrong, { color: c.white }]}>
             {t("sosCard.button", { ns: "home" })}
           </Text>
           <Text style={[typo.bodySmall, { color: "rgba(255,255,255,0.92)" }]}>
@@ -264,10 +285,10 @@ export default function HomeScreen() {
       <View style={styles.grid}>
         {tiles.map((tile) => {
           const tintPalette = {
-            navy: { bg: colors.navy100, fg: colors.navy700 },
-            saffron: { bg: colors.saffron50, fg: colors.saffron700 },
-            red: { bg: colors.sos50, fg: colors.sos },
-            green: { bg: colors.green50, fg: colors.green700 },
+            navy: { bg: c.navy100, fg: c.navy700 },
+            saffron: { bg: c.saffron50, fg: c.saffron700 },
+            red: { bg: c.sos50, fg: c.sosText },
+            green: { bg: c.green50, fg: c.green700 },
           }[tile.tint];
 
           const label = t(tile.labelKey, { ns: tile.ns ?? "common" });
@@ -278,12 +299,16 @@ export default function HomeScreen() {
               accessibilityRole="button"
               accessibilityLabel={label}
               onPress={() => openTile(tile)}
-              style={({ pressed }) => [styles.tile, pressed ? { opacity: 0.85 } : null]}
+              style={({ pressed }) => [
+                styles.tile,
+                { backgroundColor: c.card, borderColor: c.lineSoft },
+                pressed ? { opacity: 0.85 } : null,
+              ]}
             >
               <View style={[styles.tileIconWrap, { backgroundColor: tintPalette.bg }]}>
                 <MaterialIcons name={tile.icon} size={28} color={tintPalette.fg} />
               </View>
-              <Text style={[typo.bodyStrong, styles.tileLabel]} numberOfLines={2}>
+              <Text style={[typo.bodyStrong, { color: c.ink900 }]} numberOfLines={2}>
                 {label}
               </Text>
             </Pressable>
@@ -294,20 +319,20 @@ export default function HomeScreen() {
       {/* Scheme Document Reminder Card */}
       {showReminder && missingDocScheme ? (
         <Card>
-          <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
+          <Text style={[typo.bodyStrong, { color: c.navy900 }]}>
             {t("reminders.title", { ns: "home" })}
           </Text>
-          <Text style={[typo.body, { color: colors.ink900 }]}>
+          <Text style={[typo.body, { color: c.ink900 }]}>
             {pickLocalized(missingDocScheme.name, lang)}
           </Text>
-          <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
+          <Text style={[typo.bodySmall, { color: c.ink600 }]}>
             {t("reminders.ready", {
               ns: "home",
               ready: missingDocScheme.documentsReady,
               total: missingDocScheme.documentsTotal,
             })}
           </Text>
-          <Text style={[typo.bodySmall, { color: colors.saffron700 }]}>
+          <Text style={[typo.bodySmall, { color: c.saffron700 }]}>
             {t("reminders.need", {
               ns: "home",
               list: missingDocScheme.missingDocuments
@@ -338,22 +363,22 @@ export default function HomeScreen() {
           label={t("howToUse", { ns: "home" })}
           variant="ghost"
           compact
-          icon={<MaterialIcons name="help-outline" size={20} color={colors.navy700} />}
+          icon={<MaterialIcons name="help-outline" size={20} color={c.navy700} />}
           onPress={() => router.push("/tour")}
         />
         <View style={styles.infoLinks}>
           <Pressable onPress={() => router.push("/info/about")} style={styles.infoLinkBtn}>
-            <Text style={[typo.caption, { color: colors.navy700, textDecorationLine: "underline" }]}>
+            <Text style={[typo.caption, { color: c.navy700, textDecorationLine: "underline" }]}>
               {t("footer.about", { ns: "common" })}
             </Text>
           </Pressable>
           <Pressable onPress={() => router.push("/info/privacy")} style={styles.infoLinkBtn}>
-            <Text style={[typo.caption, { color: colors.navy700, textDecorationLine: "underline" }]}>
+            <Text style={[typo.caption, { color: c.navy700, textDecorationLine: "underline" }]}>
               {t("footer.privacy", { ns: "common" })}
             </Text>
           </Pressable>
         </View>
-        <Text style={[typo.caption, { color: colors.ink500, textAlign: "center" }]}>
+        <Text style={[typo.caption, { color: c.ink500, textAlign: "center" }]}>
           {t("footer.disclaimer", { ns: "common" })}
         </Text>
       </View>
@@ -387,20 +412,17 @@ const styles = StyleSheet.create({
     minWidth: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: colors.saffron500,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 3,
   },
   badgeText: {
-    color: colors.white,
     fontSize: 10,
     fontWeight: "700",
   },
   sosCard: {
     minHeight: touchTargets.sosCard,
     borderRadius: radii.lg,
-    backgroundColor: colors.sos,
     padding: spacing.lg,
     flexDirection: "row",
     alignItems: "center",
@@ -412,12 +434,10 @@ const styles = StyleSheet.create({
     height: 78,
     borderRadius: 39,
     borderWidth: 3.5,
-    borderColor: colors.white,
     alignItems: "center",
     justifyContent: "center",
   },
   sosCircleText: {
-    color: colors.white,
     fontSize: 22,
     fontWeight: "800",
   },
@@ -429,10 +449,8 @@ const styles = StyleSheet.create({
   tile: {
     width: "47.8%",
     minHeight: 118,
-    backgroundColor: colors.white,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.lineSoft,
     padding: spacing.md,
     justifyContent: "space-between",
     gap: spacing.sm,
@@ -443,9 +461,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     alignItems: "center",
     justifyContent: "center",
-  },
-  tileLabel: {
-    color: colors.ink900,
   },
   footerBlock: {
     alignItems: "center",
