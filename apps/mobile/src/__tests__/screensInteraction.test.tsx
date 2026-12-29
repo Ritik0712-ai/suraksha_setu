@@ -1,0 +1,103 @@
+import { fireEvent, render } from "@testing-library/react-native";
+import React from "react";
+import * as Linking from "expo-linking";
+import i18n from "@/i18n";
+import { usePreferences } from "@/stores/preferences";
+import CyberCentreScreen from "../../app/cyber/index";
+import FakeCallScreen from "../../app/fake-call";
+import PortalAerospaceScreen from "../../app/portal/aerospace";
+
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
+}));
+
+jest.mock("@expo/vector-icons", () => ({
+  MaterialIcons: () => null,
+}));
+
+jest.mock("expo-camera", () => ({
+  CameraView: () => null,
+  useCameraPermissions: () => [{ granted: false }, jest.fn()],
+}));
+
+jest.mock("expo-linking", () => ({
+  openURL: jest.fn(async () => true),
+}));
+
+jest.mock("expo-sms", () => ({
+  isAvailableAsync: jest.fn(async () => false),
+  sendSMSAsync: jest.fn(async () => ({ result: "sent" })),
+}));
+
+jest.mock("expo-speech", () => ({
+  speak: jest.fn(),
+  stop: jest.fn(),
+}));
+
+jest.mock("expo-clipboard", () => ({
+  setStringAsync: jest.fn(async () => {}),
+}));
+
+jest.mock("expo-haptics", () => ({
+  impactAsync: jest.fn(async () => {}),
+  ImpactFeedbackStyle: { Medium: 1 },
+}));
+
+jest.mock("@react-native-async-storage/async-storage", () => ({
+  setItem: jest.fn(async () => {}),
+  getItem: jest.fn(async () => null),
+  removeItem: jest.fn(async () => {}),
+}));
+
+jest.mock("react-native-safe-area-context", () => {
+  const { View } = require("react-native");
+  return {
+    SafeAreaView: View,
+    SafeAreaProvider: View,
+  };
+});
+
+jest.mock("react-native-svg", () => {
+  const { View } = require("react-native");
+  return {
+    __esModule: true,
+    default: View,
+    Circle: View,
+    Polygon: View,
+    Polyline: View,
+  };
+});
+
+describe("End-to-end screen interactions (Cyber Centre, Fake Call, Aerospace)", () => {
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    await usePreferences.getState().setLanguage("en", true);
+    expect(i18n.resolvedLanguage).toBe("en");
+  });
+
+  test("Cyber Suraksha Centre analyzes synthetic phishing SMS without opening any URL", async () => {
+    const { getByText } = await render(<CyberCentreScreen />);
+    await fireEvent.press(getByText("Try synthetic scam sample"));
+
+    expect(getByText("Suspicious indicators found")).toBeTruthy();
+    expect(getByText("sbi-kyc-verify-update.xyz")).toBeTruthy();
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  test("Fake Call transitions from setup to incoming call and active call screen offline", async () => {
+    const { getByText } = await render(<FakeCallScreen />);
+    await fireEvent.press(getByText("Start"));
+    expect(getByText("Incoming call")).toBeTruthy();
+
+    await fireEvent.press(getByText("Answer"));
+    expect(getByText("00:00")).toBeTruthy();
+    expect(getByText("End call")).toBeTruthy();
+  });
+
+  test("Aerospace Monitoring renders simulation disclaimer and photogrammetry outputs", async () => {
+    const { getByText } = await render(<PortalAerospaceScreen />);
+    expect(getByText(/NOT UAV flight control/i)).toBeTruthy();
+    expect(getByText("1.64 cm/px")).toBeTruthy();
+    expect(getByText("90 m × 60 m")).toBeTruthy();
+  });
+});

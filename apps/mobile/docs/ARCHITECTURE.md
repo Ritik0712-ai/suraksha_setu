@@ -1,0 +1,66 @@
+# Suraksha Setu — Native Android Architecture
+
+## 1. System Boundary
+
+Suraksha Setu uses **one backend, one database, one AI service, and one identity model**:
+
+```
+Android Native App (apps/mobile — React Native + Expo + TypeScript)
+   ├── HTTPS JSON + Multipart ──▶ apps/api (/api/v1/*)
+   └── Socket.IO (auth.token) ──▶ apps/api (/socket.io)
+                                      ├── MongoDB (server only)
+                                      ├── Cloudinary / Uploads (server only)
+                                      └── apps/ai (internal key, server only)
+```
+
+`apps/mobile` never communicates directly with MongoDB, `apps/ai`, or third-party cloud secrets.
+
+## 2. Shared Source of Truth
+
+- **Enums & reference data**: Imported directly from `../../shared/constants.json` via Metro `watchFolders` (`metro.config.js`), covering roles, complaint categories/statuses, SOS statuses, blood compatibility, helplines, scheme categories/documents, and Sahayak emergency keywords.
+- **Visual Design Tokens**: Mirrors `docs/04_UI_UX_Design_Brief.md` and `apps/web/src/theme/tokens.css`:
+  - Primary Navy `#003366` (`#00264D` dark, `#E8EEF6` tint)
+  - Saffron Accent `#C2410C` (`#FFF4E5` tint)
+  - SOS Emergency Red `#C62828` (`#FDECEC` tint) — reserved strictly for SOS/emergency/blood cues
+  - Success Green `#0B6E0B`, Warning Amber `#B45309`, Text Ink `#1A1A1A` / `#4B5563`
+  - Minimum touch targets: `48dp` (`56dp` for primary buttons and inputs)
+  - User-controlled text scaling: `A-` (`0.89x`), `A` (`1.0x`), `A+` (`1.18x`) applied across typography components
+- **Bilingual i18n**: Hindi (`hi`) default + English (`en`) toggle available at all times. Reuses all 15 web locale namespaces plus mobile, Cyber Centre, SOC, and Aerospace namespaces.
+
+## 3. Navigation & Screen Map (Expo Router)
+
+| Route | Screen ID | Access | Module / Purpose |
+| --- | --- | --- | --- |
+| `/welcome` | S-01 | Public | First-run Hindi/English language picker |
+| `/tour` | S-01b | Public | 3-card picture tour with Read Aloud (`expo-speech`) |
+| `/(tabs)/index` | S-02 | Public / Citizen | Home: greeting, guest auth buttons, active SOS banner, Big Red SOS card, module tiles, scheme doc reminders |
+| `/(tabs)/schemes` | S-14 | Public | Government schemes catalog, search, category/level filters, offline cache |
+| `/(tabs)/sos-tab` | S-06 trigger | Public / Citizen | Quick center-tab launcher to full-screen `/sos` |
+| `/(tabs)/sahayak` | S-24 | Citizen | Sahayak bilingual hub: scheme Q&A, Panchayat letters, session list |
+| `/(tabs)/profile` | S-27 | Public / Auth | Account profile, emergency contacts, saved schemes, blood donor, language/text size, native sessions, staff portal switch |
+| `/auth/login`, `/auth/register`, `/auth/forgot`, `/auth/reset` | S-03–S-05b | Guest | Phone + password auth, quick account switcher ("Who is using the phone?"), village picker, consent |
+| `/sos`, `/sos/[id]`, `/sos/done` | S-06–S-08 | Public (Guest) / Citizen | 5s countdown, GPS + accuracy/fallback, offline retry, user-initiated SMS/call/WhatsApp intents, live tracking link, socket/polling acknowledgement, "I am safe" |
+| `/fake-call` | S-09 | Public (Offline) | Preset caller, delay, full-screen incoming ring + vibration, in-call screen + Hindi TTS voice line |
+| `/emergency` | S-19–S-20 | Public (Offline helplines) | One-tap 112/108/100/101/1091/181/1098/1930 helplines + nearby curated services + native OSM map & GNSS accuracy |
+| `/schemes/[slug]`, `/schemes/check`, `/schemes/results`, `/schemes/saved` | S-15–S-18 | Public / Citizen | Scheme detail + verification trust banner, document checklist, Read Aloud, WhatsApp share, eligibility wizard |
+| `/complaints`, `/complaints/new`, `/complaints/success`, `/complaints/[id]` | S-10–S-13 | Citizen | Camera/gallery upload (resized ≤1280px), AI suggestion + manual fallback, nearby "Me too" duplicate hints, route preview, offline complaint queue, detail timeline, reopen |
+| `/blood`, `/blood/donor` | S-21–S-23 | Citizen | Compatible blood donor search (masked phones, audited 10/day reveal) + donor consent/availability profile |
+| `/sahayak/[sessionId]`, `/sahayak/letter` | S-25–S-26 | Citizen | Chat with client+server emergency keyword pre-check, scheme cards, A4 letter editor/printer (`expo-print`)/WhatsApp share |
+| `/cyber` | C-01 | Public / Citizen | Cyber Suraksha Centre: URL/SMS/QR local bounded analyzer + decode-only QR camera scanner + 1930/cybercrime.gov.in official guidance & lessons |
+| `/contacts`, `/notifications`, `/info/about`, `/info/privacy` | S-28, S-29 | Auth / Public | Emergency contacts CRUD (max 5), notifications inbox, disclaimers |
+| `/portal`, `/portal/complaints`, `/portal/complaint/[id]`, `/portal/sos`, `/portal/analytics`, `/portal/soc`, `/portal/aerospace` | A-01–A-06, S-SOC, A-AERO | Authority / Admin | Mobile-optimized staff operations: scoped KPIs, complaint workflow + resolution photo + audited reveal, live SOS map + acknowledge/close, analytics, SOC events/incidents/audit integrity, Aerospace metric survey & satellite/GNSS viewer |
+
+## 4. Security, Session & Offline Policy
+
+1. **Native Auth Lifecycle** (`docs/mobile-integration.md` contract `1.0-baseline`):
+   - In-memory Zustand `accessToken` (15 min TTL).
+   - `expo-secure-store` (Android Keystore) stores ONLY `refreshToken` and `familyId`.
+   - Concurrency-safe `refreshSession()` mutex serializes parallel `401 TOKEN_EXPIRED` retries so rotated tokens are never reused by racing requests.
+   - Logout revokes the native family (`POST /auth/native/logout`) or all devices (`POST /auth/logout-all`) and wipes: `SecureStore` keys, in-memory token, cached citizen profile/contacts, offline complaint queue, and React Query cache.
+   - When `EXPO_PUBLIC_FF_NATIVE_AUTH=false` (before Codex marks W1-A native endpoints implemented), real-API mode transparently reports native-session readiness status and supports `/auth/login` bearer sessions for local development/testing without weakening native token storage.
+2. **Offline Resilience**:
+   - Helplines (`shared/constants.json`), Fake Call, Cyber local heuristic analyzer, and cached published schemes work completely offline.
+   - Known citizens retain minimal SOS fallback metadata (name + emergency contacts) cleared on logout so user-initiated SOS SMS and 112 calling work without network.
+   - Offline complaint drafts are bound to `userId`, stored with compressed local URI, and automatically synchronized on reconnect (checking `/complaints/mine` first on ambiguous network timeouts to avoid duplicates until W5 idempotency keys ship).
+3. **Maps Without Paid Keys or WebView**:
+   - `NativeOsmMap` renders OpenStreetMap tiles natively with `react-native-svg` vector overlays (pins, GPS accuracy radius ring, SOS trail, Aerospace survey polygon and flight lines), falling back to a structured coordinate + accuracy card offline, with one-tap Android `geo:` / Google Maps directions intent.

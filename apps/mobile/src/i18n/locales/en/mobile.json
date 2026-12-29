@@ -1,0 +1,144 @@
+{
+  "mockBanner": "Development mock mode — synthetic Mahodiya data only (not live backend)",
+  "nativeAuthPending": "Native device refresh endpoints (/auth/native/*) are pending Codex W1-A rollout; using standard bearer sign-in for local dev.",
+  "permissions": {
+    "locationTitle": "Location access needed",
+    "locationBody": "Suraksha Setu uses your GPS location to share SOS coordinates, pin civic complaints, and find nearby emergency services. You can still continue with your village location if denied.",
+    "cameraTitle": "Camera access needed",
+    "cameraBody": "Suraksha Setu uses your camera to photograph civic issues and safely decode QR codes without opening links.",
+    "galleryTitle": "Photo gallery access",
+    "galleryBody": "Allows you to attach an existing photo of a civic issue.",
+    "allow": "Allow",
+    "notNow": "Not now",
+    "openSettings": "Open Settings"
+  },
+  "gnss": {
+    "precise": "GPS precise (±{{m}} m)",
+    "approximate": "Approximate fix (±{{m}} m)",
+    "stale": "Last known location",
+    "villageFallback": "Village centre fallback (GPS unavailable)",
+    "accuracyNote": "GPS accuracy radius: ±{{m}} m"
+  },
+  "sessions": {
+    "title": "Active device sessions",
+    "subtitle": "Manage phones signed into your account",
+    "current": "This phone",
+    "revoke": "Revoke",
+    "revokeAll": "Sign out all devices",
+    "unavailable": "Device session list will be live once native auth (/auth/native/sessions) is enabled on the backend.",
+    "revoked": "Session revoked"
+  },
+  "cyber": {
+    "title": "Cyber Suraksha Centre",
+    "subtitle": "Check suspicious links, SMS messages & QR codes safely",
+    "disclaimer": "Heuristic safety check only — never guarantees a link is safe. Never share OTP, UPI PIN, or Aadhaar/bank passwords.",
+    "tabs": {
+      "check": "Analyze",
+      "qr": "Scan QR",
+      "learn": "Learn & Report"
+    },
+    "inputLabel": "Paste link, SMS, or message text",
+    "inputPlaceholder": "e.g. https://... or KYC/OTP SMS text",
+    "analyzeBtn": "Check safely (no link opened)",
+    "clearBtn": "Clear",
+    "sampleScam": "Try synthetic scam sample",
+    "sampleBenign": "Try official portal sample",
+    "qrHint": "Point camera at a QR code. Suraksha Setu decodes text locally and NEVER opens the URL automatically.",
+    "qrDecoded": "Decoded QR payload (not opened)",
+    "qrRescan": "Scan another QR",
+    "qrCameraDenied": "Camera permission is off. Paste QR text manually or enable camera in settings.",
+    "verdict": {
+      "high_risk": "Suspicious indicators found",
+      "caution": "Caution — verify before acting",
+      "lower_risk": "Lower-risk indicators (not guaranteed safe)",
+      "unknown": "Unknown / insufficient information"
+    },
+    "confidence": "Confidence: {{pct}}% ({{mode}})",
+    "modeLocal": "Local bounded analyzer (works offline)",
+    "modeApi": "Server Cyber Centre API",
+    "normalizedDomain": "Normalized domain",
+    "findingsTitle": "Why we flagged this",
+    "noFindings": "No common scam heuristics triggered, but always verify the sender independently before paying or entering credentials.",
+    "neverAutoOpen": "Links are never fetched or opened automatically.",
+    "reportTitle": "Report cyber fraud officially",
+    "report1930": "Call 1930 — National Cyber Crime Helpline",
+    "reportPortal": "Official portal: cybercrime.gov.in (manual open)",
+    "reportNote": "Suraksha Setu does not automatically submit external cybercrime reports.",
+    "lessonsTitle": "Quick rural cyber safety lessons",
+    "lessons": {
+      "otp": {
+        "title": "Never share OTP or UPI PIN",
+        "body": "No bank, government office, or delivery agent asks for an OTP or UPI PIN to send you money. Entering a UPI PIN only deducts money."
+      },
+      "kyc": {
+        "title": "Beware urgent KYC / SIM block messages",
+        "body": "Scammers send SMS claiming your bank account or SIM will be blocked today. Always check inside your official bank branch or app."
+      },
+      "qr": {
+        "title": "QR codes are for paying, not receiving",
+        "body": "Scanning a QR code and entering your PIN sends money out of your account — never scan a QR to 'receive' scheme benefits or refunds."
+      },
+      "lookalike": {
+        "title": "Check lookalike website names",
+        "body": "Official Indian government sites end in .gov.in or .nic.in. Watch out for extra hyphens, misspellings, or shortened links."
+      }
+    }
+  },
+  "portalMobile": {
+    "title": "Authority & Admin Portal",
+    "backToCitizen": "Citizen home",
+    "desktopNote": "Full bulk CSV editing, scheme rule authoring, and jurisdiction tree restructuring remain optimized on the desktop web portal.",
+    "tabs": {
+      "overview": "Overview",
+      "complaints": "Complaints",
+      "sos": "Live SOS",
+      "analytics": "Analytics",
+      "soc": "SOC",
+      "aerospace": "Aerial Survey"
+    },
+    "soc": {
+      "title": "Security Operations (SOC)",
+      "subtitle": "Redacted security events, incidents & audit hash-chain integrity",
+      "apiPending": "Connected to synthetic SOC preview — live backend W3-S endpoints (/soc/events, /admin/audit-logs/verify) will activate automatically when Codex enables EXPO_PUBLIC_FF_SOC_API.",
+      "sosAvailabilityNote": "Emergency availability rule: legitimate SOS requests are NEVER blocked or delayed by automated risk scores.",
+      "auditChain": "Audit log hash-chain verification",
+      "chainValid": "Synthetic checkpoint verified (tamper detection active)",
+      "acknowledge": "Acknowledge",
+      "resolve": "Mark resolved",
+      "severity": "Severity"
+    },
+    "aerospace": {
+      "title": "Aerial Infrastructure Monitoring",
+      "subtitle": "Engineering survey simulation, satellite indicators & GNSS quality",
+      "disclaimer": "Engineering analysis & simulation only — NOT UAV flight control, real deployment, or automatic disaster warning.",
+      "apiPending": "Backend W4-A survey/satellite API pending Codex rollout. Showing local metric photogrammetry calculation & sample observations for preview.",
+      "areaLabel": "Pilot area: Mahodiya Ward / Road Corridor (Sehore, MP)",
+      "altitude": "Altitude AGL (m)",
+      "focalLength": "Focal length (mm)",
+      "sensorWidth": "Sensor width (mm)",
+      "sideOverlap": "Side overlap (%)",
+      "windSpeed": "Headwind scenario (m/s)",
+      "outputs": {
+        "footprint": "Image footprint width",
+        "gsd": "Ground sampling distance (GSD)",
+        "lineSpacing": "Flight line spacing",
+        "waypoints": "Coverage waypoints",
+        "routeLength": "Estimated route length",
+        "surveyTime": "Survey time + turns/transit",
+        "reserve": "Battery reserve margin"
+      },
+      "exportGeoJson": "Share GeoJSON plan",
+      "exportCsv": "Share CSV waypoints",
+      "satelliteTitle": "Satellite & Environmental Indicators (Sample)",
+      "satelliteNote": "Sample Sentinel-2 L2A metadata (10m spatial resolution, cloud mask <8%). Live external satellite feeds are not claimed."
+    }
+  },
+  "offlineQueue": {
+    "title": "Waiting to send (offline)",
+    "subtitle": "Saved on this phone — will upload automatically when internet returns.",
+    "syncNow": "Try sending now",
+    "syncing": "Sending saved complaints…",
+    "synced": "Saved complaint sent!",
+    "savedOffline": "No internet — complaint saved on this phone and will send automatically when back online."
+  }
+}
