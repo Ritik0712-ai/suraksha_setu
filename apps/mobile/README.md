@@ -41,10 +41,12 @@ npm test
 ```bash
 export JAVA_HOME=/opt/homebrew/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME="/Volumes/RitikSSD 1/Android/sdk"
-export PATH="$ANDROID_HOME/platform-tools:$PATH"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export GRADLE_USER_HOME="/Volumes/RitikSSD 1/.gradle"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 
 npx expo prebuild --platform android --no-install
-cd android && ./gradlew assembleDebug
+cd android && ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a --no-daemon
 ```
 
 The installable debug APK is output at:
