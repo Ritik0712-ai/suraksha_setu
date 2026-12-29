@@ -46,15 +46,10 @@ const wrap = (node: React.ReactElement) => (
 
 describe("Emergency Practice Mode isolation & flow", () => {
   beforeEach(async () => {
-    jest.useFakeTimers();
     await i18n.changeLanguage("en");
     usePreferences.setState({ language: "en", textSize: "md", themeMode: "light" });
     mockPush.mockClear();
     mockReplace.mockClear();
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
   });
 
   test("source file strictly forbids real SOS API, SMS, socket, or offline queue imports", () => {
