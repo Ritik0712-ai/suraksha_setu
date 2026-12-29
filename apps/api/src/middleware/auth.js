@@ -7,9 +7,17 @@ import { User } from "../models/User.js";
 // for the user, cached for 60 s. Anything that changes those fields must call invalidateUser().
 const CACHE_TTL_MS = 60_000;
 const cache = new Map();
+const invalidationListeners = new Set();
+
+export function onUserInvalidated(listener) {
+  invalidationListeners.add(listener);
+  return () => invalidationListeners.delete(listener);
+}
 
 export function invalidateUser(userId) {
-  cache.delete(String(userId));
+  const id = String(userId);
+  cache.delete(id);
+  for (const listener of invalidationListeners) listener(id);
 }
 
 /** Cached user lookup shared by REST auth and the Socket.IO handshake. */
@@ -19,7 +27,11 @@ export async function loadUser(id) {
   const user = await User.findById(id)
     .select("_id role status tokenVersion authority jurisdictionId")
     .lean();
-  if (user) cache.set(id, { user, expires: Date.now() + CACHE_TTL_MS });
+  if (user) {
+    // A bounded cache for long-lived servers; expired/missing users never authorize requests.
+    if (cache.size >= 5000) cache.delete(cache.keys().next().value);
+    cache.set(id, { user, expires: Date.now() + CACHE_TTL_MS });
+  }
   return user;
 }
 

@@ -38,6 +38,7 @@ export function createAiClient({
     return fetchImpl(`${base}${path}`, {
       ...init,
       headers: { ...headers, ...init?.headers },
+      redirect: "error", // Never forward the internal key to a redirect destination.
       signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
     });
   }
@@ -72,9 +73,16 @@ export function createAiClient({
   }
 
   /** Starts waking the AI service from outside Render; never waits, never throws. */
+  let waking = null;
+  let lastWake = 0;
   function wake() {
-    if (!wakeUrl) return;
-    fetchImpl(wakeUrl, { signal: AbortSignal.timeout(60_000) }).catch(() => {});
+    if (!configured || !wakeUrl || waking || Date.now() - lastWake < 10_000) return;
+    lastWake = Date.now();
+    waking = fetchImpl(wakeUrl, { redirect: "error", signal: AbortSignal.timeout(60_000) })
+      .catch(() => {})
+      .finally(() => {
+        waking = null;
+      });
   }
 
   /** Warm-up ping when the wizard opens (docs/02 §12): wakes a sleeping instance. */
@@ -102,6 +110,7 @@ export function createAiClient({
     while (Date.now() < deadline) {
       try {
         const res = await fetchImpl(url, {
+          redirect: "error",
           signal: AbortSignal.timeout(Math.max(1, Math.min(perTry, deadline - Date.now()))),
         });
         if (res.ok) return true;

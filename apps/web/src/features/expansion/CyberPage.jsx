@@ -60,6 +60,7 @@ export default function CyberPage() {
       setError(true);
     }
   }
+  if (features.loading) return <Typography role="status">{t("loading")}</Typography>;
   if (!features.cyberCentre) return <Alert severity="info">{t("unavailable")}</Alert>;
   return (
     <Stack spacing={2}>

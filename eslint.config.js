@@ -25,7 +25,14 @@ export default [
     },
   },
   {
-    files: ["apps/api/**/*.js", "*.js", "apps/web/scripts/**/*.js", "apps/web/vite.config.js"],
+    files: [
+      "apps/api/**/*.js",
+      "*.js",
+      "apps/web/scripts/**/*.js",
+      "apps/web/vite.config.js",
+      "apps/web/deployment-config.js",
+      "apps/web/vercel.js",
+    ],
     languageOptions: { globals: globals.node },
   },
   {

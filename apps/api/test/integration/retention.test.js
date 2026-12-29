@@ -71,8 +71,10 @@ describe("documented retention jobs", () => {
     await AuditLog.collection.insertMany([
       { createdAt: new Date("2024-11-24") },
       { createdAt: new Date("2024-11-26") },
+      { createdAt: new Date("2024-11-24"), integrityExpected: true },
     ]);
     await expect(retainAuditLogs({ now })).resolves.toEqual({ deleted: 1 });
-    expect(await AuditLog.countDocuments()).toBe(1);
+    expect(await AuditLog.countDocuments()).toBe(2);
+    expect(await AuditLog.countDocuments({ integrityExpected: true })).toBe(1);
   });
 });

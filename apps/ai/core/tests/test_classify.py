@@ -133,9 +133,10 @@ def test_unreadable_image_is_400(client, serve):
     assert res.json()["error"]["code"] == "BAD_IMAGE"
 
 
-def test_gif_is_refused():
+@pytest.mark.parametrize("format_name", ["GIF", "TIFF"])
+def test_non_allowlisted_format_is_refused(format_name):
     buf = io.BytesIO()
-    Image.new("RGB", (10, 10)).save(buf, format="GIF")
+    Image.new("RGB", (10, 10)).save(buf, format=format_name)
     with pytest.raises(ImageRejected) as err:
         decode_image(buf.getvalue())
     assert err.value.code == "BAD_FORMAT"
@@ -175,3 +176,20 @@ def test_redirect_rechecks_destination():
     with pytest.raises(ImageRejected) as err:
         handler.redirect_request(None, None, 302, "Found", {}, "http://127.0.0.1/private")
     assert err.value.code == "HOST_NOT_ALLOWED"
+
+
+def test_decoder_does_not_dispatch_tiff_plugin(monkeypatch):
+    def unexpected_open(*args, **kwargs):
+        pytest.fail("unsupported content reached Pillow decoder")
+
+    monkeypatch.setattr(Image, "open", unexpected_open)
+    with pytest.raises(ImageRejected) as err:
+        decode_image(b"II\x2a\x00" + b"\x00" * 20)
+    assert err.value.code == "BAD_FORMAT"
+
+
+def test_invalid_port_is_rejected(settings):
+    settings.AI_ALLOWED_IMAGE_HOSTS = ["res.cloudinary.com"]
+    with pytest.raises(ImageRejected) as err:
+        images.fetch_image("https://res.cloudinary.com:bogus/example.jpg")
+    assert err.value.code == "INSECURE_URL"

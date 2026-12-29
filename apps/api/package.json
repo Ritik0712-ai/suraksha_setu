@@ -18,7 +18,8 @@
     "db:seed": "node --env-file-if-exists=.env src/scripts/db-seed.js",
     "db:seed:admins": "node --env-file-if-exists=.env src/scripts/db-seed-admins.js",
     "db:seed:schemes": "node --env-file-if-exists=.env src/scripts/db-seed-schemes.js",
-    "db:seed:emergency": "node --env-file-if-exists=.env src/scripts/db-seed-emergency.js"
+    "db:seed:emergency": "node --env-file-if-exists=.env src/scripts/db-seed-emergency.js",
+    "db:protect": "node src/scripts/protect-complaint-phones.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -42,6 +43,7 @@
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.2",
+    "js-yaml": "^4.3.3",
     "mongodb-memory-server": "^12.1.0",
     "socket.io-client": "^4.8.4",
     "supertest": "^7.3.0",

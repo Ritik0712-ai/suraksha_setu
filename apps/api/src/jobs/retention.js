@@ -90,7 +90,12 @@ export async function retainComplaints({ storage, now = new Date(), batch = 100 
 }
 
 export async function retainAuditLogs({ now = new Date() } = {}) {
-  const result = await AuditLog.deleteMany({ createdAt: { $lte: yearsBefore(now, 2) } });
+  const due = { createdAt: { $lte: yearsBefore(now, 2) } };
+  // A chained record cannot be removed independently of a trusted chain archival/checkpoint.
+  // Keep it detectable for supervised archival, and apply normal retention to legacy rows.
+  const result = await AuditLog.deleteMany({ ...due, integrityExpected: { $ne: true } });
+  const archivalRequired = await AuditLog.countDocuments({ ...due, integrityExpected: true });
+  if (archivalRequired) logger.warn({ archivalRequired }, "audit chain archival required");
   return { deleted: result.deletedCount };
 }
 

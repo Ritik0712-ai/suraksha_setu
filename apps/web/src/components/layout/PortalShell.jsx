@@ -151,6 +151,7 @@ function Sidebar({ mini, onNavigate }) {
             <Divider sx={{ borderColor: "rgba(255,255,255,0.2)", my: 1 }} />
             {!mini && (
               <ListSubheader
+                component="div"
                 disableSticky
                 sx={{ bgcolor: "transparent", color: "rgba(255,255,255,0.75)", lineHeight: "36px" }}
               >

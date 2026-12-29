@@ -8,12 +8,13 @@ import { useFeatures } from "./useFeatures.js";
 export default function MfaPage() {
   const { t } = useTranslation("expansion");
   const features = useFeatures();
-  const profile = useQuery({
+  const profileQuery = useQuery({
     queryKey: ["staffMfa"],
     queryFn: () => api.get("/security/mfa").then((r) => r.data.data),
     enabled: Boolean(features.nativeAuth),
     retry: false,
-  }).data;
+  });
+  const profile = profileQuery.data;
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [secret, setSecret] = useState("");
@@ -48,6 +49,8 @@ export default function MfaPage() {
       setBusy(false);
     }
   }
+  if (features.loading || (features.nativeAuth && profileQuery.isPending))
+    return <Typography role="status">{t("loading")}</Typography>;
   return (
     <Stack spacing={2} maxWidth={600}>
       <Typography variant="h2" component="h1">

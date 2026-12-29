@@ -10,6 +10,7 @@ const optional = z
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(5000),
+  API_BIND_HOST: optional,
   MONGODB_URI: optional,
   JWT_ACCESS_SECRET: optional,
   REFRESH_TOKEN_PEPPER: optional,
@@ -44,6 +45,10 @@ const schema = z.object({
   DATA_RETENTION_ENABLED: z
     .enum(["0", "1"])
     .default("0")
+    .transform((value) => value === "1"),
+  AUDIT_RETENTION_ENABLED: z
+    .enum(["0", "1"])
+    .default("1")
     .transform((value) => value === "1"),
   CLOUDINARY_URL: optional,
   SMTP_HOST: optional,
@@ -93,6 +98,8 @@ export function loadEnv(source = process.env) {
   if (env.STAFF_MFA_REQUIRED && !env.DATA_ENCRYPTION_KEYS)
     throw new Error("STAFF_MFA_REQUIRED needs a data encryption keyring");
   if (env.NODE_ENV === "production") {
+    if (env.EXPANSION_ENABLED && (!env.DATA_ENCRYPTION_KEYS || !env.AUDIT_INTEGRITY_KEY))
+      throw new Error("Production expansion requires encryption and audit integrity keys");
     const required = [
       "MONGODB_URI",
       "JWT_ACCESS_SECRET",

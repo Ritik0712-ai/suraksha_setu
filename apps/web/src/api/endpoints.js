@@ -4,7 +4,7 @@ import { api } from "./client.js";
  * Wakes the sleeping AI service (Render free plan). Render only starts a sleeping service for
  * traffic from outside Render: a call from our API (also on Render) gets an instant 502 and the
  * service stays asleep. So the browser pings it through Vercel's rewrite (/ai-wake → the AI
- * service's public /health, vercel.json); nothing secret is sent and the answer is ignored.
+ * service's public /health, deployment-config.js); nothing secret is sent and the answer is ignored.
  */
 export function wakeAiService() {
   if (typeof fetch !== "function") return;

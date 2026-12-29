@@ -33,42 +33,46 @@ export const auditDigest = (row, key) =>
   );
 export const chainHash = (key, seq, prev, digest) => mac(key, `${seq}:${prev}:${digest}`);
 // Transactions serialize the counter and entry; no unsafe standalone fallback.
-export async function appendIntegrity(audit, key) {
-  const session = await mongoose.startSession();
-  try {
-    await session.withTransaction(async () => {
-      const counter = await Counter.findOneAndUpdate(
-        { _id: "audit-integrity" },
-        { $inc: { seq: 1 } },
-        { new: true, upsert: true, session },
-      );
-      const seq = counter.seq;
-      const last =
-        seq === 1
-          ? null
-          : await IntegrityEntry.findOne({ seq: seq - 1 })
-              .session(session)
-              .lean();
-      if (seq > 1 && !last) throw new Error("integrity gap");
-      const prev = last?.hash ?? genesis;
-      const digest = auditDigest(audit, key);
-      await IntegrityEntry.create(
-        [{ seq, auditId: audit._id, prev, digest, hash: chainHash(key, seq, prev, digest) }],
-        { session },
-      );
-    });
-  } finally {
-    await session.endSession();
+export async function appendIntegrity(audit, key, session) {
+  if (!session) {
+    return mongoose.connection.transaction((transaction) =>
+      appendIntegrity(audit, key, transaction),
+    );
   }
+  const counter = await Counter.findOneAndUpdate(
+    { _id: "audit-integrity" },
+    { $inc: { seq: 1 } },
+    { new: true, upsert: true, session },
+  );
+  const seq = counter.seq;
+  const last =
+    seq === 1
+      ? null
+      : await IntegrityEntry.findOne({ seq: seq - 1 })
+          .session(session)
+          .lean();
+  if (seq > 1 && !last) throw new Error("integrity gap");
+  const prev = last?.hash ?? genesis;
+  const digest = auditDigest(audit, key);
+  await IntegrityEntry.create(
+    [{ seq, auditId: audit._id, prev, digest, hash: chainHash(key, seq, prev, digest) }],
+    { session },
+  );
 }
 export async function verifyIntegrity(key, checkpoint) {
-  const count = await Counter.findById("audit-integrity").lean();
+  // Read a consistent snapshot, so audit writes concurrent with verification do not look like tampering.
+  return mongoose.connection.transaction((session) => verifySnapshot(key, checkpoint, session), {
+    readConcern: { level: "snapshot" },
+  });
+}
+async function verifySnapshot(key, checkpoint, session) {
+  const count = await Counter.findById("audit-integrity").session(session).lean();
   let seq = 0,
     prev = genesis,
     checkpointMatched = !checkpoint;
   let issue = null;
-  for await (const row of IntegrityEntry.find().sort({ seq: 1 }).lean().cursor()) {
-    const audit = await AuditLog.findById(row.auditId).lean();
+  for await (const row of IntegrityEntry.find().sort({ seq: 1 }).session(session).lean().cursor()) {
+    const audit = await AuditLog.findById(row.auditId).session(session).lean();
     seq++;
     if (
       row.seq !== seq ||
@@ -96,7 +100,7 @@ export async function verifyIntegrity(key, checkpoint) {
       },
       { $match: { entry: { $size: 0 } } },
       { $limit: 1 },
-    ]);
+    ]).session(session);
     if (unlinked.length) issue = { at: seq, reason: "unlinked_audit" };
   }
   if (!issue && (count?.seq ?? 0) !== seq) issue = { at: seq, reason: "counter_mismatch" };

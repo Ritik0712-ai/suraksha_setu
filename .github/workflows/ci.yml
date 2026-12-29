@@ -76,8 +76,28 @@ jobs:
       # Independent release gate; dependency advisories remain failures but do not hide E2E results.
       - run: pip install pip-audit && pip-audit -r requirements.txt
 
+  staging:
+    name: Isolated staging permissions, migration and encrypted backup recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: docker pull mongo:8
+      - run: node e2e/staging-db.js
+        env:
+          STAGING_ARCHIVE: "1"
+
   e2e:
-    name: End-to-end (Playwright, 360 × 640, Hindi)
+    name: End-to-end (Playwright, bilingual mobile/desktop)
     runs-on: ubuntu-latest
     needs: [node, ai]
     timeout-minutes: 25

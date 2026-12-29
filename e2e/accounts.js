@@ -1,8 +1,8 @@
 // Known accounts and ports for the end-to-end tests (created by stack.js; test data only).
 export const PASSWORD = "E2e-pass-123";
-export const API_PORT = 5055;
-export const AI_PORT = 8055;
-export const WEB_PORT = 4173;
+export const API_PORT = Number(process.env.E2E_API_PORT || 5055);
+export const AI_PORT = Number(process.env.E2E_AI_PORT || 8055);
+export const WEB_PORT = Number(process.env.E2E_WEB_PORT || 4173);
 export const INTERNAL_KEY = "e2e-internal-key";
 
 export const ACCOUNTS = {

@@ -1,7 +1,7 @@
 import { Server } from "socket.io";
 import { logger } from "./logger.js";
 import { verifyAccessToken } from "./tokens.js";
-import { assertNativeSession, loadUser } from "../middleware/auth.js";
+import { assertNativeSession, loadUser, onUserInvalidated } from "../middleware/auth.js";
 
 // Rooms (docs/02 §7.4, docs/05 §7.6):
 //   user:<id>  every logged-in user          → notification:new, sos:acknowledged, sos:updated
@@ -18,9 +18,10 @@ function emitterFor(io) {
     toScope(doc, event, payload) {
       const rooms = ["admin"];
       for (const id of ids(doc.jurisdictionAncestors)) {
-        if (event.startsWith("complaint:") && doc.departmentId)
-          rooms.push(`jur:${id}:all`, `jur:${id}:dept:${doc.departmentId}`);
-        else rooms.push(`jur:${id}`);
+        if (event.startsWith("complaint:")) {
+          rooms.push(`jur:${id}:all`);
+          if (doc.departmentId) rooms.push(`jur:${id}:dept:${doc.departmentId}`);
+        } else rooms.push(`jur:${id}`);
       }
       io.to(rooms).emit(event, payload);
     },
@@ -37,6 +38,11 @@ export function createRealtime(httpServer, env) {
     // Long-polling fallback matters on weak rural networks (docs/02 ADR-10).
     transports: ["websocket", "polling"],
   });
+
+  // Revoke sensitive room membership immediately on local account/role/session changes.
+  // The periodic check remains a backstop for database changes outside this process.
+  const unsubscribe = onUserInvalidated((id) => io.in(`user:${id}`).disconnectSockets(true));
+  httpServer.once("close", unsubscribe);
 
   // Handshake auth: same checks as requireAuth (docs/05 §7.4, §7.6).
   io.use(async (socket, next) => {

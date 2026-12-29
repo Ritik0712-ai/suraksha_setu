@@ -190,6 +190,7 @@ export function createAuthService({ env, mailer }) {
         { familyId: session.familyId, revokedAt: null },
         { $set: { revokedAt: now } },
       );
+      invalidateUser(session.userId);
     };
     if (session.revokedAt) {
       // A rotated-out token came back: assume theft and end the whole login.
@@ -250,6 +251,7 @@ export function createAuthService({ env, mailer }) {
       { userId, familyId, channel: "native" },
       { $set: { revokedAt: new Date(), familyRevokedAt: new Date() } },
     );
+    invalidateUser(userId);
   }
 
   async function nativeSessions(userId) {

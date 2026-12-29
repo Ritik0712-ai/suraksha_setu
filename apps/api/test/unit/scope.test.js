@@ -39,6 +39,12 @@ describe("assertInScope (docs/05 §8)", () => {
     ).not.toThrow();
   });
 
+  it("keeps unassigned complaints out of department-specific detail scope", () => {
+    const unassigned = { ...doc, departmentId: null };
+    expect(() => assertInScope(officer([block], phed), unassigned)).toThrow();
+    expect(() => assertInScope(officer([block]), unassigned)).not.toThrow();
+  });
+
   it("treats a null department on the officer as all departments", () => {
     expect(() => assertInScope(officer([block], null), doc)).not.toThrow();
   });

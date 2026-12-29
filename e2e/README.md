@@ -13,7 +13,7 @@ viewport in Hindi — the way a villager uses the app.
 | `sahayak.spec.js`   | A scheme question gets grounded scheme cards; the Panchayat letter flow ends in a printable letter; "bachao" shows the SOS card                                                                             |
 
 Every test also fails on a **Content-Security-Policy violation**: `vite preview` sends the headers
-from `apps/web/vercel.json`, and `tests/helpers.js` watches the browser console.
+from `apps/web/deployment-config.js`, and `tests/helpers.js` watches the browser console.
 
 `npm run screenshots` (config `screenshots.config.js`) uses the same stack to save key screens in
 Hindi and English at phone and desktop sizes into `e2e/screenshots-out/` for the reports.

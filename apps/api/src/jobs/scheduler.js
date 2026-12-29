@@ -6,7 +6,13 @@ import { keepAwakeTick } from "./keepAwake.js";
 import { retainAuditLogs, retainComplaints, retainSos, retainSurveys } from "./retention.js";
 
 /** Background jobs (docs/02 §4.1 node-cron). Runs only in the server process, never in tests. */
-export function startJobs({ realtime, storage, publicUrl, retentionEnabled }) {
+export function startJobs({
+  realtime,
+  storage,
+  publicUrl,
+  retentionEnabled,
+  auditRetentionEnabled = true,
+}) {
   const task = cron.schedule("*/10 * * * *", async () => {
     try {
       const closed = await autoCloseStaleSos({ realtime });
@@ -26,7 +32,7 @@ export function startJobs({ realtime, storage, publicUrl, retentionEnabled }) {
   });
   // Daytime self-ping so Render's free plan doesn't put the API to sleep (keepAwake.js).
   const awake = cron.schedule("*/10 * * * *", () => keepAwakeTick({ publicUrl }));
-  const stopRetention = retentionEnabled ? scheduleRetention(storage) : null;
+  const stopRetention = retentionEnabled ? scheduleRetention(storage, auditRetentionEnabled) : null;
   return () => {
     task.stop();
     uploads.stop();
@@ -35,7 +41,7 @@ export function startJobs({ realtime, storage, publicUrl, retentionEnabled }) {
   };
 }
 
-function scheduleRetention(storage) {
+function scheduleRetention(storage, auditRetentionEnabled) {
   // Run within the usual daytime uptime window on Render.
   const retention = cron.schedule(
     "25 10 * * *",
@@ -54,19 +60,21 @@ function scheduleRetention(storage) {
     { timezone: "Asia/Kolkata", noOverlap: true },
   );
   // Retry on each day of the first week in case the free service slept on the first day.
-  const audit = cron.schedule(
-    "35 10 1-7 * *",
-    async () => {
-      try {
-        logger.info(await retainAuditLogs(), "audit log retention run");
-      } catch (err) {
-        logger.error({ errorType: err.name }, "audit log retention failed");
-      }
-    },
-    { timezone: "Asia/Kolkata", noOverlap: true },
-  );
+  const audit = auditRetentionEnabled
+    ? cron.schedule(
+        "35 10 1-7 * *",
+        async () => {
+          try {
+            logger.info(await retainAuditLogs(), "audit log retention run");
+          } catch (err) {
+            logger.error({ errorType: err.name }, "audit log retention failed");
+          }
+        },
+        { timezone: "Asia/Kolkata", noOverlap: true },
+      )
+    : null;
   return () => {
     retention.stop();
-    audit.stop();
+    audit?.stop();
   };
 }

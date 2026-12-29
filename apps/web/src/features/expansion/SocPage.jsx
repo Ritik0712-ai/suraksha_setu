@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../../api/client.js";
 import { useFeatures } from "./useFeatures.js";
 function Incident({ row, refresh }) {
-  const { t } = useTranslation("expansion");
+  const { t, i18n } = useTranslation("expansion");
   const [note, setNote] = useState(row.note ?? "");
   const [error, setError] = useState(false);
   async function review(state) {
@@ -29,7 +29,8 @@ function Incident({ row, refresh }) {
             {t("soc.count", { count: row.count })}
           </Typography>
           <Typography color="text.secondary">
-            {row.routeFamily} · {new Date(row.lastSeenAt).toLocaleString()} · {row.subject}
+            {row.routeFamily} · {new Date(row.lastSeenAt).toLocaleString(i18n.language)} ·{" "}
+            {row.subject}
           </Typography>
           {row.synthetic && <Alert severity="info">{t("soc.synthetic")}</Alert>}
           <TextField
@@ -78,6 +79,7 @@ export default function SocPage() {
       setError(true);
     }
   }
+  if (features.loading) return <Typography role="status">{t("loading")}</Typography>;
   if (!features.securityOperations) return <Alert severity="info">{t("unavailable")}</Alert>;
   return (
     <Stack spacing={2}>

@@ -15,7 +15,7 @@ import { seedDepartments } from "../apps/api/src/scripts/seedDepartments.js";
 import { seedJurisdictionTree } from "../apps/api/src/scripts/seedJurisdictions.js";
 import { recordSecurityEvent } from "../apps/api/src/modules/security/events.js";
 import { seedSchemes } from "../apps/api/src/scripts/seedSchemes.js";
-import { ACCOUNTS, API_PORT, AI_PORT, INTERNAL_KEY, PASSWORD } from "./accounts.js";
+import { ACCOUNTS, API_PORT, AI_PORT, WEB_PORT, INTERNAL_KEY, PASSWORD } from "./accounts.js";
 
 // Resolve through the API workspace so the stack uses the server's Mongoose instance.
 const fromApi = createRequire(new URL("../apps/api/package.json", import.meta.url));
@@ -96,8 +96,11 @@ const api = spawn(process.execPath, ["apps/api/src/server.js"], {
     JWT_ACCESS_SECRET: "e2e-access-secret",
     REFRESH_TOKEN_PEPPER: "e2e-pepper",
     BCRYPT_COST: "4",
-    CORS_ORIGINS: "http://localhost:4173",
-    PUBLIC_APP_URL: "http://localhost:4173",
+    CORS_ORIGINS: `http://localhost:${WEB_PORT}`,
+    PUBLIC_APP_URL: `http://localhost:${WEB_PORT}`,
+    AI_WAKE_URL: undefined,
+    APP_ENV: "preview",
+    API_BIND_HOST: "127.0.0.1",
     API_PUBLIC_URL: `http://localhost:${API_PORT}`,
     AI_BASE_URL: `http://127.0.0.1:${AI_PORT}`,
     AI_INTERNAL_KEY: INTERNAL_KEY,

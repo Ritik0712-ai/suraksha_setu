@@ -78,6 +78,12 @@ export function createApp({
 
   if (env.EXPANSION_ENABLED) app.use(securityObserver(env));
   const v1 = express.Router();
+  // API payloads can include access credentials, precise locations or personal details.
+  // Prevent browser/shared proxy persistence, including public SOS tracking responses.
+  v1.use((_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
   v1.use("/health", healthRouter({ env, fetchImpl }));
   // Emergency actions must remain available even when other API calls exhaust the budget.
   v1.use("/sos", sosRouter({ env, sos }));

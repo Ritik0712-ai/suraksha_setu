@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { useSession } from "../stores/session.js";
 import { apiError } from "../api/client.js";
+import { complaintsApi } from "../api/endpoints.js";
 
 // Complaints saved on the phone when the network dropped, sent automatically once it is back
 // (the village often has one bar of 2G). Kept in IndexedDB so a photo survives closing the app;
@@ -40,9 +41,10 @@ async function tx(mode, fn) {
     let result;
     Promise.resolve(fn(store)).then((r) => {
       result = r;
-    });
+    }, reject);
     t.oncomplete = () => resolve(result);
     t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error);
   });
 }
 
@@ -57,7 +59,9 @@ async function allItems() {
     const db = await openDb();
     if (!db) return [...memory];
     const store = db.transaction(STORE, "readonly").objectStore(STORE);
-    return await reqToPromise(store.getAll());
+    const stored = await reqToPromise(store.getAll());
+    // A write can fail while reads remain available (for example, quota exhaustion).
+    return [...new Map([...stored, ...memory].map((item) => [item.id, item])).values()];
   } catch {
     return [...memory];
   }
@@ -71,6 +75,7 @@ async function putItem(item) {
       return;
     }
     await tx("readwrite", (store) => store.put(item));
+    memory = memory.filter((x) => x.id !== item.id);
   } catch {
     memory = [...memory.filter((x) => x.id !== item.id), item];
   }
@@ -93,7 +98,7 @@ async function refresh(userId) {
   const mine = (await allItems())
     .filter((x) => x.userId === userId)
     .sort((a, b) => b.savedAt - a.savedAt);
-  useOutbox.setState({ items: mine });
+  if (useSession.getState().user?.id === userId) useOutbox.setState({ items: mine });
   return mine;
 }
 
@@ -126,8 +131,6 @@ export async function discardQueued(userId, id) {
 const isUploadProblem = (e) => e.details?.some?.((d) => d.field === "uploadId");
 
 async function sendOne(item) {
-  // Looked up at send time (the module is already loaded; this also lets tests mock it).
-  const { complaintsApi } = await import("../api/endpoints.js");
   let body = {
     ...item.body,
     clientRequestId: item.body.clientRequestId ?? globalThis.crypto.randomUUID(),
@@ -160,11 +163,11 @@ async function sendOne(item) {
  */
 export async function flushOutbox(userId) {
   if (!userId || useOutbox.getState().sending) return [];
-  const items = (await refresh(userId)).slice().reverse();
-  if (!items.length) return [];
+  // Acquire the lock before any IndexedDB await so simultaneous online events cannot flush twice.
   useOutbox.setState({ sending: true, offline: false });
   const sent = [];
   try {
+    const items = (await refresh(userId)).slice().reverse();
     for (const item of items) {
       if (useSession.getState().user?.id !== userId) break;
       try {
@@ -186,8 +189,8 @@ export async function flushOutbox(userId) {
       }
     }
   } finally {
-    useOutbox.setState({ sending: false });
     await refresh(userId);
+    useOutbox.setState({ sending: false });
   }
   return sent;
 }

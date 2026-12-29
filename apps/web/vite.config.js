@@ -1,7 +1,7 @@
 import { defineConfig, searchForWorkspaceRoot } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
-import { readFileSync } from "node:fs";
+import { deploymentConfig } from "./deployment-config.js";
 import { fileURLToPath } from "node:url";
 
 const shared = fileURLToPath(new URL("../../shared", import.meta.url));
@@ -9,12 +9,12 @@ const shared = fileURLToPath(new URL("../../shared", import.meta.url));
 const apiTarget = process.env.VITE_PROXY_TARGET || "http://localhost:5000";
 
 /**
- * `vite preview` sends the same security headers as Vercel (vercel.json), so the E2E tests run
+ * `vite preview` sends the same security headers as Vercel (deployment-config.js), so the E2E tests run
  * under the production Content-Security-Policy. Locally the API is plain http on another port
  * (photos stored on disk come from there), so localhost is allowed and https upgrades are off.
  */
 function previewHeaders() {
-  const vercel = JSON.parse(readFileSync(new URL("./vercel.json", import.meta.url), "utf8"));
+  const vercel = deploymentConfig({ VERCEL_ENV: "production" });
   const all = vercel.headers.find((h) => h.source === "/(.*)").headers;
   return Object.fromEntries(
     all.map(({ key, value }) => {

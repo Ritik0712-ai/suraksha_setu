@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
 import { useSession } from "../stores/session.js";
+import { refreshSession } from "../api/client.js";
 
 /** "idle" (no socket yet) | "live" | "reconnecting" — for the portal's live indicator (A-04). */
 export const useSocketStatus = create(() => ({ status: "idle" }));
@@ -50,7 +51,14 @@ function open(io, token) {
     // Events may have been missed while offline: let screens refetch (docs/03 A-04).
     if (wasDown) dispatchSocketEvent("socket:reconnected", {});
   });
-  socket.on("disconnect", () => setStatus("reconnecting"));
+  socket.on("disconnect", (reason) => {
+    setStatus("reconnecting");
+    // A server-initiated disconnect does not auto-reconnect in Socket.IO. Obtain a fresh
+    // credential before rejoining rooms; revoked sessions must stay disconnected.
+    if (reason === "io server disconnect" && wantedToken) {
+      refreshSession().catch(() => {});
+    }
+  });
   socket.on("connect_error", (err) => {
     if (err?.message === "TOKEN_EXPIRED") socket.disconnect(); // reconnects after refresh
   });

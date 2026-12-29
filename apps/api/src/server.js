@@ -28,6 +28,7 @@ if (env.MONGODB_URI) {
         storage,
         publicUrl: env.RENDER_EXTERNAL_URL,
         retentionEnabled: env.DATA_RETENTION_ENABLED,
+        auditRetentionEnabled: env.AUDIT_RETENTION_ENABLED,
       }),
     )
     .catch((err) => {
@@ -38,7 +39,7 @@ if (env.MONGODB_URI) {
   logger.warn("MONGODB_URI not set — running without a database");
 }
 
-server.listen(env.PORT, () => logger.info(`API listening on :${env.PORT}`));
+server.listen(env.PORT, env.API_BIND_HOST, () => logger.info(`API listening on :${env.PORT}`));
 
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, () => server.close(() => process.exit(0)));

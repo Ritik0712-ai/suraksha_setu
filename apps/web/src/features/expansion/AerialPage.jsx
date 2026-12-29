@@ -220,6 +220,7 @@ export default function AerialPage() {
       { enableHighAccuracy: true, timeout: 10000 },
     );
   };
+  if (feature.loading) return <Typography role="status">{t("loading")}</Typography>;
   if (!feature.aerialMonitoring) return <Alert severity="info">{t("unavailable")}</Alert>;
   return (
     <Stack spacing={2}>
@@ -351,7 +352,8 @@ export default function AerialPage() {
               <Typography variant="h3">{t("aerial.issues")}</Typography>
               {plan.issues?.map((c) => (
                 <Typography key={c.id}>
-                  {c.complaintNo} · {c.category} · {c.status}
+                  {c.complaintNo} · {t(`complaints:categories.${c.category}`)} ·{" "}
+                  {t(`common:status.${c.status}`)}
                 </Typography>
               ))}
               <Stack direction="row" gap={1} flexWrap="wrap">
@@ -402,7 +404,7 @@ export default function AerialPage() {
                   {saved.observations?.map((o) => (
                     <Stack key={o._id} spacing={1}>
                       <Typography>
-                        {o.note} · {o.source}
+                        {o.note} · {t(`aerial.sources.${o.source}`)}
                       </Typography>
                       <Button
                         disabled={o.reviewed}
@@ -540,7 +542,8 @@ export default function AerialPage() {
                   <Stack key={s.id} spacing={0.5}>
                     <Typography>
                       {s.name[i18n.language] ?? s.name.en} · {s.distanceM} m ({s.minM ?? "?"}–
-                      {s.maxM ?? "?"} m) · {new Date(s.verifiedAt).toLocaleDateString()}
+                      {s.maxM ?? "?"} m) ·{" "}
+                      {new Date(s.verifiedAt).toLocaleDateString(i18n.language)}
                     </Typography>
                     <Button
                       component="a"

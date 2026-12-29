@@ -16,11 +16,7 @@ export function assertInScope(user, doc, { ignoreDepartment = false } = {}) {
   const mine = new Set(ids(user.authority?.jurisdictionIds));
   const inJur = ids(doc.jurisdictionAncestors).some((id) => mine.has(id));
   const officerDept = user.authority?.departmentId ? String(user.authority.departmentId) : null;
-  const inDept =
-    ignoreDepartment ||
-    !officerDept ||
-    !doc.departmentId ||
-    officerDept === String(doc.departmentId);
+  const inDept = ignoreDepartment || !officerDept || officerDept === String(doc.departmentId);
 
   if (!inJur || !inDept) throw new AppError("FORBIDDEN");
 }

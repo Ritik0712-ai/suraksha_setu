@@ -91,6 +91,17 @@ describe("Socket.IO (docs/02 §7.4, docs/05 §7.6)", () => {
     expect(leaked).toBe(false);
   });
 
+  it("disconnects existing sockets as soon as account scope is invalidated", async () => {
+    const j = await seedJurisdictions();
+    const user = await createUser({ jurisdictionId: j.village._id });
+    const socket = socketFor(user);
+    await once(socket, "connect");
+    const disconnected = once(socket, "disconnect");
+    const { invalidateUser } = await import("../../src/middleware/auth.js");
+    invalidateUser(user._id);
+    expect(await disconnected).toBe("io server disconnect");
+  });
+
   it("closes the door on revoked tokens (tokenVersion)", async () => {
     const j = await seedJurisdictions();
     const u = await createUser({ phone: "+919876543210", jurisdictionId: j.village._id });

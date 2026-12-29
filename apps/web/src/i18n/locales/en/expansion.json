@@ -173,7 +173,11 @@
     },
     "sampleImage": "Upload authorized sample image",
     "imageConsent": "I have permission to use this sample without faces or personal details.",
-    "directions": "Open directions in maps"
+    "directions": "Open directions in maps",
+    "sources": {
+      "simulated": "Simulated",
+      "imported": "Authorized import"
+    }
   },
   "priority": {
     "title": "Advisory complaint priority",
@@ -192,5 +196,6 @@
     "mismatch": "Byte mismatch — review required.",
     "unavailable": "Verification unavailable",
     "legacy_unavailable": "No recorded hash"
-  }
+  },
+  "loading": "Loading…"
 }

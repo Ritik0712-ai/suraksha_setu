@@ -101,7 +101,7 @@ Render's free services sleep after 15 minutes without traffic; waking takes abou
   service for traffic from outside Render. A call from our API (also on Render) gets an instant
   502 and the AI service stays asleep (this broke Sahayak on 1 Oct). So opening Sahayak or the
   complaint wizard, and sending a Sahayak message, makes the browser call `/ai-wake`, a Vercel
-  rewrite to the AI service's public `/health` (`apps/web/vercel.json`). A message that finds it
+  rewrite to the AI service's public `/health` (`apps/web/deployment-config.js`). A message that finds it
   still asleep waits for it (up to about 70 s, with a "Sahayak is waking up" note) and then asks
   again. `/api/v1/health` does **not** touch the AI
   service (that would keep it awake all day); use `/api/v1/health?ai=1` to check it.
@@ -130,7 +130,7 @@ Browser ──HTTPS──▶ Vercel (web, apps/web) ──/api/* rewrite──�
 
 To rebuild from scratch: **Atlas → Render → Vercel → wire the URLs → set up the database → smoke
 test.** If Render gives the API a different URL, use it everywhere
-`suraksha-setu-api-jrcl.onrender.com` appears — `apps/web/vercel.json` (rewrite **and**
+`suraksha-setu-api-jrcl.onrender.com` appears — `apps/web/deployment-config.js` (rewrite **and**
 Content-Security-Policy), `.github/workflows/keep-alive.yml` and this file.
 
 ### 2.1 MongoDB Atlas — production (task 7.3)
@@ -170,7 +170,7 @@ Notes: the API has no build step (plain Node ESM), so it starts with `npm run st
    | `VITE_APP_ENV` | `production` / `preview` |
    | `HUSKY` | `0` |
 
-3. `apps/web/vercel.json` does the rest: `/api/*` → Render (so the refresh cookie is first-party, docs/02 §6.2), SPA fallback, security headers (HSTS, CSP, frame-deny), long-lived caching for hashed `/assets/*` and `no-cache` for the service worker.
+3. `apps/web/deployment-config.js` does the rest: `/api/*` → Render (so the refresh cookie is first-party, docs/02 §6.2), SPA fallback, security headers (HSTS, CSP, frame-deny), long-lived caching for hashed `/assets/*` and `no-cache` for the service worker.
 4. **Content-Security-Policy (SEC-09):** allows only our origin, the Render API (https + wss), Cloudinary images, OpenStreetMap tiles and Google Fonts. `script-src` is `'self'` only (no inline or eval); `style-src` keeps `'unsafe-inline'` because MUI injects its styles at runtime. The E2E tests serve the build with the same headers and fail on any CSP violation, so a new external host has to be added here on purpose.
 
 ### 2.4 Wire the URLs together
@@ -278,3 +278,43 @@ git push origin v0.1.0
 
 Then GitHub → Releases → draft a release from the tag with the changelog section. CNN models are
 released separately (`ml/README.md`) because their tags carry the model version.
+
+## 4. Multidisciplinary expansion staging and release rehearsal
+
+The feature branch uses disposable data. The existing production `main` deployment remains the baseline until the owner approves a release. Do not point a preview at the production MongoDB, AI service, Cloudinary account or email relay.
+
+### Isolated local staging
+
+From the monorepo root, install the existing Node and Python requirements, then run:
+
+```bash
+node e2e/staging-db.js
+npm run e2e
+```
+
+The database rehearsal generates random credentials and keys, enables authentication on a disposable MongoDB replica set, creates restricted app/AI/backup users and verifies allowed/denied operations. It runs the actual protection migration in dry-run, encryption, idempotent retry, rotation and rollback modes and compares a restored synthetic snapshot against the trusted audit checkpoint. On Linux CI, `STAGING_ARCHIVE=1 node e2e/staging-db.js` also runs `mongodump`, GPG AES-256 encryption/decryption and `mongorestore` using the same MongoDB Docker image as the nightly backup. Only synthetic databases created by the script can be targeted. The temporary database and archive are removed following the test.
+
+For a reusable local web/API/AI stack, run `node e2e/stack.js` and `VITE_PROXY_TARGET=http://localhost:5055 npm run dev:web -- --port 4173` in separate terminals. It uses synthetic accounts in `e2e/accounts.js`, a tiny test classifier and offline fake LLM. `E2E_API_PORT`, `E2E_AI_PORT`, `E2E_WEB_PORT` choose alternate ports when needed. Set `E2E_PYTHON` to the installed Python executable. Do not use personal phone numbers or initiate external call/SMS intents. The API binds to loopback in this stack.
+
+### Hosted preview (free tier only)
+
+Use a separate Atlas project/cluster with a synthetic database and dedicated Render free services only if the existing free allowance permits it. Atlas dashboard access currently requires reauthentication. Until an isolated database is available, rely on local and CI staging. Vercel programmatic configuration (`apps/web/vercel.js` and `deployment-config.js`) uses the production routes only for a production deployment. Preview has no API or AI proxy until deployment-specific `STAGING_API_ORIGIN` and `STAGING_AI_ORIGIN` are set to distinct HTTPS staging services. Set preview-only `VITE_SOCKET_URL` to the staging API origin; keep `VITE_API_BASE=/api/v1` for first-party refresh cookies. Check the preview's `/api/v1/health` before signing in, then verify `/features` against staging. Never copy production integration credentials to it.
+
+Configure the isolated API with `APP_ENV=preview`, `EXPANSION_ENABLED=1`, a named synthetic `MONGODB_URI`, strong independent JWT and refresh secrets, an independent `AI_INTERNAL_KEY`, `DATA_ENCRYPTION_KEYS` (versioned JSON with 64-hex-character keys), `DATA_ENCRYPTION_ACTIVE_KEY`, and `AUDIT_INTEGRITY_KEY` (32+ characters). Set `PUBLIC_APP_URL`, `CORS_ORIGINS`, `AI_BASE_URL` and `API_PUBLIC_URL` to staging addresses. Leave all external mail, billing and production storage credentials absent. `PLACES_DAILY_LIMIT=0`. Use authorized sample files only. Keep `STAFF_MFA_REQUIRED=0` while staged staff enroll, verify recovery codes and revoke their old sessions, then enable it. Production expansion refuses to start without encryption and integrity keys.
+
+Use a maintenance account for migrations/index creation and separate application roles. The staged app role grants find/insert/update/remove only on declared operational collections, and find/insert on `audit_logs` and `integrity_entries`. The AI role grants find only on `schemes`; the backup role grants read on the named database. Verify all deny cases from a separate connection. For insert-only audit collections, set `AUDIT_RETENTION_ENABLED=0` and schedule supervised legacy retention under the maintenance identity. Chained records require a trusted archival/checkpoint procedure before deletion; the online retention job skips them and logs an archival-required count. Never call `syncIndexes` with the runtime role. Use a newly generated audit checkpoint stored outside the database; retain its key securely outside both database and backup artifacts.
+
+### Reversible encryption migration and release checks
+
+Use a maintenance account and explicitly set `MONGODB_URI` with the intended database. Export the existing keyring to the process securely. No secrets or plaintext values are printed. Start with the dry run, inspect only counts, then use `--apply` in a reviewed maintenance window:
+
+```bash
+npm run db:protect -w apps/api -- --database SURAKSHA_STAGING --direction encrypt
+npm run db:protect -w apps/api -- --database SURAKSHA_STAGING --direction encrypt --apply
+npm run db:protect -w apps/api -- --database SURAKSHA_STAGING --direction rotate --apply
+npm run db:protect -w apps/api -- --database SURAKSHA_STAGING --direction decrypt --apply
+```
+
+`rotate` uses the active version while retaining older keys until all complaint and staff MFA envelopes have been verified. `decrypt` rolls back only complaint phone encryption for compatibility with the pre-expansion release. Do it only inside the reviewed rollback window with backup protection. The CLI checks the exact database name and uses compare-and-set updates; concurrent edits are counted as conflicts. Run it again after resolving conflicts. `STAFF_MFA_REQUIRED` must be disabled before downgrading and staff sessions revoked. Do not expose MFA recovery codes or plaintext in backups or logs.
+
+Prior to production approval, complete the provider-specific role/key/backup checks, verify encrypted archive recovery and checkpoint, and confirm the nightly backup secrets are present. Render environment key-name inventory was accessible on 29 Dec 2026; new expansion keys were absent, and `DB_BOOTSTRAP`/`BOOTSTRAP_ADMINS` names were still present (values were not read). Confirm bootstrap is disabled and remove the credential value after provisioning. `gh secret list` returned no repository secrets. No live configuration was changed.

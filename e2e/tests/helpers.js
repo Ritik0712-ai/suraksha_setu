@@ -4,7 +4,7 @@ import { expect, test as base } from "@playwright/test";
 import { ACCOUNTS, CONTEXT, PASSWORD, WEB_PORT, local } from "../accounts.js";
 
 // Every page runs under the production Content-Security-Policy (vite preview sends the headers
-// from apps/web/vercel.json). A blocked script, style, image or request fails the test.
+// from apps/web/deployment-config.js). A blocked script, style, image or request fails the test.
 const cspViolations = [];
 
 /** Records CSP violations reported by the browser on this page. */

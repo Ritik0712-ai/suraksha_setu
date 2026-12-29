@@ -11,9 +11,26 @@ import { aiWakeUrl } from "../lib/aiClient.js";
 export function healthRouter({ env, fetchImpl = fetch }) {
   const router = Router();
 
+  let aiCheck = null;
+  let checkedAt = 0;
+  let lastAi = "unchecked";
+  function cachedAi() {
+    if (aiCheck) return aiCheck;
+    if (Date.now() - checkedAt < 10_000) return Promise.resolve(lastAi);
+    aiCheck = checkAi(env, fetchImpl)
+      .then((status) => {
+        lastAi = status;
+        checkedAt = Date.now();
+        return status;
+      })
+      .finally(() => {
+        aiCheck = null;
+      });
+    return aiCheck;
+  }
   router.get("/", async (req, res) => {
     const db = dbStatus();
-    const ai = req.query.ai === "1" ? await checkAi(env, fetchImpl) : "unchecked";
+    const ai = req.query.ai === "1" ? await cachedAi() : "unchecked";
     res.status(db === "up" ? 200 : 503).json({ status: db === "up" ? "ok" : "degraded", db, ai });
   });
 
@@ -25,6 +42,7 @@ async function checkAi(env, fetchImpl) {
   try {
     const r = await fetchImpl(`${env.AI_BASE_URL}/internal/health`, {
       headers: { "X-Internal-Key": env.AI_INTERNAL_KEY ?? "" },
+      redirect: "error",
       signal: AbortSignal.timeout(3000),
     });
     if (r.ok) return "up";
@@ -33,6 +51,7 @@ async function checkAi(env, fetchImpl) {
   }
   // Asleep: Render only wakes it for outside traffic, so ask through the web app's rewrite.
   const wakeUrl = aiWakeUrl(env);
-  if (wakeUrl) fetchImpl(wakeUrl, { signal: AbortSignal.timeout(60_000) }).catch(() => {});
+  if (wakeUrl)
+    fetchImpl(wakeUrl, { redirect: "error", signal: AbortSignal.timeout(60_000) }).catch(() => {});
   return "down";
 }

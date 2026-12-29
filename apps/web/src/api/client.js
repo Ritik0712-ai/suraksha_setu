@@ -16,9 +16,11 @@ const lang = () => i18n.resolvedLanguage || "hi";
 api.interceptors.request.use((config) => {
   const session = useSession.getState();
   if (config.expectedUserId && session.user?.id !== config.expectedUserId)
-    throw new Error("account changed");
+    throw new axios.CanceledError("account changed");
+  if (session.accessToken && session.user?.id) config.expectedUserId ??= session.user.id;
   const token = session.accessToken;
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  else delete config.headers.Authorization;
   config.headers["Accept-Language"] = lang();
   return config;
 });
@@ -28,13 +30,24 @@ let refreshing = null;
 /** POST /auth/refresh once, even if many requests ask at the same time. */
 export function refreshSession() {
   if (!refreshing) {
+    const before = useSession.getState();
     refreshing = axios
       .post(`${API_BASE}/auth/refresh`, null, {
         withCredentials: true,
+        timeout: 20000,
         headers: { "Accept-Language": lang() },
       })
       .then((res) => {
-        useSession.getState().setSession(res.data.data);
+        const now = useSession.getState();
+        if (
+          now.accessToken !== before.accessToken ||
+          now.user?.id !== before.user?.id ||
+          now.status !== before.status
+        )
+          throw new axios.CanceledError("session changed during refresh");
+        if (before.user && res.data.data.user.id !== before.user.id)
+          throw new axios.CanceledError("refresh account changed");
+        now.setSession(res.data.data);
         return res.data.data;
       })
       .finally(() => {
@@ -46,11 +59,15 @@ export function refreshSession() {
 
 api.interceptors.response.use(
   (res) => {
+    if (res.config.expectedUserId && useSession.getState().user?.id !== res.config.expectedUserId)
+      throw new axios.CanceledError("account changed");
     useNetwork.getState().requestOk();
     return res;
   },
   async (error) => {
     const { config, response } = error;
+    if (config?.expectedUserId && useSession.getState().user?.id !== config.expectedUserId)
+      throw new axios.CanceledError("account changed");
     if (!response) {
       if (!axios.isCancel(error)) useNetwork.getState().requestFailed();
       throw error;
@@ -65,8 +82,12 @@ api.interceptors.response.use(
         try {
           await refreshSession();
           return api(config);
-        } catch {
-          useSession.getState().expire();
+        } catch (refreshError) {
+          if (
+            !axios.isCancel(refreshError) &&
+            useSession.getState().user?.id === config.expectedUserId
+          )
+            useSession.getState().expire();
           throw error;
         }
       }

@@ -1,3 +1,4 @@
+import axios from "axios";
 import { authApi } from "../../api/endpoints.js";
 import { refreshSession } from "../../api/client.js";
 import { queryClient } from "../../lib/queryClient.js";
@@ -19,6 +20,7 @@ export async function bootstrapSession() {
     clearInterval(retryTimer);
     retryTimer = null;
   } catch (err) {
+    if (axios.isCancel(err)) return;
     const profile = cachedProfile();
     if (unreachable(err) && profile?.role === "citizen") {
       useSession.getState().setOffline(profile);
