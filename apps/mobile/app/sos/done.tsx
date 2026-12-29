@@ -7,7 +7,7 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Screen } from "@/components/Screen";
 import { useSession } from "@/stores/session";
-import { colors, spacing } from "@/theme/tokens";
+import { spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { openSmsIntent } from "@/utils/device";
 
@@ -15,6 +15,7 @@ export default function SosDoneScreen() {
   const { t } = useTranslation(["sos", "common"]);
   const router = useRouter();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const user = useSession((s) => s.user);
   const { recipients } = useLocalSearchParams<{ recipients?: string }>();
 
@@ -25,11 +26,11 @@ export default function SosDoneScreen() {
     <Screen title={t("done.title", { ns: "sos" })}>
       <Card>
         <View style={styles.center}>
-          <MaterialIcons name="check-circle" size={64} color={colors.green700} />
-          <Text style={[typo.h2, { color: colors.green700, textAlign: "center" }]}>
+          <MaterialIcons name="check-circle" size={64} color={c.green700} />
+          <Text style={[typo.h2, { color: c.green700, textAlign: "center" }]}>
             {t("done.title", { ns: "sos" })}
           </Text>
-          <Text style={[typo.body, { color: colors.ink600, textAlign: "center" }]}>
+          <Text style={[typo.body, { color: c.ink600, textAlign: "center" }]}>
             {t("done.tellContacts", { ns: "sos" })}
           </Text>
         </View>

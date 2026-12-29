@@ -12,13 +12,14 @@ import { env } from "@/config/env";
 import { pickLocalized } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 import { isStaffUser, useSession } from "@/stores/session";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function PortalOverviewScreen() {
   const { t } = useTranslation(["portal", "mobile", "common"]);
   const router = useRouter();
   const typo = useScaledTypography();
+  const tc = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const user = useSession((s) => s.user);
   const staff = isStaffUser(user);
@@ -69,7 +70,7 @@ export default function PortalOverviewScreen() {
           onPress={() => router.push("/(tabs)/profile")}
           style={styles.headerProfileBtn}
         >
-          <MaterialIcons name="person" size={20} color={colors.white} />
+          <MaterialIcons name="person" size={20} color={tc.white} />
         </Pressable>
       }
     >
@@ -94,22 +95,22 @@ export default function PortalOverviewScreen() {
         <KpiBox
           label={lang === "hi" ? "खुली शिकायतें" : "Open complaints"}
           value={String(ov?.kpis.openComplaints ?? "—")}
-          color={colors.navy700}
+          color={tc.navy700}
         />
         <KpiBox
           label={lang === "hi" ? "सक्रिय SOS" : "Active SOS"}
           value={String(ov?.kpis.activeSos ?? "—")}
-          color={colors.sos}
+          color={tc.sos}
         />
         <KpiBox
           label={lang === "hi" ? "इस सप्ताह हल" : "Resolved (7d)"}
           value={String(ov?.kpis.resolvedThisWeek ?? "—")}
-          color={colors.green700}
+          color={tc.green700}
         />
         <KpiBox
           label={lang === "hi" ? "औसत समय (दिन)" : "Avg days"}
           value={ov?.kpis.avgResolutionDays != null ? String(ov.kpis.avgResolutionDays) : "—"}
-          color={colors.saffron700}
+          color={tc.saffron700}
         />
       </View>
 
@@ -157,11 +158,11 @@ export default function PortalOverviewScreen() {
 
       {/* Oldest waiting complaints */}
       <Card>
-        <Text style={[typo.h3, { color: colors.navy900 }]}>
+        <Text style={[typo.h3, { color: tc.navy900 }]}>
           {lang === "hi" ? "तुरंत कार्यवाही हेतु शिकायतें" : "Oldest waiting complaints"}
         </Text>
         {(ov?.needsAction ?? []).length === 0 ? (
-          <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
+          <Text style={[typo.bodySmall, { color: tc.ink600 }]}>
             {lang === "hi" ? "कोई लंबित शिकायत नहीं।" : "No waiting complaints in scope."}
           </Text>
         ) : (
@@ -169,13 +170,13 @@ export default function PortalOverviewScreen() {
             <Pressable
               key={item.id}
               onPress={() => router.push(`/portal/complaint/${item.id}`)}
-              style={styles.waitRow}
+              style={[styles.waitRow, { borderTopColor: tc.lineSoft }]}
             >
               <View style={{ flex: 1 }}>
-                <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
+                <Text style={[typo.bodyStrong, { color: tc.navy900 }]}>
                   {item.complaintNo} · {item.category.replace(/_/g, " ")}
                 </Text>
-                <Text style={[typo.caption, { color: colors.ink600 }]}>
+                <Text style={[typo.caption, { color: tc.ink600 }]}>
                   {pickLocalized(item.village, lang)} {item.landmark ? `· ${item.landmark}` : ""}
                 </Text>
               </View>
@@ -192,10 +193,11 @@ export default function PortalOverviewScreen() {
 
 function KpiBox({ label, value, color }: { label: string; value: string; color: string }) {
   const typo = useScaledTypography();
+  const tc = useThemeColors();
   return (
-    <View style={styles.kpiBox}>
+    <View style={[styles.kpiBox, { backgroundColor: tc.card, borderColor: tc.lineSoft }]}>
       <Text style={[typo.h1, { color }]}>{value}</Text>
-      <Text style={[typo.caption, { color: colors.ink600 }]}>{label}</Text>
+      <Text style={[typo.caption, { color: tc.ink600 }]}>{label}</Text>
     </View>
   );
 }
@@ -208,10 +210,8 @@ const styles = StyleSheet.create({
   },
   kpiBox: {
     width: "48%",
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: radii.md,
+        borderWidth: 1,
+        borderRadius: radii.md,
     padding: spacing.md,
     gap: 4,
   },
@@ -228,8 +228,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: colors.lineSoft,
-    gap: spacing.sm,
+        gap: spacing.sm,
   },
   headerProfileBtn: {
     width: 38,

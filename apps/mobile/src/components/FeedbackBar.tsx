@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { feedbackApi } from "@/api/endpoints";
 import { useSession } from "@/stores/session";
-import { colors, radii, spacing, touchTargets } from "@/theme/tokens";
+import { radii, spacing, touchTargets, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export function FeedbackBar({
@@ -16,6 +16,7 @@ export function FeedbackBar({
 }) {
   const { t } = useTranslation("common");
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const status = useSession((s) => s.status);
   const [voted, setVoted] = useState<boolean | null>(null);
 
@@ -29,30 +30,30 @@ export function FeedbackBar({
   if (voted !== null) {
     return (
       <View style={styles.thanks}>
-        <MaterialIcons name="check-circle" size={18} color={colors.green700} />
-        <Text style={[typo.caption, { color: colors.green700 }]}>{t("feedback.thanks")}</Text>
+        <MaterialIcons name="check-circle" size={18} color={c.green700} />
+        <Text style={[typo.caption, { color: c.green700 }]}>{t("feedback.thanks")}</Text>
       </View>
     );
   }
 
   return (
     <View style={styles.row}>
-      <Text style={[typo.caption, { color: colors.ink600, flex: 1 }]}>{t("feedback.question")}</Text>
+      <Text style={[typo.caption, { color: c.ink600, flex: 1 }]}>{t("feedback.question")}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("feedback.yes")}
         onPress={() => submit(true)}
-        style={styles.btn}
+        style={[styles.btn, { borderColor: c.lineSoft, backgroundColor: c.card }]}
       >
-        <MaterialIcons name="thumb-up" size={18} color={colors.green700} />
+        <MaterialIcons name="thumb-up" size={18} color={c.green700} />
       </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("feedback.no")}
         onPress={() => submit(false)}
-        style={styles.btn}
+        style={[styles.btn, { borderColor: c.lineSoft, backgroundColor: c.card }]}
       >
-        <MaterialIcons name="thumb-down" size={18} color={colors.ink600} />
+        <MaterialIcons name="thumb-down" size={18} color={c.ink600} />
       </Pressable>
     </View>
   );
@@ -70,8 +71,6 @@ const styles = StyleSheet.create({
     minHeight: touchTargets.min - 4,
     borderRadius: radii.sm,
     borderWidth: 1,
-    borderColor: colors.lineSoft,
-    backgroundColor: colors.white,
     alignItems: "center",
     justifyContent: "center",
   },

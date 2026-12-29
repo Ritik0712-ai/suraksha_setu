@@ -1,5 +1,7 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import { CameraView, useCameraPermissions } from "expo-camera";
+import { Camera, CameraView, useCameraPermissions } from "expo-camera";
+import * as ImagePicker from "expo-image-picker";
+import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
@@ -19,7 +21,7 @@ import {
 import { usePreferences } from "@/stores/preferences";
 import { useSession } from "@/stores/session";
 import { showToast } from "@/stores/toast";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { openDialer, openExternalUrlManually } from "@/utils/device";
 
@@ -30,7 +32,9 @@ const SYNTHETIC_BENIGN_SAMPLE = "https://pmkisan.gov.in/";
 
 export default function CyberCentreScreen() {
   const { t } = useTranslation(["mobile", "common"]);
+  const router = useRouter();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const user = useSession((s) => s.user);
   const canUseCyberApi = env.flags.cyberApi && !env.useMocks;
@@ -43,6 +47,7 @@ export default function CyberCentreScreen() {
   const [checkingServer, setCheckingServer] = useState(false);
   const [feedbackSent, setFeedbackSent] = useState<boolean | null>(null);
   const [qrScanned, setQrScanned] = useState<string | null>(null);
+  const [decodingImage, setDecodingImage] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
 
   const runAnalysis = (text: string, kind: "link" | "message" | "qr" = "message") => {
@@ -82,6 +87,31 @@ export default function CyberCentreScreen() {
       showToast(t("cyber.feedbackThanks", { ns: "mobile" }), "success");
     } catch (err) {
       showToast(normalizeApiError(err).message || t("states.serverError", { ns: "common" }), "error");
+    }
+  };
+
+  const decodeQrFromGallery = async () => {
+    setDecodingImage(true);
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: false,
+        quality: 1,
+      });
+      if (picked.canceled || !picked.assets[0]?.uri) return;
+      const uri = picked.assets[0].uri;
+      const results = await Camera.scanFromURLAsync(uri, ["qr"]);
+      const data = results?.[0]?.data;
+      if (!data) {
+        showToast(t("cyber.qrImageNotFound", { ns: "mobile" }), "warning");
+        return;
+      }
+      setQrScanned(data.slice(0, MAX_CYBER_INPUT_LENGTH));
+      showToast(t("cyber.qrDecoded", { ns: "mobile" }), "success");
+    } catch {
+      showToast(t("cyber.qrImageError", { ns: "mobile" }), "error");
+    } finally {
+      setDecodingImage(false);
     }
   };
 
@@ -172,7 +202,7 @@ export default function CyberCentreScreen() {
                   tone={verdictStyle(result.verdict).tone}
                   label={t(`cyber.verdict.${result.verdict}`, { ns: "mobile" })}
                 />
-                <Text style={[typo.caption, { color: colors.ink600 }]}>
+                <Text style={[typo.caption, { color: c.ink600 }]}>
                   {t("cyber.confidence", {
                     ns: "mobile",
                     pct: result.confidencePct,
@@ -185,21 +215,23 @@ export default function CyberCentreScreen() {
               </View>
 
               {result.normalizedDomain ? (
-                <View style={styles.domainBox}>
-                  <Text style={[typo.caption, { color: colors.ink600 }]}>
+                <View
+                  style={[styles.domainBox, { backgroundColor: c.canvas, borderColor: c.lineSoft }]}
+                >
+                  <Text style={[typo.caption, { color: c.ink600 }]}>
                     {t("cyber.normalizedDomain", { ns: "mobile" })}
                   </Text>
-                  <Text selectable style={[typo.bodyStrong, { color: colors.navy900 }]}>
+                  <Text selectable style={[typo.bodyStrong, { color: c.navy900 }]}>
                     {result.normalizedDomain}
                   </Text>
                 </View>
               ) : null}
 
-              <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
+              <Text style={[typo.bodyStrong, { color: c.navy900 }]}>
                 {t("cyber.findingsTitle", { ns: "mobile" })}
               </Text>
               {result.findings.length === 0 ? (
-                <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
+                <Text style={[typo.bodySmall, { color: c.ink600 }]}>
                   {t("cyber.noFindings", { ns: "mobile" })}
                 </Text>
               ) : (
@@ -213,7 +245,7 @@ export default function CyberCentreScreen() {
                 ))
               )}
 
-              <Text style={[typo.caption, { color: colors.ink500 }]}>
+              <Text style={[typo.caption, { color: c.ink500 }]}>
                 {t("cyber.neverAutoOpen", { ns: "mobile" })}
               </Text>
 
@@ -228,7 +260,13 @@ export default function CyberCentreScreen() {
                   />
                   {serverResult ? (
                     <Notice
-                      kind={serverResult.verdict === "suspicious" ? "error" : serverResult.verdict === "lower_risk" ? "success" : "info"}
+                      kind={
+                        serverResult.verdict === "suspicious"
+                          ? "error"
+                          : serverResult.verdict === "lower_risk"
+                            ? "success"
+                            : "info"
+                      }
                       title={`${t("cyber.modeApi", { ns: "mobile" })} (v${serverResult.version})`}
                       body={`${serverResult.verdict.toUpperCase()} · score ${serverResult.indicatorScore} · ${serverResult.signals.map((s) => s.id).join(", ") || "no signals"}`}
                     />
@@ -244,7 +282,7 @@ export default function CyberCentreScreen() {
                       />
                       <Button
                         label={t("cyber.helpfulNo", { ns: "mobile" })}
-                        variant={feedbackSent === false ? "dangerOutlined" : "ghost"}
+                        variant={feedbackSent === false ? "secondary" : "ghost"}
                         compact
                         onPress={() => sendFeedback(false)}
                         style={{ flex: 1 }}
@@ -263,23 +301,15 @@ export default function CyberCentreScreen() {
         <Card>
           <Notice kind="info" body={t("cyber.qrHint", { ns: "mobile" })} />
 
-          {!permission?.granted ? (
+          {qrScanned ? (
             <View style={{ gap: spacing.sm }}>
-              <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
-                {t("cyber.qrCameraDenied", { ns: "mobile" })}
-              </Text>
-              <Button
-                label={t("permissions.allow", { ns: "mobile" })}
-                onPress={() => requestPermission()}
-              />
-            </View>
-          ) : qrScanned ? (
-            <View style={{ gap: spacing.sm }}>
-              <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
+              <Text style={[typo.bodyStrong, { color: c.navy900 }]}>
                 {t("cyber.qrDecoded", { ns: "mobile" })}
               </Text>
-              <View style={styles.domainBox}>
-                <Text selectable style={[typo.bodySmall, { color: colors.ink900 }]}>
+              <View
+                style={[styles.domainBox, { backgroundColor: c.canvas, borderColor: c.lineSoft }]}
+              >
+                <Text selectable style={[typo.bodySmall, { color: c.ink900 }]}>
                   {qrScanned}
                 </Text>
               </View>
@@ -302,17 +332,40 @@ export default function CyberCentreScreen() {
               </View>
             </View>
           ) : (
-            <View style={styles.cameraWrap}>
-              <CameraView
-                style={StyleSheet.absoluteFill}
-                barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-                onBarcodeScanned={({ data }) => {
-                  if (data && !qrScanned) {
-                    setQrScanned(data.slice(0, MAX_CYBER_INPUT_LENGTH));
-                  }
-                }}
+            <View style={{ gap: spacing.md }}>
+              {!permission?.granted ? (
+                <View style={{ gap: spacing.sm }}>
+                  <Text style={[typo.bodySmall, { color: c.ink600 }]}>
+                    {t("cyber.qrCameraDenied", { ns: "mobile" })}
+                  </Text>
+                  <Button
+                    label={t("permissions.allow", { ns: "mobile" })}
+                    onPress={() => requestPermission()}
+                  />
+                </View>
+              ) : (
+                <View style={styles.cameraWrap}>
+                  <CameraView
+                    style={StyleSheet.absoluteFill}
+                    barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+                    onBarcodeScanned={({ data }) => {
+                      if (data && !qrScanned) {
+                        setQrScanned(data.slice(0, MAX_CYBER_INPUT_LENGTH));
+                      }
+                    }}
+                  />
+                  <View style={[styles.qrFrame, { borderColor: c.saffron500 }]} />
+                </View>
+              )}
+
+              <Button
+                label={t("cyber.qrFromGalleryBtn", { ns: "mobile" })}
+                variant="outlined"
+                compact
+                loading={decodingImage}
+                icon={<MaterialIcons name="photo-library" size={18} color={c.navy700} />}
+                onPress={decodeQrFromGallery}
               />
-              <View style={styles.qrFrame} />
             </View>
           )}
         </Card>
@@ -322,13 +375,13 @@ export default function CyberCentreScreen() {
       {tab === "learn" ? (
         <>
           <Card>
-            <Text style={[typo.h3, { color: colors.sos }]}>
+            <Text style={[typo.h3, { color: c.sosText }]}>
               {t("cyber.reportTitle", { ns: "mobile" })}
             </Text>
             <Button
               label={t("cyber.report1930", { ns: "mobile" })}
               variant="danger"
-              icon={<MaterialIcons name="call" size={22} color={colors.white} />}
+              icon={<MaterialIcons name="call" size={22} color={c.white} />}
               onPress={() => openDialer("1930")}
             />
             <Button
@@ -337,21 +390,28 @@ export default function CyberCentreScreen() {
               compact
               onPress={() => openExternalUrlManually("https://cybercrime.gov.in")}
             />
-            <Text style={[typo.caption, { color: colors.ink600 }]}>
+            <Button
+              label={t("guides.title", { ns: "mobile" })}
+              variant="ghost"
+              compact
+              icon={<MaterialIcons name="menu-book" size={18} color={c.navy700} />}
+              onPress={() => router.push("/safety-guides" as never)}
+            />
+            <Text style={[typo.caption, { color: c.ink600 }]}>
               {t("cyber.reportNote", { ns: "mobile" })}
             </Text>
           </Card>
 
           <Card>
-            <Text style={[typo.h3, { color: colors.navy900 }]}>
+            <Text style={[typo.h3, { color: c.navy900 }]}>
               {t("cyber.lessonsTitle", { ns: "mobile" })}
             </Text>
             {(["otp", "kyc", "qr", "lookalike"] as const).map((key) => (
-              <View key={key} style={styles.lessonItem}>
-                <Text style={[typo.bodyStrong, { color: colors.navy700 }]}>
+              <View key={key} style={[styles.lessonItem, { borderTopColor: c.lineSoft }]}>
+                <Text style={[typo.bodyStrong, { color: c.navy700 }]}>
                   {t(`cyber.lessons.${key}.title`, { ns: "mobile" })}
                 </Text>
-                <Text style={[typo.bodySmall, { color: colors.ink900 }]}>
+                <Text style={[typo.bodySmall, { color: c.ink900 }]}>
                   {t(`cyber.lessons.${key}.body`, { ns: "mobile" })}
                 </Text>
               </View>
@@ -378,9 +438,7 @@ const styles = StyleSheet.create({
   domainBox: {
     padding: spacing.md,
     borderRadius: radii.sm,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.lineSoft,
   },
   cameraWrap: {
     height: 260,
@@ -394,13 +452,11 @@ const styles = StyleSheet.create({
     width: 170,
     height: 170,
     borderWidth: 3,
-    borderColor: colors.saffron500,
     borderRadius: radii.md,
   },
   lessonItem: {
     paddingTop: spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: colors.lineSoft,
     gap: 4,
   },
 });

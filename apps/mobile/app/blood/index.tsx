@@ -12,7 +12,7 @@ import { CONSTANTS, type BloodGroup } from "@/config/constants";
 import { pickLocalized } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 import { showToast } from "@/stores/toast";
-import { colors, spacing } from "@/theme/tokens";
+import { spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { openDialer } from "@/utils/device";
 import { formatDistance } from "@/utils/geo";
@@ -21,6 +21,7 @@ export default function BloodSearchScreen() {
   const { t } = useTranslation(["blood", "common"]);
   const router = useRouter();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const lang = usePreferences((s) => s.language);
 
   const [bloodGroup, setBloodGroup] = useState<BloodGroup>("O+");
@@ -106,13 +107,13 @@ export default function BloodSearchScreen() {
           return (
             <Card key={d.id}>
               <View style={styles.rowBetween}>
-                <Text style={[typo.h3, { color: colors.navy900 }]}>{d.displayName}</Text>
+                <Text style={[typo.h3, { color: c.navy900 }]}>{d.displayName}</Text>
                 <StatusBadge tone="red" label={d.bloodGroup} />
               </View>
-              <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
+              <Text style={[typo.bodySmall, { color: c.ink600 }]}>
                 {pickLocalized(d.village, lang)} · {formatDistance(d.distanceM, lang)}
               </Text>
-              <Text style={[typo.bodyStrong, { color: colors.ink900 }]}>
+              <Text style={[typo.bodyStrong, { color: c.ink900 }]}>
                 {phone || d.maskedPhone || "XX-XXXX-XXXX"}
               </Text>
               {phone ? (

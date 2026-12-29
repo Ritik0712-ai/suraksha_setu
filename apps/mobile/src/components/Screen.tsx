@@ -8,7 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { env } from "@/config/env";
 import { isOfflineNow, useNetwork } from "@/stores/network";
 import { usePreferences } from "@/stores/preferences";
-import { colors, radii, spacing, touchTargets } from "@/theme/tokens";
+import { radii, spacing, touchTargets, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { openDialer } from "@/utils/device";
 
@@ -40,6 +40,7 @@ export function Screen({
   const segments = useSegments();
   const insets = useSafeAreaInsets();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const setLanguage = usePreferences((s) => s.setLanguage);
   const textSize = usePreferences((s) => s.textSize);
@@ -48,11 +49,11 @@ export function Screen({
 
   const inTabs = segments[0] === "(tabs)";
   const topInsetColor = showEmergencyBar
-    ? colors.sosDark
+    ? c.sosDark
     : showHeader
-      ? colors.navy700
-      : colors.surface;
-  const darkTop = showEmergencyBar || showHeader;
+      ? c.headerBg
+      : c.canvas;
+  const darkTop = showEmergencyBar || showHeader || c.isDark;
   const bottomPad = inTabs ? spacing.xxl : spacing.xxl + insets.bottom;
 
   const handleBack = () => {
@@ -72,11 +73,11 @@ export function Screen({
     <View style={styles.inner}>
       {title ? (
         <View style={styles.titleBlock}>
-          <Text accessibilityRole="header" style={[typo.h1, { color: colors.navy900 }]}>
+          <Text accessibilityRole="header" style={[typo.h1, { color: c.navy900 }]}>
             {title}
           </Text>
           {subtitle ? (
-            <Text style={[typo.bodySmall, { color: colors.ink600 }]}>{subtitle}</Text>
+            <Text style={[typo.bodySmall, { color: c.ink600 }]}>{subtitle}</Text>
           ) : null}
         </View>
       ) : null}
@@ -85,94 +86,107 @@ export function Screen({
   );
 
   return (
-    <View style={styles.safe}>
+    <View style={[styles.safe, { backgroundColor: c.canvas }]}>
       <StatusBar style={darkTop ? "light" : "dark"} />
       <View style={{ height: insets.top, backgroundColor: topInsetColor }} />
-      <SafeAreaView style={styles.safe} edges={["left", "right"]}>
-      {showEmergencyBar ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("emergencyBar")}
-          onPress={() => openDialer("112")}
-          style={styles.emergencyStrip}
-        >
-          <MaterialIcons name="call" size={16} color={colors.white} />
-          <Text style={[typo.caption, { color: colors.white, fontWeight: "700" }]}>
-            {t("emergencyBar")}
-          </Text>
-        </Pressable>
-      ) : null}
+      <SafeAreaView style={[styles.safe, { backgroundColor: c.canvas }]} edges={["left", "right"]}>
+        {showEmergencyBar ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("emergencyBar")}
+            onPress={() => openDialer("112")}
+            style={[styles.emergencyStrip, { backgroundColor: c.sosDark }]}
+          >
+            <MaterialIcons name="call" size={16} color={c.white} />
+            <Text style={[typo.caption, { color: c.white, fontWeight: "700" }]}>
+              {t("emergencyBar")}
+            </Text>
+          </Pressable>
+        ) : null}
 
-      {showHeader ? (
-        <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            {showBack ? (
+        {showHeader ? (
+          <View style={[styles.header, { backgroundColor: c.headerBg }]}>
+            <View style={styles.headerLeft}>
+              {showBack ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("actions.back")}
+                  onPress={handleBack}
+                  style={styles.iconBtn}
+                >
+                  <MaterialIcons name="arrow-back" size={24} color={c.white} />
+                </Pressable>
+              ) : null}
+              <Text style={[typo.h3, { color: c.white, fontWeight: "700" }]} numberOfLines={1}>
+                {t("appName")}
+              </Text>
+            </View>
+
+            <View style={styles.headerRight}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t("actions.back")}
-                onPress={handleBack}
-                style={styles.iconBtn}
+                accessibilityLabel={t("header.textSize")}
+                onPress={cycleTextSize}
+                style={styles.headerChip}
               >
-                <MaterialIcons name="arrow-back" size={24} color={colors.white} />
+                <Text style={[styles.headerChipText, { color: c.white }]}>
+                  {textSize === "sm" ? "A-" : textSize === "lg" ? "A+" : "A"}
+                </Text>
               </Pressable>
-            ) : null}
-            <Text style={[typo.h3, { color: colors.white, fontWeight: "700" }]} numberOfLines={1}>
-              {t("appName")}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("languageToggleLabel")}
+                onPress={() => setLanguage(lang === "hi" ? "en" : "hi")}
+                style={styles.headerChip}
+              >
+                <Text style={[styles.headerChipText, { color: c.white }]}>
+                  {lang === "hi" ? "EN" : "हिन्दी"}
+                </Text>
+              </Pressable>
+              {rightAction}
+            </View>
+          </View>
+        ) : null}
+
+        {env.useMocks ? (
+          <View
+            style={[
+              styles.mockStrip,
+              { backgroundColor: c.saffron50, borderBottomColor: c.saffron700 },
+            ]}
+          >
+            <Text style={[typo.caption, { color: c.ink900, textAlign: "center" }]}>
+              {t("mockBanner", { ns: "mobile" })}
             </Text>
           </View>
+        ) : null}
 
-          <View style={styles.headerRight}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("header.textSize")}
-              onPress={cycleTextSize}
-              style={styles.headerChip}
-            >
-              <Text style={styles.headerChipText}>
-                {textSize === "sm" ? "A-" : textSize === "lg" ? "A+" : "A"}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("languageToggleLabel")}
-              onPress={() => setLanguage(lang === "hi" ? "en" : "hi")}
-              style={styles.headerChip}
-            >
-              <Text style={styles.headerChipText}>{lang === "hi" ? "EN" : "हिन्दी"}</Text>
-            </Pressable>
-            {rightAction}
+        {offline ? (
+          <View
+            accessibilityRole="alert"
+            style={[
+              styles.offlineStrip,
+              { backgroundColor: c.amber50, borderBottomColor: c.amber700 },
+            ]}
+          >
+            <MaterialIcons name="cloud-off" size={16} color={c.amber700} />
+            <Text style={[typo.caption, { color: c.ink900, flex: 1 }]}>
+              {t("offline.banner")}
+            </Text>
           </View>
-        </View>
-      ) : null}
+        ) : null}
 
-      {env.useMocks ? (
-        <View style={styles.mockStrip}>
-          <Text style={[typo.caption, { color: colors.ink900, textAlign: "center" }]}>
-            {t("mockBanner", { ns: "mobile" })}
-          </Text>
-        </View>
-      ) : null}
-
-      {offline ? (
-        <View accessibilityRole="alert" style={styles.offlineStrip}>
-          <MaterialIcons name="cloud-off" size={16} color={colors.amber700} />
-          <Text style={[typo.caption, { color: colors.ink900, flex: 1 }]}>
-            {t("offline.banner")}
-          </Text>
-        </View>
-      ) : null}
-
-      {scrollable ? (
-        <ScrollView
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}
-          keyboardShouldPersistTaps="handled"
-          {...scrollProps}
-        >
-          {content}
-        </ScrollView>
-      ) : (
-        <View style={{ flex: 1, paddingBottom: inTabs ? 0 : insets.bottom }}>{content}</View>
-      )}
+        {scrollable ? (
+          <ScrollView
+            contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}
+            keyboardShouldPersistTaps="handled"
+            {...scrollProps}
+          >
+            {content}
+          </ScrollView>
+        ) : (
+          <View style={{ flex: 1, paddingBottom: inTabs ? 0 : insets.bottom }}>{content}</View>
+        )}
       </SafeAreaView>
     </View>
   );
@@ -181,10 +195,8 @@ export function Screen({
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.surface,
   },
   emergencyStrip: {
-    backgroundColor: colors.sosDark,
     minHeight: 34,
     paddingHorizontal: spacing.md,
     flexDirection: "row",
@@ -193,7 +205,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   header: {
-    backgroundColor: colors.navy700,
     minHeight: 56,
     paddingHorizontal: spacing.md,
     flexDirection: "row",
@@ -229,21 +240,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   headerChipText: {
-    color: colors.white,
     fontWeight: "700",
     fontSize: 13,
   },
   mockStrip: {
-    backgroundColor: colors.saffron50,
     borderBottomWidth: 1,
-    borderBottomColor: colors.saffron700,
     paddingVertical: 6,
     paddingHorizontal: spacing.md,
   },
   offlineStrip: {
-    backgroundColor: colors.amber50,
     borderBottomWidth: 1,
-    borderBottomColor: colors.amber700,
     paddingVertical: 8,
     paddingHorizontal: spacing.md,
     flexDirection: "row",

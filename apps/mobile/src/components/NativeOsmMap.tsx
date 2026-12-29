@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Polygon, Polyline } from "react-native-svg";
 import type { LatLng } from "@/api/types";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { openGoogleMapsDirections } from "@/utils/device";
 
@@ -49,6 +49,7 @@ export function NativeOsmMap({
 }: NativeOsmMapProps) {
   const { t } = useTranslation(["sos", "mobile"]);
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const [tileFailed, setTileFailed] = useState(false);
 
   const width = 340;
@@ -71,8 +72,8 @@ export function NativeOsmMap({
   const tileUrl = `https://tile.openstreetmap.org/${zoom}/${centerTile.x}/${centerTile.y}.png`;
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.viewport, { height }]}>
+    <View style={[styles.container, { borderColor: c.lineSoft, backgroundColor: c.card }]}>
+      <View style={[styles.viewport, { height, backgroundColor: c.navy100 }]}>
         {!tileFailed ? (
           <Image
             source={{
@@ -85,8 +86,8 @@ export function NativeOsmMap({
           />
         ) : (
           <View style={styles.offlineGrid}>
-            <MaterialIcons name="map" size={28} color={colors.navy700} />
-            <Text style={[typo.caption, { color: colors.ink600 }]}>
+            <MaterialIcons name="map" size={28} color={c.navy700} />
+            <Text style={[typo.caption, { color: c.ink600 }]}>
               {center.lat.toFixed(5)}, {center.lng.toFixed(5)}
             </Text>
           </View>
@@ -107,7 +108,7 @@ export function NativeOsmMap({
                 })
                 .join(" ")}
               fill="rgba(0, 51, 102, 0.18)"
-              stroke={colors.navy700}
+              stroke={c.navy700}
               strokeWidth={2}
             />
           ) : null}
@@ -121,7 +122,7 @@ export function NativeOsmMap({
                 })
                 .join(" ")}
               fill="none"
-              stroke={colors.saffron700}
+              stroke={c.saffron700}
               strokeWidth={2.5}
               strokeDasharray="6,4"
             />
@@ -133,7 +134,7 @@ export function NativeOsmMap({
               cy={height / 2}
               r={accuracyRadiusPx}
               fill="rgba(21, 101, 192, 0.18)"
-              stroke={colors.info600}
+              stroke={c.info600}
               strokeWidth={1.5}
             />
           ) : null}
@@ -142,8 +143,8 @@ export function NativeOsmMap({
             cx={width / 2}
             cy={height / 2}
             r={7}
-            fill={colors.sos}
-            stroke={colors.white}
+            fill={c.sos}
+            stroke={c.white}
             strokeWidth={2.5}
           />
 
@@ -155,8 +156,8 @@ export function NativeOsmMap({
                 cx={pt.x}
                 cy={pt.y}
                 r={6.5}
-                fill={m.color ?? colors.navy700}
-                stroke={colors.white}
+                fill={m.color ?? c.navy700}
+                stroke={c.white}
                 strokeWidth={2}
               />
             );
@@ -164,26 +165,26 @@ export function NativeOsmMap({
         </Svg>
       </View>
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, { backgroundColor: c.card }]}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[typo.caption, { color: colors.ink900, fontWeight: "700" }]}>
+          <Text style={[typo.caption, { color: c.ink900, fontWeight: "700" }]}>
             {title || `${center.lat.toFixed(5)}, ${center.lng.toFixed(5)}`}
           </Text>
           {accuracyM !== null && accuracyM !== undefined ? (
-            <Text style={[typo.caption, { color: colors.ink600 }]}>
+            <Text style={[typo.caption, { color: c.ink600 }]}>
               {t("gnss.accuracyNote", { ns: "mobile", m: Math.round(accuracyM) })}
             </Text>
           ) : (
-            <Text style={[typo.caption, { color: colors.ink600 }]}>© OpenStreetMap contributors</Text>
+            <Text style={[typo.caption, { color: c.ink600 }]}>© OpenStreetMap contributors</Text>
           )}
         </View>
         <Pressable
           accessibilityRole="button"
           onPress={() => openGoogleMapsDirections(center.lat, center.lng, title)}
-          style={styles.mapsBtn}
+          style={[styles.mapsBtn, { backgroundColor: c.navy100 }]}
         >
-          <MaterialIcons name="directions" size={18} color={colors.navy700} />
-          <Text style={[typo.caption, { color: colors.navy700, fontWeight: "700" }]}>
+          <MaterialIcons name="directions" size={18} color={c.navy700} />
+          <Text style={[typo.caption, { color: c.navy700, fontWeight: "700" }]}>
             {t("track.directions", { ns: "sos" })}
           </Text>
         </Pressable>
@@ -196,13 +197,10 @@ const styles = StyleSheet.create({
   container: {
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.lineSoft,
     overflow: "hidden",
-    backgroundColor: colors.white,
   },
   viewport: {
     width: "100%",
-    backgroundColor: colors.navy100,
     position: "relative",
   },
   offlineGrid: {
@@ -217,7 +215,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: spacing.md,
     gap: spacing.sm,
-    backgroundColor: colors.white,
   },
   mapsBtn: {
     flexDirection: "row",
@@ -226,6 +223,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 8,
     borderRadius: radii.sm,
-    backgroundColor: colors.navy100,
   },
 });

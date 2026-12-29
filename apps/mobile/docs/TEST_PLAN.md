@@ -88,3 +88,28 @@
   - PID-scoped Logcat (`PID=31423`): **Zero** `FATAL EXCEPTION`, `AndroidRuntime`, uncaught `ReactNativeJS`, or `fullScreenModal` warnings (`wifi_on=1`, `mobile_data=1`). Minor non-blocking `ExpoModulesV2` R8 enum warnings (3 obfuscated enums) noted for a future keep-rule pass.
   - Temporary `suraksha-setu-v1.0.0-beta.0-upgrade-test.apk` deleted after test.
   - **Read-only Production Check**: Live Render (`suraksha-setu-api-jrcl.onrender.com`) currently reports `1.0-baseline` (`GET /api/v1/features` → `404`), so Codex's `1.1.0-expansion` backend rollout with `EXPANSION_ENABLED=1` is required before public beta publication.
+
+## 5. M7 Verification Record (`v1.0.0-beta.2`, 2026-12-29)
+
+- **Automated Checks & Dependency Audit**:
+  - `npm run typecheck`: **0 errors** (`tsc --noEmit`).
+  - `npm test -- --watchAll=false`: **14 / 14 suites passed, 46 / 46 tests passed** (added `githubUpdates.test.ts`, `practiceSos.test.tsx`, `safetyGuidesAndPrivacy.test.tsx`, and `themeAndShortcuts.test.tsx`).
+  - `npm audit` and `npm audit --omit=dev`: **`found 0 vulnerabilities`** across all mobile packages (scoped `apps/mobile/package.json` overrides only; root lockfile untouched).
+- **Signed Release Artifact & Static Security Checks**:
+  - Artifact: `apps/mobile/dist/suraksha-setu-v1.0.0-beta.2-android-signed.apk` (`com.surakshasetu.app`, `versionName=1.0.0-beta.2`, `versionCode=10002`, 118 MB universal ABIs, Hermes + R8).
+  - Checksum (`shasum -a 256 -c`): **`OK`** (`ce9d06100a56345c046e3409d8f67c277516cc59f414ed2b06f666f907f05465`).
+  - Signature (`apksigner verify --verbose --print-certs`): APK Signature Scheme v2 verified; identical RSA 2048 certificate SHA-256 (`f913f4a1aa3fb18ab11f1d2a0124077cfa76bd9b72b365e81105f472470f2284`).
+  - Permissions (`aapt2 dump permissions`): Zero `SEND_SMS`, `CALL_PHONE`, `RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`, or `REQUEST_INSTALL_PACKAGES`.
+  - Hermes bundle `strings` scan: **`0` hits** across all 10 forbidden strings (`DemoPass123`, `9800000099`, `9800000001`, `mockAdapter`, `mock-citizen-001`, `SURAKSHA_UPLOAD`, `10.0.2.2`, `10.0.3.2`, `127.0.0.1`, `localhost:5000`); production HTTPS host count `1`.
+- **Physical Samsung Galaxy S25 (`SM-S931B`, Android 17 / API 37) Standalone Verification** (Metro OFF, `adb reverse` empty):
+  - **In-place upgrade (`10001 → 10002`)**: `firstInstallTime=2026-12-29 19:58:31` preserved identically; `lastUpdateTime=2026-12-29 22:22:08`; skipped `/welcome` and retained **English** and **`A+`**.
+  - **Cold start (`am start -W`, `LaunchState: COLD`)**: Run 1 **`TotalTime: 379 ms` (`WaitTime: 381 ms`)**; Run 2 **`TotalTime: 397 ms` (`WaitTime: 401 ms`)**.
+  - **Memory (`dumpsys meminfo com.surakshasetu.app`)**: **`TOTAL PSS: 166,538 KB` (~162.6 MB)** (`Java Heap: 24,512 KB`, `Native Heap: 38,540 KB`, `Code: 24,656 KB`, `Graphics: 51,364 KB`, `Stack: 1,212 KB`, `Private Other: 16,348 KB`, `System: 9,906 KB`; `RSS: 278,300 KB`).
+  - **Android Launcher Shortcuts (`dumpsys shortcut`)**: All 4 static bilingual shortcuts registered with vector icons (`rank=0` `shortcut_sos`, `rank=1` `shortcut_fake_call`, `rank=2` `shortcut_cyber`, `rank=3` `shortcut_emergency`). Safe deep links (`surakshasetu://sos` confirmation-only with zero auto-trigger, `fake-call`, `emergency`, `safety-guides`, `updates`, `info/privacy`, `cyber`) verified.
+  - **Emergency Practice Mode**: Verified persistent `SIMULATION MODE` banner, countdown → Step 3 synthetic preview (`Meera Devi`, `Mahodiya Village Centre ±25 m`) → Step 4 `Acknowledged (Simulation Example)` → Step 5 `I am safe (Practice)`, zero real GPS/SMS/API traffic.
+  - **Offline Safety Knowledge Centre**: Verified `10 guides`, `Works 100% offline`, medical disclaimer, search `"UPI"` filtering to 2 guides, and bookmarking `UPI PIN, OTP & QR Code Safety Rules`.
+  - **GitHub Update Centre**: Bounded 24h startup check executed cleanly (`Last checked: 29/12/2026, 10:22:10 pm`), displayed `v1.0.0-beta.2 (10002)` and `No releases yet` (`No official release has been published on GitHub yet.`).
+  - **Privacy Centre & Safe Cache Cleanup**: Live statuses (`Camera: Not asked`, `Location (GPS): Allowed`, `Photos / Gallery: Allowed`), `Open Settings` link, protected summary (`0 pending complaints · Pending SOS: No · Signed in: No`); confirmed clear reduced regenerable cache from **`559 B (2 items)` → `0 B (0 items)`** while retaining theme, language, text size, and bookmarks.
+  - **Dark Mode & Persistence**: Switched Appearance to `Dark` (`#0B1220` background, `#141F33` cards, WCAG AA contrast, bold red SOS preserved); force-stop + cold restart retained Dark Mode, English, and `A+`.
+  - **Native ML Kit On-Device QR Decoding**: Decoded a synthetic CoreImage QR PNG (`http://sbi-kyc-verify-update.xyz/otp?id=1234`) via the Android photo picker and `Camera.scanFromURLAsync` with Camera permission **OFF**; displayed decoded payload without auto-opening and ran `Check safely (no link opened)` → `Suspicious indicators found` (`Confidence: 95% (Local bounded analyzer)`). Temporary test image folder removed and media store rescanned.
+  - **Logcat & Device Hygiene**: PID-scoped Logcat had zero `FATAL EXCEPTION`, `AndroidRuntime`, uncaught `ReactNativeJS`, or `fullScreenModal` warnings (`wifi_on=1`, `mobile_data=1`). Non-blocking `ExpoModulesV2` startup warnings remain due to upstream `expo-haptics` Kotlin enums not implementing `Enumerable` (de-obfuscated to `NotificationType`, `ImpactStyle`, `HapticType` with enum entries preserved).

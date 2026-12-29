@@ -8,7 +8,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { colors, radii, spacing, touchTargets } from "@/theme/tokens";
+import { radii, spacing, touchTargets, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export type ButtonVariant = "primary" | "secondary" | "outlined" | "danger" | "dangerOutlined" | "ghost";
@@ -33,15 +33,16 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const isDisabled = disabled || loading;
 
   const palette = {
-    primary: { bg: colors.navy700, border: colors.navy700, fg: colors.white },
-    secondary: { bg: colors.saffron700, border: colors.saffron700, fg: colors.white },
-    outlined: { bg: colors.white, border: colors.navy700, fg: colors.navy700 },
-    danger: { bg: colors.sos, border: colors.sos, fg: colors.white },
-    dangerOutlined: { bg: colors.white, border: colors.sos, fg: colors.sos },
-    ghost: { bg: "transparent", border: "transparent", fg: colors.navy700 },
+    primary: { bg: c.primaryBtnBg, border: c.primaryBtnBg, fg: c.white },
+    secondary: { bg: c.saffronBtnBg, border: c.saffronBtnBg, fg: c.white },
+    outlined: { bg: c.card, border: c.navy700, fg: c.navy700 },
+    danger: { bg: c.sos, border: c.sos, fg: c.white },
+    dangerOutlined: { bg: c.card, border: c.sos, fg: c.sosText },
+    ghost: { bg: "transparent", border: "transparent", fg: c.navy700 },
   }[variant];
 
   return (

@@ -17,9 +17,11 @@ import { loadNativeCredentials } from "@/security/secureStorage";
 import { useNetwork } from "@/stores/network";
 import { useOfflineQueue } from "@/stores/offlineQueue";
 import { usePreferences } from "@/stores/preferences";
+import { useSafetyGuides } from "@/stores/safetyGuides";
 import { useSession } from "@/stores/session";
 import { showToast, useToast } from "@/stores/toast";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { useUpdateCentre } from "@/stores/updateCentre";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -28,23 +30,25 @@ export const queryClient = new QueryClient({
     queries: {
       retry: 1,
       staleTime: 30_000,
+      refetchOnWindowFocus: false,
     },
   },
 });
 
 function ToastHost() {
   const current = useToast((s) => s.current);
+  const c = useThemeColors();
   if (!current) return null;
   const bg = {
-    info: colors.navy900,
-    success: colors.green700,
-    warning: colors.amber700,
-    error: colors.sos,
+    info: c.isDark ? "#1E3A5F" : c.navy900,
+    success: c.isDark ? "#166534" : c.green700,
+    warning: c.isDark ? "#92400E" : c.amber700,
+    error: c.sos,
   }[current.kind];
   return (
     <View pointerEvents="none" style={styles.toastContainer}>
       <View accessibilityRole="alert" style={[styles.toastBox, { backgroundColor: bg }]}>
-        <Text style={styles.toastText}>{current.text}</Text>
+        <Text style={[styles.toastText, { color: c.white }]}>{current.text}</Text>
       </View>
     </View>
   );
@@ -57,6 +61,9 @@ function AppBootstrap() {
   const hydrated = usePreferences((s) => s.hydrated);
   const hasChosenLanguage = usePreferences((s) => s.hasChosenLanguage);
   const hydratePrefs = usePreferences((s) => s.hydrate);
+  const hydrateBookmarks = useSafetyGuides((s) => s.hydrate);
+  const hydrateUpdates = useUpdateCentre((s) => s.hydrate);
+  const checkUpdateIfDue = useUpdateCentre((s) => s.checkIfDue);
 
   const sessionStatus = useSession((s) => s.status);
   const user = useSession((s) => s.user);
@@ -77,7 +84,7 @@ function AppBootstrap() {
   const markDraftError = useOfflineQueue((s) => s.markDraftError);
   const setSyncing = useOfflineQueue((s) => s.setSyncing);
 
-  // 1. Hydrate UI preferences + session + NetInfo listener once at startup
+  // 1. Hydrate UI preferences + bookmarks + update cache + session + NetInfo listener once at startup
   useEffect(() => {
     let active = true;
     const unsubNet = NetInfo.addEventListener((state) => {
@@ -85,7 +92,7 @@ function AppBootstrap() {
     });
 
     (async () => {
-      await hydratePrefs();
+      await Promise.all([hydratePrefs(), hydrateBookmarks(), hydrateUpdates()]);
       await loadKnownAccounts();
 
       if (env.useMocks) {
@@ -123,6 +130,12 @@ function AppBootstrap() {
       unsubNet();
     };
   }, []);
+
+  // 1b. Bounded background GitHub update check (runs at most once per 24h when online; never installs silently)
+  useEffect(() => {
+    if (!hydrated || !isConnected || env.useMocks) return;
+    checkUpdateIfDue().catch(() => {});
+  }, [hydrated, isConnected, checkUpdateIfDue]);
 
   // 2. Language gate on very first launch
   useEffect(() => {
@@ -228,23 +241,42 @@ function AppBootstrap() {
   return null;
 }
 
+function RootNavigator() {
+  const c = useThemeColors();
+  return (
+    <>
+      <StatusBar style={c.isDark ? "light" : "light"} />
+      <AppBootstrap />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: "slide_from_right",
+          presentation: "card",
+          contentStyle: { backgroundColor: c.canvas },
+        }}
+      >
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="welcome" options={{ animation: "fade" }} />
+        <Stack.Screen name="tour" options={{ animation: "fade" }} />
+        <Stack.Screen name="sos/index" options={{ presentation: "fullScreenModal" }} />
+        <Stack.Screen name="sos/[id]" options={{ presentation: "fullScreenModal" }} />
+        <Stack.Screen name="sos/done" />
+        <Stack.Screen name="sos/practice" />
+        <Stack.Screen name="fake-call" options={{ presentation: "fullScreenModal" }} />
+        <Stack.Screen name="updates" />
+        <Stack.Screen name="safety-guides" />
+      </Stack>
+      <ToastHost />
+    </>
+  );
+}
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <StatusBar style="light" />
-          <AppBootstrap />
-          <Stack screenOptions={{ headerShown: false, animation: "slide_from_right", presentation: "card" }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="welcome" options={{ animation: "fade" }} />
-            <Stack.Screen name="tour" options={{ animation: "fade" }} />
-            <Stack.Screen name="sos/index" options={{ presentation: "fullScreenModal" }} />
-            <Stack.Screen name="sos/[id]" options={{ presentation: "fullScreenModal" }} />
-            <Stack.Screen name="sos/done" />
-            <Stack.Screen name="fake-call" options={{ presentation: "fullScreenModal" }} />
-          </Stack>
-          <ToastHost />
+          <RootNavigator />
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -268,7 +300,6 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   toastText: {
-    color: colors.white,
     fontSize: 15,
     fontWeight: "600",
     textAlign: "center",

@@ -23,7 +23,7 @@ import {
   surveyToGeoJson,
 } from "@/security/aerospaceMath";
 import { showToast } from "@/stores/toast";
-import { colors, spacing } from "@/theme/tokens";
+import { spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { shareTextNative } from "@/utils/device";
 import { captureLocation } from "@/utils/geo";
@@ -32,6 +32,7 @@ export default function PortalAerospaceScreen() {
   const { t } = useTranslation(["mobile", "common"]);
   const qc = useQueryClient();
   const typo = useScaledTypography();
+  const tc = useThemeColors();
   const canUseApi = env.flags.aerospaceApi && !env.useMocks;
 
   const [altitude, setAltitude] = useState(String(DEFAULT_MAHODIYA_SURVEY.altitudeAglM));
@@ -170,7 +171,7 @@ export default function PortalAerospaceScreen() {
       ) : null}
 
       <Card>
-        <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
+        <Text style={[typo.bodyStrong, { color: tc.navy900 }]}>
           {t("portalMobile.aerospace.areaLabel", { ns: "mobile" })}
         </Text>
         <View style={styles.inputRow}>
@@ -296,7 +297,7 @@ export default function PortalAerospaceScreen() {
 
       {canUseApi && serverPlan ? (
         <Card>
-          <Text style={[typo.h3, { color: colors.navy900 }]}>
+          <Text style={[typo.h3, { color: tc.navy900 }]}>
             {t("portalMobile.aerospace.serverPlanTitle", { ns: "mobile" })}
           </Text>
           <MetricLine label="Area" value={`${Math.round(serverPlan.areaM2)} m²`} />
@@ -312,11 +313,11 @@ export default function PortalAerospaceScreen() {
 
       {canUseApi ? (
         <Card>
-          <Text style={[typo.h3, { color: colors.navy900 }]}>
+          <Text style={[typo.h3, { color: tc.navy900 }]}>
             {t("portalMobile.aerospace.savedSurveysTitle", { ns: "mobile" })}
           </Text>
           {(savedQuery.data ?? []).length === 0 ? (
-            <Text style={[typo.caption, { color: colors.ink600 }]}>
+            <Text style={[typo.caption, { color: tc.ink600 }]}>
               {t("portalMobile.aerospace.noSavedSurveys", { ns: "mobile" })}
             </Text>
           ) : (
@@ -346,10 +347,10 @@ export default function PortalAerospaceScreen() {
 
       {/* Satellite & Environmental Monitoring Sample Card */}
       <Card>
-        <Text style={[typo.h3, { color: colors.navy900 }]}>
+        <Text style={[typo.h3, { color: tc.navy900 }]}>
           {t("portalMobile.aerospace.satelliteTitle", { ns: "mobile" })}
         </Text>
-        <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
+        <Text style={[typo.bodySmall, { color: tc.ink600 }]}>
           {t("portalMobile.aerospace.satelliteNote", { ns: "mobile" })}
         </Text>
         <MetricLine label="Scene Date (Sample)" value="2026-12-18 · Sentinel-2 L2A" />
@@ -384,13 +385,14 @@ export default function PortalAerospaceScreen() {
 
 function MetricLine({ label, value }: { label: string; value: string }) {
   const typo = useScaledTypography();
+  const tc = useThemeColors();
   return (
-    <View style={styles.metricRow}>
-      <Text style={[typo.bodySmall, { color: colors.ink600, flex: 1, minWidth: 110 }]}>{label}</Text>
+    <View style={[styles.metricRow, { borderBottomColor: tc.lineSoft }]}>
+      <Text style={[typo.bodySmall, { color: tc.ink600, flex: 1, minWidth: 110 }]}>{label}</Text>
       <Text
         style={[
           typo.bodySmall,
-          { color: colors.navy900, fontWeight: "700", flexShrink: 1, maxWidth: "60%", textAlign: "right" },
+          { color: tc.navy900, fontWeight: "700", flexShrink: 1, maxWidth: "60%", textAlign: "right" },
         ]}
       >
         {value}
@@ -416,7 +418,6 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: colors.lineSoft,
     gap: spacing.sm,
   },
   rowBtns: {

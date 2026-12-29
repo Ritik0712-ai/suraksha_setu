@@ -102,7 +102,10 @@
         "title": "Check lookalike website names",
         "body": "Official Indian government sites end in .gov.in or .nic.in. Watch out for extra hyphens, misspellings, or shortened links."
       }
-    }
+    },
+    "qrFromGalleryBtn": "Scan QR from saved image / screenshot",
+    "qrImageNotFound": "No QR code found in that image.",
+    "qrImageError": "Could not decode QR from this image on this device."
   },
   "portalMobile": {
     "title": "Authority & Admin Portal",
@@ -174,5 +177,157 @@
     "syncing": "Sending saved complaints…",
     "synced": "Saved complaint sent!",
     "savedOffline": "No internet — complaint saved on this phone and will send automatically when back online."
+  },
+  "theme": {
+    "label": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "updates": {
+    "title": "App Updates (GitHub)",
+    "subtitle": "Official Suraksha Setu signed releases — no Google Play required",
+    "safetyNote": "Updates are downloaded only from the official GitHub Releases page and are never installed silently.",
+    "installedTitle": "Installed version",
+    "latestTitle": "Latest release",
+    "badgeNew": "Update",
+    "lastChecked": "Last checked: {{at}}",
+    "channelBetaOn": "Channel: Beta & Stable",
+    "channelStableOnly": "Channel: Stable only",
+    "checkBtn": "Check for updates",
+    "checkingBtn": "Checking GitHub…",
+    "downloadBtn": "Download signed APK (GitHub)",
+    "checksumBtn": "Open SHA-256 checksum file",
+    "openRepoBtn": "Open official GitHub Releases",
+    "verifyHint": "Verify the SHA-256 checksum before installing. Apps signed with the same key upgrade in place and keep your data.",
+    "repoNote": "Source repository: github.com/Ritik0712-ai/suraksha_setu",
+    "betaBadge": "Beta",
+    "stableBadge": "Stable",
+    "offlineNotice": "You appear to be offline. Connect to the internet to check GitHub Releases.",
+    "rateLimitedNotice": "GitHub API rate limit reached. Try again later (reset: {{reset}}).",
+    "noReleasesNotice": "No official release has been published on GitHub yet.",
+    "missingAssetNotice": "A newer release tag exists, but no verified signed APK asset is attached yet.",
+    "errorNotice": "Could not check for updates right now.",
+    "status": {
+      "idle": "Not checked",
+      "checking": "Checking…",
+      "update_available": "Update available",
+      "up_to_date": "Up to date",
+      "no_releases": "No releases yet",
+      "missing_asset": "APK missing",
+      "rate_limited": "Rate limited",
+      "offline": "Offline",
+      "error": "Check failed"
+    }
+  },
+  "practice": {
+    "title": "Emergency Practice Mode",
+    "subtitle": "Learn how SOS works safely using synthetic example data",
+    "shortBtn": "Practice SOS",
+    "bannerTitle": "SIMULATION MODE — Not a real emergency alert",
+    "bannerBody": "No real SOS request, SMS, phone call, or authority notification can be sent from this practice tutorial.",
+    "stepLabel": "Step {{n}} of 5",
+    "nextBtn": "Continue",
+    "restartBtn": "Practice again",
+    "homeBtn": "Back to Home",
+    "realEmergencyNote": "In a real emergency, always use the red Call 112 bar above or open the real SOS screen:",
+    "openRealSosBtn": "Open REAL SOS screen",
+    "step1": {
+      "title": "Practice the 5-second countdown",
+      "body": "When you press SOS in real life, you get 5 seconds to cancel accidental taps before anything is sent. Try pressing the practice button below.",
+      "startBtn": "Start Practice Countdown",
+      "counting": "Simulation countdown: {{s}} s — press Cancel to stop",
+      "cancelBtn": "Cancel (Practice)"
+    },
+    "step2": {
+      "title": "Accidental tap stopped safely",
+      "cancelledTitle": "Practice countdown cancelled!",
+      "body": "Cancelling during the 5-second countdown stops any alert from being created. You can try the countdown again or move on to see what location & SMS sharing look like.",
+      "retryBtn": "Try countdown again"
+    },
+    "step3": {
+      "title": "How location & SMS sharing work",
+      "body": "If the real countdown reaches zero, the app attaches your GPS accuracy radius (or village centre fallback if GPS is off) and lets you open Android Messages manually.",
+      "contactLabel": "Synthetic contact (example only)",
+      "contactValue": "Meera Devi — Gram Panchayat Example (no real phone used)",
+      "locationLabel": "Synthetic location (example only)",
+      "locationValue": "Mahodiya Village Centre, Sehore — ±25 m simulated accuracy",
+      "smsLabel": "Simulated SMS preview (never sent)",
+      "smsPreview": "[SIMULATION] Need help near Mahodiya Village Centre. Please call me back.",
+      "noSmsNote": "No real GPS reading or SMS intent is used in Practice Mode."
+    },
+    "step4": {
+      "title": "How responder acknowledgement works",
+      "body": "In a live deployment, trusted authority responders see active alerts immediately and mark them as acknowledged so you know help saw your alert.",
+      "simulateAckBtn": "Simulate responder acknowledgement",
+      "ackTitle": "Acknowledged (Simulation Example)",
+      "ackBody": "Example: Gram Panchayat Volunteer acknowledged your simulated alert. Real SOS requests are never blocked by risk scores."
+    },
+    "step5": {
+      "title": "Marking yourself safe",
+      "body": "Once you are out of danger, tapping 'I am safe' closes the alert and notifies your responders.",
+      "safeBtn": "I am safe (Practice)",
+      "doneTitle": "Practice completed!",
+      "doneBody": "You walked through countdown, cancellation, location/SMS preview, acknowledgement, and safe resolution — with zero real alerts sent."
+    }
+  },
+  "guides": {
+    "title": "Offline Safety Guides",
+    "subtitle": "Reviewed official Hindi & English guidance available without internet",
+    "shortBtn": "Safety Guides",
+    "offlineBadge": "Works 100% offline",
+    "countBadge": "{{n}} guides",
+    "medicalDisclaimer": "Reference guidance only — NOT medical diagnosis or treatment advice. For medical emergencies, always call 108 or 112 immediately.",
+    "searchLabel": "Search guides",
+    "searchPlaceholder": "e.g. UPI, 1930, 181, lightning…",
+    "noResults": "No guides match your search.",
+    "noBookmarks": "No bookmarked guides yet. Tap the bookmark icon on any guide to save it here.",
+    "addBookmark": "Bookmark guide",
+    "removeBookmark": "Remove bookmark",
+    "readMore": "Read steps",
+    "sourceLabel": "Official source: {{source}}",
+    "verifiedAt": "Last verified: {{date}}",
+    "openSource": "Open official source (manual)",
+    "categories": {
+      "all": "All",
+      "saved": "Saved",
+      "women_safety": "Women Safety",
+      "cyber_fraud": "Cyber Fraud",
+      "emergency_prep": "Emergency",
+      "disaster_weather": "Weather",
+      "citizen_rights": "Citizen Rights"
+    }
+  },
+  "privacyCentre": {
+    "title": "Privacy Centre",
+    "subtitle": "Permissions, local storage transparency & safe cache cleanup",
+    "permissionsTitle": "App permissions on this phone",
+    "permGranted": "Allowed",
+    "permDenied": "Denied",
+    "permNotAsked": "Not asked",
+    "permUnknown": "Unknown",
+    "perms": {
+      "cameraTitle": "Camera",
+      "cameraDesc": "Optional — used only for civic complaint photos and decode-only QR scanning.",
+      "locationTitle": "Location (GPS)",
+      "locationDesc": "Optional — used for SOS alerts, complaint pinning, and nearby services. Falls back to village centre if off.",
+      "galleryTitle": "Photos / Gallery",
+      "galleryDesc": "Optional — lets you attach a saved complaint photo or decode a QR screenshot."
+    },
+    "neverRequestedTitle": "Sensitive permissions never requested",
+    "neverRequestedBody": "Suraksha Setu does NOT request SEND_SMS, CALL_PHONE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, or REQUEST_INSTALL_PACKAGES. Calls, SMS, and APK updates always stay under Android user control.",
+    "storageTitle": "Local storage & retention",
+    "storageBody": "• Android Keystore (encrypted): Refresh token and device session family ID only — wiped on logout.\n• In-memory only: Short-lived access token (never written to disk).\n• Local preferences & bookmarks: Language, text size, theme mode, and saved offline safety guides.\n• Account-bound offline drafts: Pending complaints stay strictly bound to your account and wipe on logout.\n• Regenerable caches: Public schemes list and last GitHub update check.",
+    "cacheTitle": "Safe cache management",
+    "cacheDesc": "Clears only regenerable public caches (schemes snapshot and GitHub update metadata). Never deletes pending complaints, active/pending SOS, your session, preferences, or bookmarks.",
+    "cacheSize": "Regenerable cache: {{size}} ({{count}} items)",
+    "protectedSummary": "Protected: {{complaints}} pending complaints · Pending SOS: {{sos}} · Signed in: {{session}}",
+    "yes": "Yes",
+    "no": "No",
+    "clearBtn": "Clear safe caches",
+    "clearConfirmTitle": "Clear regenerable caches?",
+    "clearConfirmBody": "Pending complaints, active SOS info, login session, preferences, and bookmarks will NOT be affected.",
+    "clearedToast": "Safe caches cleared.",
+    "accountControlsBtn": "Account, logout & deletion controls (Profile)"
   }
 }

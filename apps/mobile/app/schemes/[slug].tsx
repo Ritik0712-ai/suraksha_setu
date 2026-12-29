@@ -13,7 +13,7 @@ import { pickLocalized } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 import { useSession } from "@/stores/session";
 import { showToast } from "@/stores/toast";
-import { colors, spacing } from "@/theme/tokens";
+import { spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import {
   openDialer,
@@ -28,6 +28,7 @@ export default function SchemeDetailScreen() {
   const router = useRouter();
   const qc = useQueryClient();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const status = useSession((s) => s.status);
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -150,31 +151,31 @@ export default function SchemeDetailScreen() {
           tone={scheme.level === "state" ? "saffron" : "navy"}
           label={scheme.level === "state" ? (lang === "hi" ? "मध्य प्रदेश राज्य योजना" : "MP State Scheme") : (lang === "hi" ? "केंद्र सरकार योजना" : "Central Scheme")}
         />
-        <Text style={[typo.body, { color: colors.ink900 }]}>{summaryText}</Text>
+        <Text style={[typo.body, { color: c.ink900 }]}>{summaryText}</Text>
 
-        <Text style={[typo.h3, { color: colors.navy900, marginTop: spacing.sm }]}>
+        <Text style={[typo.h3, { color: c.navy900, marginTop: spacing.sm }]}>
           {lang === "hi" ? "मुख्य लाभ" : "Benefits"}
         </Text>
-        <Text style={[typo.bodySmall, { color: colors.ink900 }]}>{benefitsText}</Text>
+        <Text style={[typo.bodySmall, { color: c.ink900 }]}>{benefitsText}</Text>
 
-        <Text style={[typo.h3, { color: colors.navy900, marginTop: spacing.sm }]}>
+        <Text style={[typo.h3, { color: c.navy900, marginTop: spacing.sm }]}>
           {lang === "hi" ? "पात्रता" : "Eligibility"}
         </Text>
-        <Text style={[typo.bodySmall, { color: colors.ink900 }]}>
+        <Text style={[typo.bodySmall, { color: c.ink900 }]}>
           {pickLocalized(scheme.eligibilityText, lang)}
         </Text>
 
-        <Text style={[typo.h3, { color: colors.navy900, marginTop: spacing.sm }]}>
+        <Text style={[typo.h3, { color: c.navy900, marginTop: spacing.sm }]}>
           {lang === "hi" ? "आवेदन कैसे व कहाँ करें" : "How & where to apply"}
         </Text>
-        <Text style={[typo.bodySmall, { color: colors.ink900 }]}>
+        <Text style={[typo.bodySmall, { color: c.ink900 }]}>
           {pickLocalized(scheme.howToApply, lang)} ({pickLocalized(scheme.whereToApply, lang)})
         </Text>
       </Card>
 
       {/* Interactive Document Checklist */}
       <Card>
-        <Text style={[typo.h3, { color: colors.navy900 }]}>
+        <Text style={[typo.h3, { color: c.navy900 }]}>
           {lang === "hi" ? "ज़रूरी दस्तावेज़ (निशान लगाएँ)" : "Required documents checklist"}
         </Text>
         {scheme.documents.map((doc) => {
@@ -184,9 +185,9 @@ export default function SchemeDetailScreen() {
               <MaterialIcons
                 name={checked ? "check-box" : "check-box-outline-blank"}
                 size={24}
-                color={checked ? colors.green700 : colors.navy700}
+                color={checked ? c.green700 : c.navy700}
               />
-              <Text style={[typo.body, { color: colors.ink900, flex: 1 }]}>
+              <Text style={[typo.body, { color: c.ink900, flex: 1 }]}>
                 {pickLocalized(doc.label, lang)}
               </Text>
             </Pressable>

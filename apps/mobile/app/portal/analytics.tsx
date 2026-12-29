@@ -6,12 +6,13 @@ import { portalApi } from "@/api/endpoints";
 import { Card, Notice } from "@/components/Card";
 import { Screen } from "@/components/Screen";
 import { usePreferences } from "@/stores/preferences";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function PortalAnalyticsScreen() {
   const { t } = useTranslation(["mobile", "common"]);
   const typo = useScaledTypography();
+  const tc = useThemeColors();
   const lang = usePreferences((s) => s.language);
 
   const query = useQuery({
@@ -33,49 +34,54 @@ export default function PortalAnalyticsScreen() {
   return (
     <Screen title={t("portalMobile.tabs.analytics", { ns: "mobile" })} showBack>
       <Card>
-        <Text style={[typo.h3, { color: colors.navy900 }]}>
+        <Text style={[typo.h3, { color: tc.navy900 }]}>
           {lang === "hi" ? "श्रेणी अनुसार शिकायतें" : "Complaints by category"}
         </Text>
         {data.byCategory.map((row) => (
           <View key={row.category} style={{ gap: 4 }}>
             <View style={styles.rowBetween}>
-              <Text style={[typo.bodySmall, { color: colors.ink900 }]}>
+              <Text style={[typo.bodySmall, { color: tc.ink900 }]}>
                 {row.category.replace(/_/g, " ")}
               </Text>
-              <Text style={[typo.bodySmall, { fontWeight: "700", color: colors.navy700 }]}>
+              <Text style={[typo.bodySmall, { fontWeight: "700", color: tc.navy700 }]}>
                 {row.count}
               </Text>
             </View>
-            <View style={styles.barBg}>
-              <View style={[styles.barFill, { width: `${(row.count / maxCat) * 100}%` }]} />
+            <View style={[styles.barBg, { backgroundColor: tc.navy100 }]}>
+              <View
+                style={[
+                  styles.barFill,
+                  { backgroundColor: tc.primaryBtnBg, width: `${(row.count / maxCat) * 100}%` },
+                ]}
+              />
             </View>
           </View>
         ))}
       </Card>
 
       <Card>
-        <Text style={[typo.h3, { color: colors.navy900 }]}>
+        <Text style={[typo.h3, { color: tc.navy900 }]}>
           {lang === "hi" ? "AI वर्गीकरण और SOS प्रतिक्रिया" : "AI classifier & SOS metrics"}
         </Text>
-        <Text style={[typo.bodySmall, { color: colors.ink900 }]}>
+        <Text style={[typo.bodySmall, { color: tc.ink900 }]}>
           • AI suggestions accepted: {data.ai.acceptedPct ?? "—"}% (n={data.ai.withSuggestion})
         </Text>
-        <Text style={[typo.bodySmall, { color: colors.ink900 }]}>
+        <Text style={[typo.bodySmall, { color: tc.ink900 }]}>
           • SOS avg acknowledgement time: {data.sosAvgAckMinutes ?? "—"} min
         </Text>
-        <Text style={[typo.bodySmall, { color: colors.ink900 }]}>
+        <Text style={[typo.bodySmall, { color: tc.ink900 }]}>
           • Scheme eligibility checks: {data.schemes.checks}
         </Text>
       </Card>
 
       {data.sahayak ? (
         <Card>
-          <Text style={[typo.h3, { color: colors.navy900 }]}>Sahayak & Feedback (Admin)</Text>
-          <Text style={[typo.bodySmall, { color: colors.ink900 }]}>
+          <Text style={[typo.h3, { color: tc.navy900 }]}>Sahayak & Feedback (Admin)</Text>
+          <Text style={[typo.bodySmall, { color: tc.ink900 }]}>
             Messages: {data.sahayak.userMessages} · Letters: {data.sahayak.letters} · Emergency interceptions: {data.sahayak.emergencies}
           </Text>
           {data.feedback ? (
-            <Text style={[typo.bodySmall, { color: colors.green700 }]}>
+            <Text style={[typo.bodySmall, { color: tc.green700 }]}>
               Helpful votes: {data.feedback.helpful}/{data.feedback.total} ({data.feedback.helpfulPct ?? "—"}%)
             </Text>
           ) : null}
@@ -92,13 +98,11 @@ const styles = StyleSheet.create({
   },
   barBg: {
     height: 10,
-    backgroundColor: colors.navy100,
-    borderRadius: radii.pill,
+        borderRadius: radii.pill,
     overflow: "hidden",
   },
   barFill: {
     height: 10,
-    backgroundColor: colors.navy700,
-    borderRadius: radii.pill,
+        borderRadius: radii.pill,
   },
 });

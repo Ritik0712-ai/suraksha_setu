@@ -14,7 +14,7 @@ import { CONSTANTS, type SchemeCategory, type SchemeLevel } from "@/config/const
 import { pickLocalized } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 import { useSession } from "@/stores/session";
-import { colors, spacing } from "@/theme/tokens";
+import { spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 const CACHE_KEY = "ss_mobile_schemes_cache_v1";
@@ -23,6 +23,7 @@ export default function SchemesTabScreen() {
   const { t } = useTranslation(["schemes", "common"]);
   const router = useRouter();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const status = useSession((s) => s.status);
 
@@ -124,10 +125,10 @@ export default function SchemesTabScreen() {
                   label={s.level === "state" ? (lang === "hi" ? "राज्य" : "State") : (lang === "hi" ? "केंद्र" : "Central")}
                 />
               </View>
-              <Text style={[typo.h3, { color: colors.navy900 }]}>
+              <Text style={[typo.h3, { color: c.navy900 }]}>
                 {pickLocalized(s.name, lang)}
               </Text>
-              <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
+              <Text style={[typo.bodySmall, { color: c.ink600 }]}>
                 {pickLocalized(s.benefitShort, lang)}
               </Text>
             </Card>

@@ -11,13 +11,14 @@ import { CONSTANTS } from "@/config/constants";
 import { pickLocalized } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 import { useSession } from "@/stores/session";
-import { colors, spacing } from "@/theme/tokens";
+import { spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function EligibilityCheckerScreen() {
   const { t } = useTranslation(["schemes", "common"]);
   const router = useRouter();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const status = useSession((s) => s.status);
 
@@ -61,17 +62,17 @@ export default function EligibilityCheckerScreen() {
           if (items.length === 0) return null;
           return (
             <View key={grp.key} style={{ gap: spacing.sm }}>
-              <Text style={[typo.h3, { color: colors.navy900 }]}>
+              <Text style={[typo.h3, { color: c.navy900 }]}>
                 {grp.title} ({items.length})
               </Text>
               {items.map((item) => (
                 <Pressable key={item.schemeId} onPress={() => router.push(`/schemes/${item.slug}`)}>
                   <Card>
                     <StatusBadge tone={grp.tone} label={grp.title} />
-                    <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
+                    <Text style={[typo.bodyStrong, { color: c.navy900 }]}>
                       {pickLocalized(item.name, lang)}
                     </Text>
-                    <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
+                    <Text style={[typo.bodySmall, { color: c.ink600 }]}>
                       {pickLocalized(item.benefitShort, lang)}
                     </Text>
                   </Card>

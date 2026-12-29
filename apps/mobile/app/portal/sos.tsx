@@ -12,7 +12,7 @@ import { MAHODIYA_CENTROID } from "@/config/constants";
 import { pickLocalized } from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 import { showToast } from "@/stores/toast";
-import { colors, spacing } from "@/theme/tokens";
+import { spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { openDialer } from "@/utils/device";
 
@@ -20,6 +20,7 @@ export default function PortalLiveSosScreen() {
   const { t } = useTranslation(["mobile", "common", "sos"]);
   const qc = useQueryClient();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const lang = usePreferences((s) => s.language);
 
   const [windowMode, setWindowMode] = useState<"active" | "24h">("active");
@@ -82,7 +83,7 @@ export default function PortalLiveSosScreen() {
             id: a.id,
             lat: a.lastLocation!.lat,
             lng: a.lastLocation!.lng,
-            color: a.status === "ACTIVE" ? colors.sos : colors.amber700,
+            color: a.status === "ACTIVE" ? c.sos : c.amber700,
           }))}
         zoom={13}
         height={220}
@@ -95,9 +96,9 @@ export default function PortalLiveSosScreen() {
         />
       ) : (
         alerts.map((a) => (
-          <Card key={a.id} style={a.status === "ACTIVE" ? { borderColor: colors.sos, borderWidth: 2 } : undefined}>
+          <Card key={a.id} style={a.status === "ACTIVE" ? { borderColor: c.sos, borderWidth: 2 } : undefined}>
             <View style={styles.rowBetween}>
-              <Text style={[typo.h3, { color: colors.navy900, flex: 1, flexShrink: 1 }]}>
+              <Text style={[typo.h3, { color: c.navy900, flex: 1, flexShrink: 1 }]}>
                 {a.user.name}
               </Text>
               <StatusBadge
@@ -108,7 +109,7 @@ export default function PortalLiveSosScreen() {
                 )}
               />
             </View>
-            <Text style={[typo.bodySmall, { color: colors.ink600 }]}>
+            <Text style={[typo.bodySmall, { color: c.ink600 }]}>
               {pickLocalized(a.village, lang)} · {revealed[a.id] || a.user.maskedPhone || "Masked"}
             </Text>
             <View style={styles.rowBtns}>

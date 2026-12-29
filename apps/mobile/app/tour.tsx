@@ -7,26 +7,27 @@ import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
 import { usePreferences } from "@/stores/preferences";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { speakAloud, stopSpeaking } from "@/utils/device";
-
-const SLIDES = [
-  { key: "sos", icon: "sos" as const, tint: colors.sos, bg: colors.sos50 },
-  { key: "complaint", icon: "photo-camera" as const, tint: colors.navy700, bg: colors.navy100 },
-  { key: "sahayak", icon: "chat" as const, tint: colors.saffron700, bg: colors.saffron50 },
-];
 
 export default function TourScreen() {
   const { t } = useTranslation(["home", "common"]);
   const router = useRouter();
   const typo = useScaledTypography();
+  const c = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const markTourSeen = usePreferences((s) => s.markTourSeen);
   const [idx, setIdx] = useState(0);
   const [speaking, setSpeaking] = useState(false);
 
-  const slide = SLIDES[idx];
+  const slides = [
+    { key: "sos", icon: "sos" as const, tint: c.sosText, bg: c.sos50 },
+    { key: "complaint", icon: "photo-camera" as const, tint: c.navy700, bg: c.navy100 },
+    { key: "sahayak", icon: "chat" as const, tint: c.saffron700, bg: c.saffron50 },
+  ];
+
+  const slide = slides[idx];
   const title = t(`tour.${slide.key}.title`, { ns: "home" });
   const body = t(`tour.${slide.key}.body`, { ns: "home" });
 
@@ -49,11 +50,11 @@ export default function TourScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={[styles.container, { backgroundColor: c.card }]}>
+      <StatusBar style={c.isDark ? "light" : "dark"} />
       <View style={styles.topRow}>
-        <Text style={[typo.bodySmall, { color: colors.ink600, fontWeight: "700" }]}>
-          {t("tour.step", { ns: "home", n: idx + 1, total: SLIDES.length })}
+        <Text style={[typo.bodySmall, { color: c.ink600, fontWeight: "700" }]}>
+          {t("tour.step", { ns: "home", n: idx + 1, total: slides.length })}
         </Text>
         <Button label={t("tour.skip", { ns: "home" })} variant="ghost" compact onPress={finish} />
       </View>
@@ -62,8 +63,8 @@ export default function TourScreen() {
         <View style={[styles.iconCircle, { backgroundColor: slide.bg }]}>
           <MaterialIcons name={slide.icon} size={64} color={slide.tint} />
         </View>
-        <Text style={[typo.h1, { color: colors.navy900, textAlign: "center" }]}>{title}</Text>
-        <Text style={[typo.body, { color: colors.ink600, textAlign: "center" }]}>{body}</Text>
+        <Text style={[typo.h1, { color: c.navy900, textAlign: "center" }]}>{title}</Text>
+        <Text style={[typo.body, { color: c.ink600, textAlign: "center" }]}>{body}</Text>
         <Button
           label={
             speaking
@@ -77,19 +78,22 @@ export default function TourScreen() {
       </View>
 
       <View style={styles.dots}>
-        {SLIDES.map((s, i) => (
+        {slides.map((s, i) => (
           <View
             key={s.key}
             style={[
               styles.dot,
-              { backgroundColor: i === idx ? colors.navy700 : colors.lineSoft, width: i === idx ? 28 : 10 },
+              {
+                backgroundColor: i === idx ? c.navy700 : c.lineSoft,
+                width: i === idx ? 28 : 10,
+              },
             ]}
           />
         ))}
       </View>
 
       <View style={styles.actions}>
-        {idx < SLIDES.length - 1 ? (
+        {idx < slides.length - 1 ? (
           <Button
             label={t("tour.next", { ns: "home" })}
             onPress={() => {
@@ -109,7 +113,6 @@ export default function TourScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.white,
     padding: spacing.xl,
     justifyContent: "space-between",
   },

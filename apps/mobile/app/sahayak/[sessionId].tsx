@@ -15,7 +15,7 @@ import { pickLocalized } from "@/i18n";
 import { isEmergencyMessage } from "@/security/emergencyCheck";
 import { usePreferences } from "@/stores/preferences";
 import { showToast } from "@/stores/toast";
-import { colors, radii, spacing } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 import { openDialer, speakAloud, stopSpeaking } from "@/utils/device";
 
@@ -24,6 +24,7 @@ export default function SahayakChatScreen() {
   const router = useRouter();
   const qc = useQueryClient();
   const typo = useScaledTypography();
+  const tc = useThemeColors();
   const lang = usePreferences((s) => s.language);
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
 
@@ -139,9 +140,9 @@ export default function SahayakChatScreen() {
           return (
             <View
               key={m.id}
-              style={[styles.bubble, isUser ? styles.userBubble : styles.assistantBubble]}
+              style={[styles.bubble, isUser ? [styles.userBubble, { backgroundColor: tc.primaryBtnBg }] : [styles.assistantBubble, { backgroundColor: tc.card, borderColor: tc.lineSoft }]]}
             >
-              <Text style={[typo.body, { color: isUser ? colors.white : colors.ink900 }]}>
+              <Text style={[typo.body, { color: isUser ? tc.white : tc.ink900 }]}>
                 {m.text}
               </Text>
 
@@ -160,12 +161,12 @@ export default function SahayakChatScreen() {
                     <Pressable
                       key={card.slug}
                       onPress={() => router.push(`/schemes/${card.slug}`)}
-                      style={styles.schemeCard}
+                      style={[styles.schemeCard, { backgroundColor: tc.saffron50, borderColor: tc.saffron700 }]}
                     >
-                      <Text style={[typo.bodyStrong, { color: colors.navy900 }]}>
+                      <Text style={[typo.bodyStrong, { color: tc.navy900 }]}>
                         {pickLocalized(card.name, lang)}
                       </Text>
-                      <Text style={[typo.caption, { color: colors.ink600 }]}>
+                      <Text style={[typo.caption, { color: tc.ink600 }]}>
                         {pickLocalized(card.benefitShort, lang)}
                       </Text>
                     </Pressable>
@@ -226,7 +227,7 @@ export default function SahayakChatScreen() {
           onPress={() => sendMessage(draft)}
         />
         {session ? (
-          <Text style={[typo.caption, { color: colors.ink500, textAlign: "center" }]}>
+          <Text style={[typo.caption, { color: tc.ink500, textAlign: "center" }]}>
             {lang === "hi"
               ? `आज शेष संदेश: ${session.remainingToday}`
               : `Remaining messages today: ${session.remainingToday}`}
@@ -245,21 +246,16 @@ const styles = StyleSheet.create({
   },
   userBubble: {
     alignSelf: "flex-end",
-    backgroundColor: colors.navy700,
-  },
+      },
   assistantBubble: {
     alignSelf: "flex-start",
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-  },
+        borderWidth: 1,
+      },
   schemeCard: {
     padding: spacing.sm,
     borderRadius: radii.sm,
-    backgroundColor: colors.saffron50,
-    borderWidth: 1,
-    borderColor: colors.saffron700,
-  },
+        borderWidth: 1,
+      },
   msgActions: {
     flexDirection: "row",
     alignItems: "center",
