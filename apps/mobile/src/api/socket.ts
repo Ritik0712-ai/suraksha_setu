@@ -1,4 +1,5 @@
 import { io, type Socket } from "socket.io-client";
+import { refreshNativeSession } from "@/api/client";
 import { env } from "@/config/env";
 import { useSession } from "@/stores/session";
 
@@ -31,6 +32,13 @@ export function connectRealtime(): Socket | null {
     timeout: 15000,
   });
 
+  const active = socket;
+  active.on("disconnect", (reason) => {
+    if (reason === "io server disconnect" && active === socket && env.flags.nativeAuth) {
+      // A fresh token triggers the layout's reconnect/refetch effect. Revoked families stay closed.
+      refreshNativeSession().catch(() => {});
+    }
+  });
   return socket;
 }
 

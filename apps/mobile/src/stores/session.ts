@@ -37,8 +37,9 @@ interface SessionState {
   offlineContacts: EmergencyContact[];
   knownAccounts: KnownCitizenAccount[];
   endedByUser: boolean;
+  epoch: number;
 
-  setSession: (payload: AuthSessionResponse) => Promise<void>;
+  setSession: (payload: AuthSessionResponse, expectedEpoch?: number) => Promise<void>;
   setUser: (user: UserProfile) => void;
   cacheContacts: (contacts: EmergencyContact[]) => Promise<void>;
   setOfflineFallback: (profile: CachedOfflineProfile, contacts: EmergencyContact[]) => void;
@@ -75,7 +76,15 @@ async function readKnownAccounts(): Promise<KnownCitizenAccount[]> {
   }
 }
 
-export const useSession = create<SessionState>((set) => ({
+// Order persistent writes and clears so a late refresh cannot recreate a logged-out account.
+let storageTail: Promise<void> = Promise.resolve();
+function serializeStorage(work: () => Promise<void>): Promise<void> {
+  const operation = storageTail.then(work);
+  storageTail = operation.catch(() => {});
+  return operation;
+}
+
+export const useSession = create<SessionState>((set, get) => ({
   status: "loading",
   accessToken: null,
   familyId: null,
@@ -83,37 +92,56 @@ export const useSession = create<SessionState>((set) => ({
   offlineContacts: [],
   knownAccounts: [],
   endedByUser: false,
+  epoch: 0,
 
-  async setSession(payload) {
-    if (payload.refreshToken) {
-      await saveNativeCredentials({
-        refreshToken: payload.refreshToken,
-        familyId: payload.familyId ?? "",
-        refreshExpiresAt: payload.refreshExpiresAt ?? "",
+  async setSession(payload, expectedEpoch) {
+    if (expectedEpoch !== undefined && get().epoch !== expectedEpoch)
+      throw new Error("SESSION_CHANGED");
+    const epoch = expectedEpoch ?? get().epoch + 1;
+    const accountChanged = get().user?.id !== payload.user.id;
+    if (expectedEpoch === undefined)
+      set({ epoch, accessToken: null, ...(accountChanged ? { offlineContacts: [] } : {}) });
+    await serializeStorage(async () => {
+      if (get().epoch !== epoch) return;
+      if (accountChanged) {
+        const cached = expectedEpoch !== undefined ? await get().loadOfflineFallback() : null;
+        if (cached?.profile?.id !== payload.user.id)
+          await AsyncStorage.removeItem(OFFLINE_CONTACTS_KEY).catch(() => {});
+      }
+      if (payload.refreshToken) {
+        await saveNativeCredentials({
+          refreshToken: payload.refreshToken,
+          familyId: payload.familyId ?? "",
+          refreshExpiresAt: payload.refreshExpiresAt ?? "",
+        });
+      } else if (expectedEpoch === undefined) {
+        await clearNativeCredentials();
+      }
+      const { user } = payload;
+      // Only cache minimal citizen fallback info — never cache staff/admin data on shared devices.
+      if (user.role === "citizen") {
+        const minimal: CachedOfflineProfile = {
+          id: user.id,
+          name: user.name,
+          role: user.role,
+          emergencyContactCount: user.emergencyContactCount,
+        };
+        await AsyncStorage.setItem(OFFLINE_PROFILE_KEY, JSON.stringify(minimal)).catch(() => {});
+      } else {
+        await AsyncStorage.multiRemove([OFFLINE_PROFILE_KEY, OFFLINE_CONTACTS_KEY]).catch(() => {});
+      }
+      const knownAccounts = await rememberCitizenAccount(user);
+      if (get().epoch !== epoch) return;
+      set({
+        status: "authed",
+        accessToken: payload.accessToken,
+        familyId: payload.familyId ?? null,
+        user,
+        knownAccounts,
+        endedByUser: false,
       });
-    }
-    const { user } = payload;
-    // Only cache minimal citizen fallback info — never cache staff/admin data on shared devices.
-    if (user.role === "citizen") {
-      const minimal: CachedOfflineProfile = {
-        id: user.id,
-        name: user.name,
-        role: user.role,
-        emergencyContactCount: user.emergencyContactCount,
-      };
-      await AsyncStorage.setItem(OFFLINE_PROFILE_KEY, JSON.stringify(minimal)).catch(() => {});
-    } else {
-      await AsyncStorage.multiRemove([OFFLINE_PROFILE_KEY, OFFLINE_CONTACTS_KEY]).catch(() => {});
-    }
-    const knownAccounts = await rememberCitizenAccount(user);
-    set({
-      status: "authed",
-      accessToken: payload.accessToken,
-      familyId: payload.familyId ?? null,
-      user,
-      knownAccounts,
-      endedByUser: false,
     });
+    if (get().epoch !== epoch) throw new Error("SESSION_CHANGED");
   },
 
   setUser(user) {
@@ -121,8 +149,13 @@ export const useSession = create<SessionState>((set) => ({
   },
 
   async cacheContacts(contacts) {
-    set({ offlineContacts: contacts });
-    await AsyncStorage.setItem(OFFLINE_CONTACTS_KEY, JSON.stringify(contacts)).catch(() => {});
+    const epoch = get().epoch;
+    if (get().user?.role !== "citizen") return;
+    await serializeStorage(async () => {
+      if (get().epoch !== epoch) return;
+      set({ offlineContacts: contacts });
+      await AsyncStorage.setItem(OFFLINE_CONTACTS_KEY, JSON.stringify(contacts)).catch(() => {});
+    });
   },
 
   setOfflineFallback(profile, contacts) {
@@ -153,15 +186,18 @@ export const useSession = create<SessionState>((set) => ({
   },
 
   async setGuest({ endedByUser = false } = {}) {
-    await clearNativeCredentials();
-    await AsyncStorage.multiRemove([OFFLINE_PROFILE_KEY, OFFLINE_CONTACTS_KEY]).catch(() => {});
     set({
+      epoch: get().epoch + 1,
       status: "guest",
       accessToken: null,
       familyId: null,
       user: null,
       offlineContacts: [],
       endedByUser,
+    });
+    await serializeStorage(async () => {
+      await clearNativeCredentials();
+      await AsyncStorage.multiRemove([OFFLINE_PROFILE_KEY, OFFLINE_CONTACTS_KEY]).catch(() => {});
     });
   },
 

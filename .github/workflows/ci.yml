@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, integration/coordinated-release]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -137,3 +137,37 @@ jobs:
             e2e/playwright-report
             e2e/test-results
           retention-days: 7
+
+  mobile:
+    name: Android client (typecheck, Jest, production audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: ${{ hashFiles('apps/mobile/package-lock.json') != '' }}
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - if: ${{ hashFiles('apps/mobile/package-lock.json') != '' }}
+        working-directory: apps/mobile
+        run: |
+          npm ci
+          npm run typecheck
+          npm test -- --runInBand
+          npm audit --omit=dev --audit-level=high
+
+  mobile-dev-security:
+    name: Android development dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: ${{ hashFiles('apps/mobile/package-lock.json') != '' }}
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - if: ${{ hashFiles('apps/mobile/package-lock.json') != '' }}
+        working-directory: apps/mobile
+        run: npm audit --audit-level=high

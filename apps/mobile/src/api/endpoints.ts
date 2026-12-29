@@ -43,6 +43,7 @@ import type {
   SocEventPreview,
   SosAuthorityView,
   SosOwnerView,
+  SosHistoryItem,
   SurveyApiInput,
   UserProfile,
 } from "@/api/types";
@@ -160,7 +161,9 @@ export const authApi = {
 
   revokeNativeSession: async (familyId: string): Promise<{ ok: boolean }> => {
     if (__DEV__ && env.useMocks) return { ok: true };
-    return unwrap<{ ok: boolean }>(http.delete(`/auth/native/sessions/${encodeURIComponent(familyId)}`));
+    return unwrap<{ ok: boolean }>(
+      http.delete(`/auth/native/sessions/${encodeURIComponent(familyId)}`),
+    );
   },
 };
 
@@ -206,7 +209,8 @@ export const usersApi = {
     phone: string;
     email?: string | null;
   }): Promise<EmergencyContact> => {
-    if (__DEV__ && env.useMocks) return devMock().addContact({ ...body, email: body.email ?? null });
+    if (__DEV__ && env.useMocks)
+      return devMock().addContact({ ...body, email: body.email ?? null });
     return unwrap<EmergencyContact>(http.post("/users/me/contacts", body));
   },
 
@@ -253,9 +257,9 @@ export const sosApi = {
     return unwrap<SosOwnerView>(http.get(`/sos/${id}`));
   },
 
-  mine: async (params?: { open?: 1 | "1" | "true" }): Promise<SosOwnerView[]> => {
+  mine: async (params?: { open?: 1 | "1" | "true" }): Promise<SosHistoryItem[]> => {
     if (__DEV__ && env.useMocks) return devMock().activeMineSos();
-    return unwrap<SosOwnerView[]>(http.get("/sos/mine", { params }));
+    return unwrap<SosHistoryItem[]>(http.get("/sos/mine", { params }));
   },
 
   location: async (
@@ -446,7 +450,11 @@ export const complaintsApi = {
 };
 
 export const schemesApi = {
-  list: async (params?: { category?: string; level?: string; q?: string }): Promise<SchemeCard[]> => {
+  list: async (params?: {
+    category?: string;
+    level?: string;
+    q?: string;
+  }): Promise<SchemeCard[]> => {
     if (__DEV__ && env.useMocks) return devMock().schemes(params);
     return unwrap<SchemeCard[]>(http.get("/schemes", { params }));
   },
@@ -498,7 +506,8 @@ export const emergencyApi = {
     from: { lat: number; lng: number };
     approximate: boolean;
   }> => {
-    if (__DEV__ && env.useMocks) return devMock().nearbyEmergency(params.type, params.lat, params.lng);
+    if (__DEV__ && env.useMocks)
+      return devMock().nearbyEmergency(params.type, params.lat, params.lng);
     return unwrap(http.get("/emergency/nearby", { params }));
   },
 };
@@ -537,7 +546,8 @@ export const donorsApi = {
     radiusKm?: number;
     includeCompatible?: boolean;
   }): Promise<{ donors: BloodDonorSearchResult[]; remainingRevealsToday: number }> => {
-    if (__DEV__ && env.useMocks) return devMock().searchDonors(params.bloodGroup, params.includeCompatible ?? true);
+    if (__DEV__ && env.useMocks)
+      return devMock().searchDonors(params.bloodGroup, params.includeCompatible ?? true);
     return unwrap(http.get("/donors/search", { params }));
   },
 
@@ -574,11 +584,13 @@ export const chatApi = {
     if (__DEV__ && env.useMocks) {
       const list = await devMock().chatSessions();
       const first = list.find((x) => x.id === id) ?? list[0];
-      return devMock().sendChatMessage(first.id, "").catch(() => ({
-        ...first,
-        messages: [],
-        remainingToday: 29,
-      }));
+      return devMock()
+        .sendChatMessage(first.id, "")
+        .catch(() => ({
+          ...first,
+          messages: [],
+          remainingToday: 29,
+        }));
     }
     return unwrap<ChatSessionDetail>(http.get(`/chat/sessions/${id}`));
   },
@@ -587,7 +599,8 @@ export const chatApi = {
     id: string,
     body: { text: string; skipEmergencyCheck?: boolean },
   ): Promise<ChatSendResponse> => {
-    if (__DEV__ && env.useMocks) return devMock().sendChatMessage(id, body.text, body.skipEmergencyCheck);
+    if (__DEV__ && env.useMocks)
+      return devMock().sendChatMessage(id, body.text, body.skipEmergencyCheck);
     return unwrap<ChatSendResponse>(
       http.post(`/chat/sessions/${id}/messages`, body, { timeout: 85_000 }),
     );
@@ -609,14 +622,20 @@ export const chatApi = {
 };
 
 export const feedbackApi = {
-  vote: async (body: { target: "sahayak_reply" | "scheme"; targetId: string; helpful: boolean }) => {
+  vote: async (body: {
+    target: "sahayak_reply" | "scheme";
+    targetId: string;
+    helpful: boolean;
+  }) => {
     if (__DEV__ && env.useMocks) return { ok: true };
     return unwrap(http.post("/feedback", body));
   },
 };
 
 export const notificationsApi = {
-  list: async (params?: { page?: number }): Promise<{
+  list: async (params?: {
+    page?: number;
+  }): Promise<{
     items: NotificationItem[];
     nextPage: number | null;
     unread: number;
@@ -625,8 +644,11 @@ export const notificationsApi = {
     return unwrap(http.get("/notifications", { params }));
   },
 
-  read: async (body: { ids: string[] } | { all: true }): Promise<{ marked: number; unread: number }> => {
-    if (__DEV__ && env.useMocks) return devMock().markNotificationsRead("all" in body, "ids" in body ? body.ids : undefined);
+  read: async (
+    body: { ids: string[] } | { all: true },
+  ): Promise<{ marked: number; unread: number }> => {
+    if (__DEV__ && env.useMocks)
+      return devMock().markNotificationsRead("all" in body, "ids" in body ? body.ids : undefined);
     return unwrap(http.post("/notifications/read", body));
   },
 };
@@ -724,7 +746,7 @@ export const portalApi = {
     if (env.flags.socApi && !(__DEV__ && env.useMocks)) {
       return unwrap<AuditIntegrityResult>(http.post("/security/integrity/verify", {}));
     }
-    return { valid: true, checked: 0, checkpoint: null, issue: null };
+    throw new Error("SOC_API_DISABLED");
   },
 };
 
@@ -744,7 +766,10 @@ export const mfaApi = {
 
 // Feature-flagged Cyber Suraksha Centre API (Codex W2-C /cyber/*)
 export const cyberApi = {
-  analyze: async (body: { kind: "link" | "message" | "qr"; text: string }): Promise<ServerCyberAnalysis> => {
+  analyze: async (body: {
+    kind: "link" | "message" | "qr";
+    text: string;
+  }): Promise<ServerCyberAnalysis> => {
     return unwrap<ServerCyberAnalysis>(http.post("/cyber/analyze", body));
   },
   feedback: async (body: { verdict: ServerCyberVerdict; helpful: boolean }) => {

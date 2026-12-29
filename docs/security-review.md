@@ -24,3 +24,7 @@ Reviewed feature branch from `d873d8e` on 29 December 2026. Testing used synthet
 ## Release criteria
 
 The final [CI run 52560564032](https://github.com/Ritik0712-ai/suraksha_setu/actions/runs/52560564032) at `54b7c19` passed all 662 functional tests, including 25 browser scenarios without retries, and the authenticated staging encrypted-archive restore and checkpoint verification. The sole failed CI job is the full Python dependency audit on Pillow CVE-2026-137940. Before production approval, resolve or explicitly review the remaining package advisory, establish and validate isolated hosted credentials/role configuration, rehearse actual hosted backup recovery with independently stored keys, agree on supervised audit archival and staff recovery, and obtain owner approval before merging or deploying. The Android contract remains independently usable for local integration. Synthetic evaluation measures technical behavior, never real-world emergency outcomes.
+
+## Coordinated release dependency update
+
+The upstream Pillow advisory now lists 13.1.0 as fixed, but the configured package index still offers 13.0.0 as its latest release. The previous application-level decoder restriction remains in place and the pip-audit gate is active. Android production npm audit reports zero advisories. The full Android development audit reports 13 (5 high, 8 moderate), including glob and parse5; an independent CI gate retains the finding. See [coordinated release plan](coordinated-release.md) for remediation and owner release gates.

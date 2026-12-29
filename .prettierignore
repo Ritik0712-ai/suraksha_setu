@@ -4,3 +4,6 @@ coverage
 package-lock.json
 apps/ai
 docs
+
+# Standalone Expo app uses its own tooling and formatting conventions.
+apps/mobile

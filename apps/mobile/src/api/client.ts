@@ -2,12 +2,13 @@ import axios, { type AxiosError, type AxiosInstance, type InternalAxiosRequestCo
 import type { AuthSessionResponse, NormalizedApiError } from "@/api/types";
 import { env } from "@/config/env";
 import i18n from "@/i18n";
-import { clearNativeCredentials, loadNativeCredentials } from "@/security/secureStorage";
+import { loadNativeCredentials } from "@/security/secureStorage";
 import { useNetwork } from "@/stores/network";
 import { useSession } from "@/stores/session";
 
 interface RetriableConfig extends InternalAxiosRequestConfig {
   _retried?: boolean;
+  _sessionEpoch?: number;
 }
 
 export const http: AxiosInstance = axios.create({
@@ -21,9 +22,16 @@ export const http: AxiosInstance = axios.create({
 const activeLanguage = () => i18n.resolvedLanguage || "hi";
 
 http.interceptors.request.use((config) => {
-  const token = useSession.getState().accessToken;
+  const session = useSession.getState();
+  const bound = config as RetriableConfig;
+  if (bound._sessionEpoch !== undefined && bound._sessionEpoch !== session.epoch)
+    throw new axios.CanceledError("session changed");
+  const token = session.accessToken;
+  if (token) bound._sessionEpoch ??= session.epoch;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  } else {
+    delete config.headers.Authorization;
   }
   config.headers["Accept-Language"] = activeLanguage();
   return config;
@@ -32,44 +40,62 @@ http.interceptors.request.use((config) => {
 // Concurrency-safe single-flight refresh mutex:
 // Simultaneous 401 TOKEN_EXPIRED responses share ONE /auth/native/refresh call
 // so rotating refresh tokens are never reused by racing requests.
-let inflightRefresh: Promise<AuthSessionResponse> | null = null;
+let inflightRefresh: { epoch: number; promise: Promise<AuthSessionResponse> } | null = null;
 
-export async function refreshNativeSession(): Promise<AuthSessionResponse> {
-  if (!inflightRefresh) {
-    inflightRefresh = (async () => {
-      const creds = await loadNativeCredentials();
-      if (!creds?.refreshToken) {
-        throw new Error("NO_REFRESH_CREDENTIAL");
-      }
+export function refreshNativeSession(): Promise<AuthSessionResponse> {
+  const before = useSession.getState();
+  if (inflightRefresh?.epoch === before.epoch) return inflightRefresh.promise;
+  const promise = (async () => {
+    const creds = await loadNativeCredentials();
+    if (useSession.getState().epoch !== before.epoch)
+      throw new axios.CanceledError("session changed");
+    if (!creds?.refreshToken) throw new Error("NO_REFRESH_CREDENTIAL");
+    try {
       const res = await axios.post<{ data: AuthSessionResponse }>(
         `${env.apiBase}/auth/native/refresh`,
         { refreshToken: creds.refreshToken },
         {
           timeout: 15_000,
-          headers: {
-            "Accept-Language": activeLanguage(),
-            "Content-Type": "application/json",
-          },
+          headers: { "Accept-Language": activeLanguage(), "Content-Type": "application/json" },
         },
       );
-      const sessionData = res.data.data;
-      await useSession.getState().setSession(sessionData);
-      return sessionData;
-    })().finally(() => {
-      inflightRefresh = null;
-    });
-  }
-  return inflightRefresh;
+      const data = res.data.data;
+      if (
+        useSession.getState().epoch !== before.epoch ||
+        (before.user?.id && before.user.id !== data.user.id) ||
+        (creds.familyId && creds.familyId !== data.familyId)
+      )
+        throw new axios.CanceledError("session changed");
+      await useSession.getState().setSession(data, before.epoch);
+      return data;
+    } catch (error) {
+      const status = (error as AxiosError)?.response?.status;
+      if (useSession.getState().epoch === before.epoch && (status === 401 || status === 403))
+        await useSession.getState().setGuest();
+      throw error;
+    }
+  })().finally(() => {
+    if (inflightRefresh?.promise === promise) inflightRefresh = null;
+  });
+  inflightRefresh = { epoch: before.epoch, promise };
+  return promise;
 }
 
 http.interceptors.response.use(
   (response) => {
+    const epoch = (response.config as RetriableConfig)._sessionEpoch;
+    if (epoch !== undefined && useSession.getState().epoch !== epoch)
+      throw new axios.CanceledError("session changed");
     useNetwork.getState().requestOk();
     return response;
   },
-  async (error: AxiosError<{ error?: { code?: string; message?: string; details?: unknown[] } }>) => {
+  async (
+    error: AxiosError<{ error?: { code?: string; message?: string; details?: unknown[] } }>,
+  ) => {
     const config = error.config as RetriableConfig | undefined;
     const { response } = error;
+    if (config?._sessionEpoch !== undefined && config._sessionEpoch !== useSession.getState().epoch)
+      throw new axios.CanceledError("session changed");
 
     if (!response) {
       if (!axios.isCancel(error)) {
@@ -92,12 +118,8 @@ http.interceptors.response.use(
           config.headers.Authorization = `Bearer ${refreshed.accessToken}`;
           return http(config);
         } catch (refreshErr) {
-          // On 401 / reuse detection, wipe local native refresh credentials immediately
-          const refreshStatus = (refreshErr as AxiosError)?.response?.status;
-          if (refreshStatus === 401 || refreshStatus === 403) {
-            await clearNativeCredentials();
-          }
-          useSession.getState().expire();
+          if (!axios.isCancel(refreshErr) && config._sessionEpoch === useSession.getState().epoch)
+            useSession.getState().expire();
           throw error;
         }
       }
@@ -115,7 +137,11 @@ export function normalizeApiError(err: unknown): NormalizedApiError {
     return { network: true, status: 0, code: "NETWORK", details: [] };
   }
   const maybeAxios = err as AxiosError<{
-    error?: { code?: string; message?: string; details?: Array<{ field?: string; issue?: string }> };
+    error?: {
+      code?: string;
+      message?: string;
+      details?: Array<{ field?: string; issue?: string }>;
+    };
   }>;
   if (!maybeAxios.response) {
     // Could also be a synthetic mock error thrown directly

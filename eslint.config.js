@@ -32,6 +32,8 @@ export default [
       "apps/web/vite.config.js",
       "apps/web/deployment-config.js",
       "apps/web/vercel.js",
+      "apps/mobile/jest.config.js",
+      "apps/mobile/metro.config.js",
     ],
     languageOptions: { globals: globals.node },
   },

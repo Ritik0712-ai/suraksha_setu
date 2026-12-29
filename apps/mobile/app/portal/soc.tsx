@@ -53,7 +53,10 @@ export default function PortalSocScreen() {
       await portalApi.updateSocEvent(id, status);
       qc.invalidateQueries({ queryKey: ["portal", "soc"] });
     } catch (err) {
-      showToast(normalizeApiError(err).message || t("states.serverError", { ns: "common" }), "error");
+      showToast(
+        normalizeApiError(err).message || t("states.serverError", { ns: "common" }),
+        "error",
+      );
     }
   };
 
@@ -92,7 +95,7 @@ export default function PortalSocScreen() {
             label={
               integrity.valid
                 ? `${t("portalMobile.soc.chainValidLive", { ns: "mobile", count: integrity.checked })}${integrity.checkpoint ? ` · seq #${integrity.checkpoint.seq}` : ""}`
-                : `${t("portalMobile.soc.chainInvalid", { ns: "mobile" })}${integrity.issue ? ` (${integrity.issue})` : ""}`
+                : `${t("portalMobile.soc.chainInvalid", { ns: "mobile" })}${integrity.issue ? ` (${integrity.issue.reason} · #${integrity.issue.at})` : ""}`
             }
           />
         ) : (

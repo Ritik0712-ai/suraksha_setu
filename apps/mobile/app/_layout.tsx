@@ -7,7 +7,7 @@ import React, { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { refreshNativeSession } from "@/api/client";
+import { normalizeApiError, refreshNativeSession } from "@/api/client";
 import { complaintsApi, usersApi } from "@/api/endpoints";
 import { connectRealtime, disconnectRealtime } from "@/api/socket";
 import { env } from "@/config/env";
@@ -61,6 +61,7 @@ function AppBootstrap() {
   const sessionStatus = useSession((s) => s.status);
   const user = useSession((s) => s.user);
   const accessToken = useSession((s) => s.accessToken);
+  const sessionEpoch = useSession((s) => s.epoch);
   const loadKnownAccounts = useSession((s) => s.loadKnownAccounts);
   const loadOfflineFallback = useSession((s) => s.loadOfflineFallback);
   const setOfflineFallback = useSession((s) => s.setOfflineFallback);
@@ -95,9 +96,10 @@ function AppBootstrap() {
         if (creds?.refreshToken) {
           try {
             await refreshNativeSession();
-          } catch {
+          } catch (error) {
+            const e = normalizeApiError(error);
             const fb = await loadOfflineFallback();
-            if (fb.profile && active) {
+            if (fb.profile && active && (e.network || e.status >= 500)) {
               setOfflineFallback(fb.profile, fb.contacts);
             } else if (active) {
               await setGuest();
@@ -133,14 +135,22 @@ function AppBootstrap() {
     }
   }, [hydrated, hasChosenLanguage, segments, router]);
 
+  // Clear account-scoped query results immediately on an explicit session change.
+  useEffect(() => {
+    queryClient.clear();
+    disconnectRealtime();
+  }, [sessionEpoch]);
+
   // 3. Hydrate account-bound offline drafts + refresh cached SOS contacts + connect Socket.IO
   useEffect(() => {
-    if (sessionStatus === "authed" && user) {
+    if (sessionStatus === "authed" && user && accessToken) {
       hydrateForUser(user.id);
       if (user.role === "citizen") {
         usersApi
           .contacts()
-          .then((list) => cacheContacts(list))
+          .then((list) => {
+            if (useSession.getState().user?.id === user.id) return cacheContacts(list);
+          })
           .catch(() => {});
       }
       const sock = connectRealtime();
@@ -156,6 +166,12 @@ function AppBootstrap() {
         const invalidateNotifications = () => {
           queryClient.invalidateQueries({ queryKey: ["notifications"] });
         };
+        const refetchScoped = () => {
+          invalidateSos();
+          invalidateComplaints();
+          invalidateNotifications();
+        };
+        sock.on("connect", refetchScoped);
         sock.on("sos:new", invalidateSos);
         sock.on("sos:location", invalidateSos);
         sock.on("sos:updated", invalidateSos);
@@ -164,6 +180,7 @@ function AppBootstrap() {
         sock.on("complaint:updated", invalidateComplaints);
         sock.on("notification:new", invalidateNotifications);
         return () => {
+          sock.off("connect", refetchScoped);
           sock.off("sos:new", invalidateSos);
           sock.off("sos:location", invalidateSos);
           sock.off("sos:updated", invalidateSos);
@@ -185,18 +202,23 @@ function AppBootstrap() {
     if (drafts.length === 0 || useOfflineQueue.getState().syncing) return;
 
     let cancelled = false;
+    const epoch = useSession.getState().epoch;
+    const ownsDraft = (id: string) =>
+      useSession.getState().epoch === epoch && useSession.getState().user?.id === id;
     (async () => {
       setSyncing(true);
       try {
         for (const draft of drafts) {
-          if (cancelled) break;
+          if (cancelled || !ownsDraft(draft.userId)) break;
           try {
             let uploadId = draft.uploadId;
             if (!uploadId && draft.photoUri) {
               const classified = await complaintsApi.classify(draft.photoUri);
+              if (!ownsDraft(draft.userId)) break;
               uploadId = classified.uploadId;
               await updateDraftUploadId(draft.localId, uploadId);
             }
+            if (!ownsDraft(draft.userId)) break;
             await complaintsApi.create(
               {
                 uploadId,
@@ -208,10 +230,12 @@ function AppBootstrap() {
               },
               draft.idempotencyKey,
             );
+            if (!ownsDraft(draft.userId)) break;
             await removeDraft(draft.localId);
             queryClient.invalidateQueries({ queryKey: ["complaints"] });
             showToast(i18n.t("offlineQueue.synced", { ns: "mobile" }), "success");
           } catch (err) {
+            if (!ownsDraft(draft.userId)) break;
             await markDraftError(draft.localId, String(err));
           }
         }
@@ -235,7 +259,13 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <StatusBar style="light" />
           <AppBootstrap />
-          <Stack screenOptions={{ headerShown: false, animation: "slide_from_right", presentation: "card" }}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: "slide_from_right",
+              presentation: "card",
+            }}
+          >
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="welcome" options={{ animation: "fade" }} />
             <Stack.Screen name="tour" options={{ animation: "fade" }} />

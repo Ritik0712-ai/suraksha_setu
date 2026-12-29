@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 // Access tokens stay strictly in memory (Zustand) and NEVER touch persistent storage.
 // Non-sensitive preferences live in AsyncStorage; auth secrets NEVER touch AsyncStorage.
 
+const CREDENTIALS_KEY = "ss_native_credentials_v2";
 const REFRESH_TOKEN_KEY = "ss_native_refresh_token_v1";
 const FAMILY_ID_KEY = "ss_native_family_id_v1";
 const REFRESH_EXPIRES_KEY = "ss_native_refresh_exp_v1";
@@ -19,14 +20,23 @@ const STORE_OPTIONS: SecureStore.SecureStoreOptions = {
 };
 
 export async function saveNativeCredentials(creds: StoredNativeCredentials): Promise<void> {
-  await Promise.all([
-    SecureStore.setItemAsync(REFRESH_TOKEN_KEY, creds.refreshToken, STORE_OPTIONS),
-    SecureStore.setItemAsync(FAMILY_ID_KEY, creds.familyId, STORE_OPTIONS),
-    SecureStore.setItemAsync(REFRESH_EXPIRES_KEY, creds.refreshExpiresAt, STORE_OPTIONS),
-  ]);
+  // One OS-backed record makes each rotated credential/family replacement atomic.
+  await SecureStore.setItemAsync(CREDENTIALS_KEY, JSON.stringify(creds), STORE_OPTIONS);
+  await clearLegacyCredentials();
 }
 
 export async function loadNativeCredentials(): Promise<StoredNativeCredentials | null> {
+  const stored = await SecureStore.getItemAsync(CREDENTIALS_KEY, STORE_OPTIONS);
+  if (stored) {
+    try {
+      const parsed = JSON.parse(stored) as StoredNativeCredentials;
+      if (parsed.refreshToken && parsed.familyId) return parsed;
+    } catch {
+      /* An invalid record cannot authorize a session. */
+    }
+    return null;
+  }
+  // A beta.1 installation may still have the three legacy keys. Upgrade on the next rotation.
   const [refreshToken, familyId, refreshExpiresAt] = await Promise.all([
     SecureStore.getItemAsync(REFRESH_TOKEN_KEY, STORE_OPTIONS),
     SecureStore.getItemAsync(FAMILY_ID_KEY, STORE_OPTIONS),
@@ -41,6 +51,11 @@ export async function loadNativeCredentials(): Promise<StoredNativeCredentials |
 }
 
 export async function clearNativeCredentials(): Promise<void> {
+  await SecureStore.deleteItemAsync(CREDENTIALS_KEY, STORE_OPTIONS).catch(() => {});
+  await clearLegacyCredentials();
+}
+
+async function clearLegacyCredentials(): Promise<void> {
   await Promise.all([
     SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY, STORE_OPTIONS).catch(() => {}),
     SecureStore.deleteItemAsync(FAMILY_ID_KEY, STORE_OPTIONS).catch(() => {}),

@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import * as SecureStore from "expo-secure-store";
-import { refreshNativeSession } from "@/api/client";
+import { http, refreshNativeSession } from "@/api/client";
 import type { AuthSessionResponse } from "@/api/types";
 import { loadNativeCredentials } from "@/security/secureStorage";
 import { useOfflineQueue } from "@/stores/offlineQueue";
@@ -61,7 +61,9 @@ const SAMPLE_SESSION: AuthSessionResponse = {
 };
 
 describe("Native auth storage isolation & concurrency-safe refresh", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await useSession.getState().setGuest();
+    await useOfflineQueue.getState().clearAllForLogout();
     mockSecureMem.clear();
     mockAsyncMem.clear();
     jest.clearAllMocks();
@@ -90,12 +92,11 @@ describe("Native auth storage isolation & concurrency-safe refresh", () => {
       refreshToken: "opaque_native_refresh_token_43_chars_00002",
     };
 
-    const postSpy = jest.spyOn(axios, "post").mockImplementation(
-      () =>
-        new Promise((resolve) =>
-          setTimeout(() => resolve({ data: { data: rotated } }), 25),
-        ),
-    );
+    const postSpy = jest
+      .spyOn(axios, "post")
+      .mockImplementation(
+        () => new Promise((resolve) => setTimeout(() => resolve({ data: { data: rotated } }), 25)),
+      );
 
     const [r1, r2, r3] = await Promise.all([
       refreshNativeSession(),
@@ -109,6 +110,75 @@ describe("Native auth storage isolation & concurrency-safe refresh", () => {
     expect(r3.accessToken).toBe("jwt-rotated-access-2");
     expect((await loadNativeCredentials())?.refreshToken).toBe(rotated.refreshToken);
     postSpy.mockRestore();
+  });
+
+  test("a delayed refresh cannot restore a logged-out account", async () => {
+    await useSession.getState().setSession(SAMPLE_SESSION);
+    let finish!: (value: { data: { data: AuthSessionResponse } }) => void;
+    let started!: () => void;
+    const requestStarted = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const postSpy = jest.spyOn(axios, "post").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+          started();
+        }),
+    );
+    try {
+      const refresh = refreshNativeSession();
+      const rejected = expect(refresh).rejects.toThrow("session changed");
+      await requestStarted;
+      await useSession.getState().setGuest({ endedByUser: true });
+      finish({ data: { data: SAMPLE_SESSION } });
+      await rejected;
+      expect(useSession.getState().status).toBe("guest");
+      expect(await loadNativeCredentials()).toBeNull();
+    } finally {
+      postSpy.mockRestore();
+    }
+  });
+
+  test("a private response from the previous account is rejected", async () => {
+    await useSession.getState().setSession(SAMPLE_SESSION);
+    const originalAdapter = http.defaults.adapter;
+    let finish!: () => void;
+    let started!: () => void;
+    const requestStarted = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    http.defaults.adapter = (config) =>
+      new Promise((resolve) => {
+        finish = () =>
+          resolve({ data: { private: true }, status: 200, statusText: "OK", headers: {}, config });
+        started();
+      });
+    try {
+      const request = http.get("/auth/me");
+      const rejected = expect(request).rejects.toThrow("session changed");
+      await requestStarted;
+      await useSession.getState().setSession({
+        ...SAMPLE_SESSION,
+        user: { ...SAMPLE_SESSION.user, id: "user-2" },
+      });
+      finish();
+      await rejected;
+      expect(useSession.getState().user?.id).toBe("user-2");
+    } finally {
+      http.defaults.adapter = originalAdapter;
+    }
+  });
+
+  test("legacy credentials migrate on rotation without storing the access token", async () => {
+    mockSecureMem.set("ss_native_refresh_token_v1", SAMPLE_SESSION.refreshToken!);
+    mockSecureMem.set("ss_native_family_id_v1", SAMPLE_SESSION.familyId!);
+    mockSecureMem.set("ss_native_refresh_exp_v1", SAMPLE_SESSION.refreshExpiresAt!);
+    expect((await loadNativeCredentials())?.refreshToken).toBe(SAMPLE_SESSION.refreshToken);
+    await useSession.getState().setSession(SAMPLE_SESSION);
+    expect(mockSecureMem.has("ss_native_credentials_v2")).toBe(true);
+    expect(mockSecureMem.has("ss_native_refresh_token_v1")).toBe(false);
+    expect([...mockSecureMem.values()].join(" ")).not.toContain(SAMPLE_SESSION.accessToken);
   });
 
   test("logout wipes SecureStore credentials, offline profile, and account-bound complaint drafts", async () => {

@@ -98,7 +98,7 @@ export interface AuditIntegrityResult {
   valid: boolean;
   checked: number;
   checkpoint: { seq: number; hash: string } | null;
-  issue: string | null;
+  issue: { at: number; reason: string } | null;
 }
 
 export type ServerCyberVerdict = "suspicious" | "unknown" | "lower_risk";
@@ -207,8 +207,20 @@ export interface AerialSatelliteSample {
 }
 
 export interface AerialSatelliteResponse {
-  before: { validPixels: number; cloudFraction: number; ndvi: number | null; ndwi: number | null; totalPixels: number };
-  after: { validPixels: number; cloudFraction: number; ndvi: number | null; ndwi: number | null; totalPixels: number };
+  before: {
+    validPixels: number;
+    cloudFraction: number;
+    ndvi: number | null;
+    ndwi: number | null;
+    totalPixels: number;
+  };
+  after: {
+    validPixels: number;
+    cloudFraction: number;
+    ndvi: number | null;
+    ndwi: number | null;
+    totalPixels: number;
+  };
   comparable: boolean;
   deltaNdvi: number | null;
   deltaNdwi: number | null;
@@ -241,6 +253,14 @@ export interface SosContactSnapshot {
   relation: ContactRelation;
   phone: string;
   emailed: boolean;
+}
+
+export interface SosHistoryItem {
+  id: string;
+  status: SosStatus;
+  triggeredAt: string;
+  resolvedAt: string | null;
+  durationSec?: number | null;
 }
 
 export interface SosOwnerView {

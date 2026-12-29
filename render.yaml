@@ -29,6 +29,21 @@ services:
         value: production
       - key: HUSKY
         value: "0" # no git hooks on the build machine
+      # Initial coordinated release remains disabled until database/key verification and owner approval.
+      - key: EXPANSION_ENABLED
+        value: "0"
+      - key: STAFF_MFA_REQUIRED
+        value: "0"
+      - key: AUDIT_RETENTION_ENABLED
+        value: "0"
+      - key: DATA_RETENTION_ENABLED
+        value: "0"
+      - key: DATA_ENCRYPTION_KEYS
+        sync: false
+      - key: DATA_ENCRYPTION_ACTIVE_KEY
+        sync: false
+      - key: AUDIT_INTEGRITY_KEY
+        sync: false
       - key: BCRYPT_COST
         value: "12"
       - key: JWT_ACCESS_SECRET

@@ -41,3 +41,7 @@ Local loopback measurement on the isolated synthetic API, eight requests per rou
 | /notifications | 2.5 ms | 7.6 ms |
 
 Production build main JS bundle was 242.96 kB gzip, under the documented 250 kB entry-bundle target. The additional 13.14 kB gzipped index chunk and CSS are listed separately in the build log; overall navigation payload varies by loaded lazy modules. Cloud staging remains blocked on Atlas reauthentication and independently configured service credentials. Existing production backup secrets were absent in the repository secret-name inventory. No production changes were made.
+
+## Coordinated Android integration
+
+The two GitHub heads are integrated without conflicts on `integration/coordinated-release` (merge checkpoint `b7b2ebc`). Android reports 33 automated and 42 isolated backend flows, plus S25 signed-app and upgrade checks. The integrated client fixes late session responses, refresh credential persistence, socket reauthentication and SOS/audit DTO discrepancies. The combined local Android suite passed 36 tests. The original APK precedes these fixes. Combined CI, hosted staging, dependency clearance and replacement APK verification remain release gates. See [coordinated release plan](coordinated-release.md).

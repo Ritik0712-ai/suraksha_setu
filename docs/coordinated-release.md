@@ -1,0 +1,50 @@
+# Coordinated website, API, AI and Android release
+
+Owner approval is required before merging, altering production, migrating production data or publishing an APK. Both draft PRs remain open. GitHub Releases is the exclusive Android distribution channel.
+
+## Release candidate and evidence
+
+- Backend: `a673a4a`, draft [PR 16](https://github.com/Ritik0712-ai/suraksha_setu/pull/16).
+- Android: `3dea92ea8a36e3368bf04a3e85702fdfc85d7e8d`, draft [PR 17](https://github.com/Ritik0712-ai/suraksha_setu/pull/17).
+- Candidate: `integration/coordinated-release`, merge checkpoint `b7b2ebc`; both histories are present without conflict. Release fixes and CI run on this branch. The Android working checkout also contains uncommitted UI edits excluded from this GitHub-based candidate. Their owner should reconcile them before selecting the final release tree.
+- Shared API contract remains `1.1.0-expansion`. See [Android integration guide](mobile-integration.md) and [OpenAPI](api-contract.openapi.yaml).
+- Independent backend run [52560564032](https://github.com/Ritik0712-ai/suraksha_setu/actions/runs/52560564032): 158 web, 407 API, 72 AI and 25 Playwright tests passed, plus synthetic restricted-role migration and encrypted backup restore. The AI audit failed on Pillow.
+- AntiGravity reported 33 Android automated tests, 42 isolated backend integration flows, Galaxy S25 device checks, signed standalone launch and upgrade retention. These refer to the original Android candidate. The combined client passed 36 automated tests locally after adding session and storage regressions. The original APK's SHA-256 was independently checked: `59a1a640df94616e91008a173e9e472a1aca33f1acae875b6c917d37ee79a37d`. It predates the combined security fixes and must be replaced.
+- Combined CI is configured to verify web, API, AI, browser E2E, restricted database rehearsal, Android typechecking/tests and independent dependency audits. Check the run at the selected candidate SHA. A pass on a previous SHA is historical evidence.
+
+## Blocking release gates
+
+| Gate | Required evidence |
+| --- | --- |
+| Candidate CI | Final functional checks and dependency gates on the same integrated SHA. |
+| Pillow CVE-2026-137940 | Upstream now lists 13.1.0 as patched; available package index still lists 13.0.0 as latest. Verify the fixed package once published, update the requirements, rerun AI test/build and pip-audit. The classifier does not execute ImageMath and restricts image decoders, but the package advisory remains. Keep audit failures visible. Any exception must be explicitly reviewed and accepted by the owner before release. |
+| Android dependencies | Production npm audit reported zero; full development audit reported 13 (5 high, 8 moderate), including parse5 and glob, through the test/build tooling. Maintain an independent full audit gate; investigate compatible fixes. Do not force a breaking downgrade of Jest/Expo. Isolate test execution and use trusted fixtures. |
+| Hosted isolation | Atlas connector requires reauthentication; no staging database or independent hosted migration/restore were verified. Render inventory contains existing production API/AI only. Reconnect Atlas, check free quotas, then provision isolated services and synthetic database. |
+| Backup and keys | GitHub repository secret inventory was empty. Configure and verify encrypted backup credentials, separate restore target, independent GPG passphrase and checkpoint storage. Production expansion key names were previously absent. Verify bootstrap disabled and all environment settings before migration. |
+| Android artifact | Build a new candidate from final integration SHA, verify same release signing certificate, monotonic versionCode, signed HTTPS staging upgrade and device regression using synthetic data. No APK publication until the coordinated launch is approved. |
+
+## 1. Hosted staging before production
+
+Follow the restricted role and backup commands in [runbook](runbook.md). Provision a separate free Atlas project/cluster/database and dedicated free Render API/AI services only within existing quotas. Pin the candidate SHA or branch. Use a dedicated Vercel preview with explicit staging API/AI origins. Verify preview health, CSP and route wiring. Generate independent JWT, refresh, AI internal, encryption and audit keys. Give the API a scoped operational role, insert-only audit collections, AI schemes-only read and backup database-only read; reserve index and migration operations for the maintenance identity. Configure `APP_ENV=preview`, `EXPANSION_ENABLED=1`, `AUDIT_RETENTION_ENABLED=0`, `STAFF_MFA_REQUIRED=0`, `PLACES_DAILY_LIMIT=0`. Omit actual mail, storage and paid provider credentials; use isolated test storage if required. Confirm all recipients, accounts and scenarios are synthetic. Exercise migrations in both directions, archive recovery, audit checkpoint verification, staff MFA enrolment/revocation and denial cases. Do not send or dial actual emergency alerts.
+
+Use separate staging APK environment values for HTTPS API, socket and web URLs and enable all four client expansion flags. Inspect resolved hosts before launching the APK; the release configuration intentionally falls back to production when passed an insecure address, so never use an invalid staging URL. Retest cold start without Metro, native login/logout, rotating refresh, MFA, offline complaint sync and account switching, SOC and SOS history DTOs, socket disconnect/reconnect and an in-place upgrade from beta.1. Keep the prior APK and signing credentials offline. Use versionName beta.2 (or later) and versionCode at least 10002; use the same app ID `com.surakshasetu.app` and certificate. Do not install onto a device containing real credentials for synthetic emergency flows.
+
+## 2. Production preflight after explicit owner approval
+
+Record current main, API/AI Render deployments, website Vercel production deployment, environment key-name inventory, database name/roles and feature flag values. Confirm free quotas and health. Pause or otherwise coordinate automatic production deploys before merging because Render and Vercel watch main independently. Keep current JWT, refresh pepper, AI shared secret and encryption key versions stable. Configure new versioned `DATA_ENCRYPTION_KEYS`, `DATA_ENCRYPTION_ACTIVE_KEY` and `AUDIT_INTEGRITY_KEY` through secret settings. Keep `EXPANSION_ENABLED=0`, `STAFF_MFA_REQUIRED=0`, `AUDIT_RETENTION_ENABLED=0` and `DATA_RETENTION_ENABLED=0` initially. Verify existing storage and notification configuration and explicitly disable bootstrap.
+
+Create a pre-migration encrypted backup with restricted read credentials. Verify restore into a separate target and compare counts, protected-field readability and audit checkpoints. Store checkpoint and decrypting keys independently of the archive. Review required index differences and run maintenance migrations using the exact intended database name. The protection CLI supports dry-run, encrypt, rotate and decrypt; compare affected counts and retry conflicts. Retain old key versions. Use the commands and rollback cautions in the runbook, including staff MFA envelope and key handling. Confirm legacy client paths and records remain readable before enabling writes.
+
+## 3. Coordinated promotion
+
+1. After approvals and green/reviewed gates, review a single integration-to-main release PR containing both draft histories and the verified fixes. Record the exact SHA and expected deployment sequence, and only then merge through the chosen approved PR.
+2. Promote compatible AI first; verify health, model availability, classification, internal-key auth and cold-start behavior. Promote API with expansion disabled; verify legacy web auth and data access, migration/index results, backup and audit checkpoint.
+3. Enable expansion in an approved maintenance window after keys and roles are verified. Staff enrol MFA, safely retain recovery codes and revoke previous sessions before requiring MFA. Verify `/api/v1/features` and all required native routes, role boundaries and shared data on synthetic staging; production smoke uses read-only safe paths.
+4. Promote website and verify Hindi/English, mobile/desktop, login, loading/offline behavior, CSP, base URLs and staff routes. Monitor API/AI errors and response latency; check audit chain and backup health.
+5. Build/sign the final production APK from the approved SHA using the same certificate and versionCode greater than all previous distributed builds. Verify `apksigner verify --print-certs`, checksum, permissions and standalone behavior. Verify the production endpoint manifest and native contract by safe read-only smoke. After explicit publication approval, create a GitHub Release with the signed APK, SHA-256 checksum, version, changelog and upgrade instructions. No Play Store publication.
+
+## 4. Rollback
+
+Record the rollback decision time and active flags. Stop new writes if integrity is at risk. Keep the current compatible API and repair forward if Android has been distributed, because disabling expansion or reverting to the baseline removes native auth and expansion routes. Before publication, expansion can be disabled and the previous web/AI deployments promoted. If reverting the API to the pre-expansion version, disable mandatory staff MFA, revoke staff sessions, preserve keys, dry-run and execute the documented complaint-phone decryption migration with maintenance privileges, verify legacy readability, then promote the recorded API deployment. Restore a backup only after reviewing post-backup writes and obtaining authorization for data loss, if any. Resume supervised backup and integrity checks after rollback. A released Android binary cannot normally be downgraded in place; distribute a newer signed fix with the same certificate and a higher versionCode through GitHub Releases after approval.
+
+The present release is held at readiness verification. No production deployment, database mutation, draft PR merge or APK publication has been performed.
