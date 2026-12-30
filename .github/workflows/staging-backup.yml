@@ -3,10 +3,6 @@ name: Isolated staging backup rehearsal
 on:
   push:
     branches: [verification/staging-backup]
-    paths:
-      - .github/workflows/staging-backup.yml
-      - scripts/staging-backup.py
-      - scripts/test_staging_backup.py
   workflow_dispatch:
 
 permissions:
