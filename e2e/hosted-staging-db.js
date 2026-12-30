@@ -81,7 +81,16 @@ try {
   await appDb.collection("users").findOne({ phone: ACCOUNTS.citizen.phone });
   await aiDb.collection("schemes").findOne({});
   await backupDb.collection("users").findOne({ phone: ACCOUNTS.citizen.phone });
-  const denied = (action) => assert.rejects(action, (error) => error.code === 13);
+  // Atlas reports managed-service authorization denials as AtlasError 8000.
+  const denied = (action) =>
+    assert.rejects(
+      action,
+      (error) =>
+        error.code === 13 ||
+        (error.code === 8000 &&
+          error.codeName === "AtlasError" &&
+          /user is not allowed to do action/.test(error.message)),
+    );
   await denied(() => appDb.collection("audit_logs").deleteMany({ _id: null }));
   await denied(() =>
     appDb.collection("integrity_entries").updateOne({ _id: null }, { $set: { seq: -1 } }),
