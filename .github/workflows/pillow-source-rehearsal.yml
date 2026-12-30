@@ -1,0 +1,88 @@
+name: Isolated Pillow upstream fix rehearsal
+on:
+  push:
+    branches: [verification/pillow-remediation]
+permissions:
+  contents: read
+jobs:
+  patched-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Prepare isolated image-codec build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libjpeg-dev zlib1g-dev libwebp-dev libtiff-dev
+      - name: Build exact upstream security patch against verified release source
+        env:
+          PIP_NO_CACHE_DIR: "1"
+        run: |
+          mkdir -p "$RUNNER_TEMP/pillow-rehearsal"
+          cd "$RUNNER_TEMP/pillow-rehearsal"
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import urllib.request
+
+          def fetch(url):
+              with urllib.request.urlopen(url, timeout=60) as r:
+                  return r.read()
+
+          release = json.loads(fetch("https://pypi.org/pypi/Pillow/13.0.0/json"))
+          source = next(f for f in release["urls"] if f["packagetype"] == "sdist")
+          data = fetch(source["url"])
+          assert hashlib.sha256(data).hexdigest() == "cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510"
+          pathlib.Path("pillow.tar.gz").write_bytes(data)
+          commit = json.loads(fetch("https://api.github.com/repos/python-pillow/Pillow/commits/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08"))
+          change = next(f["patch"] for f in commit["files"] if f["filename"] == "src/_imagingmath.c")
+          patch = ("--- a/src/_imagingmath.c\n+++ b/src/_imagingmath.c\n" + change + "\n").encode()
+          assert hashlib.sha256(patch).hexdigest() == "2e588440fe12636b5d6b1f4d9cf8e5755c2a0bd3835d132b798f51b5b09282f1"
+          pathlib.Path("official-fix.patch").write_bytes(patch)
+          print("Release source and official C patch hashes verified")
+          PY
+          tar -xzf pillow.tar.gz
+          cd pillow-13.0.0
+          patch -p1 < ../official-fix.patch
+          python -m pip install --no-deps .
+      - name: Install unmodified project dependency requirements
+        run: pip install -r apps/ai/requirements-dev.txt
+      - name: Verify vulnerability regression and supported production codecs
+        working-directory: apps/ai
+        run: |
+          python3 - <<'PY'
+          import io
+          from PIL import Image, ImageMath, ImageOps
+          from core.images import ImageRejected, decode_image
+
+          image = Image.new("I", (1, 1), -2147483648)
+          minus = Image.new("I", (1, 1), -1)
+          assert ImageMath.lambda_eval(lambda x: x["a"] / x["b"], a=image, b=minus).getpixel((0, 0)) == -2147483648
+          assert ImageMath.lambda_eval(lambda x: x["a"] % x["b"], a=image, b=minus).getpixel((0, 0)) == 0
+          print("PASS upstream division and modulo overflow regression")
+          for fmt in ("JPEG", "PNG", "WEBP"):
+              data = io.BytesIO()
+              Image.new("RGB", (128, 160), "green").save(data, fmt)
+              decoded = decode_image(data.getvalue())
+              assert ImageOps.exif_transpose(decoded).convert("RGB").resize((224, 224)).size == (224, 224)
+              print("PASS production decode/resize", fmt)
+          data = io.BytesIO()
+          image.save(data, "TIFF")
+          try:
+              decode_image(data.getvalue())
+          except ImageRejected as error:
+              assert error.code == "BAD_FORMAT"
+              print("PASS TIFF blocked before decode")
+          else:
+              raise AssertionError("Unsupported image accepted")
+          PY
+      - name: Affected AI service tests
+        working-directory: apps/ai
+        run: pytest -q
+      - name: Active unmodified audit gate
+        working-directory: apps/ai
+        run: pip install pip-audit && pip-audit -r requirements-dev.txt
