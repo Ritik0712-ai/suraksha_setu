@@ -1,91 +1,111 @@
-# Suraksha Setu Android — Release Notes (`v1.0.0-beta.3`)
+# Suraksha Setu Android — Release Notes (`v1.0.0-beta.4`)
 
 ## Release Summary
 
-- **Version Name**: `1.0.0-beta.3`
-- **Version Code**: `10003` (`MAJOR * 10000 + MINOR * 100 + PATCH`)
+- **Version Name**: `1.0.0-beta.4`
+- **Version Code**: `10004` (`MAJOR * 10000 + MINOR * 100 + PATCH`)
 - **Application ID**: `com.surakshasetu.app`
 - **SDK Levels**: `minSdk = 24` (Android 7.0) · `targetSdk = 36` · `compileSdk = 37`
 - **Architecture**: **ARM-only (`arm64-v8a`, `armeabi-v7a`)** — `x86` and `x86_64` emulator ABIs permanently excluded via `withReleaseOptimizations` in `app.config.ts`
 - **Optimization**: Hermes bytecode + R8 minification (`enableMinifyInReleaseBuilds=true`) + resource shrinking (`enableShrinkResourcesInReleaseBuilds=true`) + unused Fresco GIF decoder disabled (`expo.gif.enabled=false`) + 16 KB page-aligned JNI packaging (`expo.useLegacyPackaging=false`)
 - **Distribution Channel**: **GitHub Releases exclusively** (no Google Play Store registration, publication, or paid EAS builds)
-- **Backend API Contract**: `1.1.0-expansion` (Codex `feat/multidisciplinary-expansion`, commit `d873d8e632fc24d1d5332147e5c27aab67be97eb`)
+- **Branch / Runtime Candidate SHA**: `integration/coordinated-release` · `9eecac050b24395537d95ee396a6857ea5fdee08` (docs checkpoint `726c2751156fcf9e82451337ae7fd19f5ec84f27`; empty `apps/mobile/` diff between `9eecac05` and `726c2751`)
+- **Backend API Contract**: `1.1.0-expansion`
 
-> **Release Gate — Do Not Publish Publicly Yet**
+> **Release Gate — HOLD (Do Not Publish Publicly Yet)**
 >
-> Live Render production (`https://suraksha-setu-api-jrcl.onrender.com/api/v1`) is currently running **`1.0-baseline`** (`GET /api/v1/features` returns `404 NOT_FOUND`). Because this signed beta ships with all four `1.1.0-expansion` feature flags enabled, Codex's `feat/multidisciplinary-expansion` branch must be deployed with `EXPANSION_ENABLED=1` and approved by the project owner before publishing a public GitHub Release or merging into `main`.
+> Live Render production (`https://suraksha-setu-api-jrcl.onrender.com/api/v1`) and `main` remain at `7bddbe5` (`1.0-baseline`). Release status stays **HOLD** until: (1) owner approval of the joint promotion, (2) production preflight (encrypted backup + restore, independent expansion encryption/integrity keys, runtime DB role, providers, bootstrap disabled), (3) Pillow `13.1.0` (`CVE-2026-137940`) resolution or explicit owner risk acceptance, and (4) optional physical-device Staff/Admin + Staging Web cross-client pass if staging Admin credentials and Vercel SSO access are supplied.
 
 ## Artifact & Signing Details
 
+### Production-Targeted Candidate APK (Unpublished)
+
 | Field | Value |
 | --- | --- |
-| **APK Filename** | `suraksha-setu-v1.0.0-beta.3-android-signed.apk` |
-| **Size** | **58.63 MB** (`61,481,053` bytes — down from `118.28 MB` in `beta.2`, **−50.4%**, and `59.86 MB` in `beta.1`) |
+| **APK Filename** | `suraksha-setu-v1.0.0-beta.4-android-signed.apk` |
+| **Size** | **58.64 MB** (`61,487,065` bytes) |
 | **Native ABIs (`lib/`)** | `arm64-v8a` (`27.03 MB`) · `armeabi-v7a` (`18.55 MB`) · zero `x86` / `x86_64` |
+| **Alignment** | `zipalign -c -P 16 4` passed (16 KB page-size ready) |
 | **Signature Scheme** | APK Signature Scheme v2 (RSA 2048, locally held PKCS12 keystore outside git) |
-| **APK SHA-256** | `3015b19acc1174096376c55c48c3ad0d0e5ac606b0966f01945eb6a78d99949b` |
-| **Checksum File** | `suraksha-setu-v1.0.0-beta.3-android-signed.apk.sha256` |
+| **APK SHA-256** | `64ffa83db78b57ab3c5846c876e16bf84d113e7d8ef0c58fc2806e04917c8a3a` |
 | **Signing Cert SHA-256** | `f913f4a1aa3fb18ab11f1d2a0124077cfa76bd9b72b365e81105f472470f2284` |
 | **Signing Cert SHA-1** | `aa467f6810e4a1650da4355bb5dc0d64c1ef9f64` |
+| **Embedded Endpoints / Hygiene** | Production HTTPS API host only; `0` hits across forbidden dev/mock/loopback/secret strings; `assets/app.config` version verified as `1.0.0-beta.4` |
+
+### Separate Hosted Staging Verification APK (Internal Test Only)
+
+| Field | Value |
+| --- | --- |
+| **APK Filename** | `suraksha-setu-v1.0.0-beta.4-staging-android-signed.apk` |
+| **Size** | **58.64 MB** (`61,487,017` bytes) · ARM64 + ARMv7 only |
+| **APK SHA-256** | `b8a4c2e2ba80cc91c589bf6d299b185c594f43ed306da41f5fbbfde60377e3bd` |
+| **Signing Cert SHA-256** | `f913f4a1aa3fb18ab11f1d2a0124077cfa76bd9b72b365e81105f472470f2284` (same cert) |
+| **Target Endpoints** | `https://suraksha-setu-staging-api.onrender.com/api/v1` (API + Socket.IO prefix), protected Vercel preview web URL, all 4 expansion flags enabled |
+
+> **Release Build Note**: Always export `APP_VERSION_NAME` and `APP_VERSION_CODE` during `./gradlew assembleRelease` as well as `expo prebuild`. The internal staging build only exported them during `expo prebuild`, so its `assets/app.config` baked `1.0.0-beta.3` (causing `/updates` to show `v1.0.0-beta.3 (10003)` even though native `PackageInfo` was `1.0.0-beta.4-staging` / `10004`). The production-targeted `beta.4` APK verified `v1.0.0-beta.4 (10004)` accurately on `/updates`.
 
 See [SIGNING_AND_RECOVERY.md](SIGNING_AND_RECOVERY.md) for keystore backup, verification, and rotation procedures (no credentials or private paths stored in git).
 
-## What Changed in `v1.0.0-beta.3` (Release Optimization Only — Zero New Features)
+## What Changed from `v1.0.0-beta.3` to `v1.0.0-beta.4`
 
-- **Persistent ARM64 + ARMv7 Release Configuration (`app.config.ts`)**:
-  - Added `withReleaseOptimizations` Expo config plugin writing `reactNativeArchitectures=armeabi-v7a,arm64-v8a`, `android.enableMinifyInReleaseBuilds=true`, `android.enableShrinkResourcesInReleaseBuilds=true`, `expo.gif.enabled=false`, and `expo.useLegacyPackaging=false` persistently into `android/gradle.properties` across clean `expo prebuild --clean` runs.
-  - Cut APK size from **`118.28 MB`** (`beta.2`) to **`58.63 MB`** (`beta.3`), with `res/` trimmed (`2.44 MB → 2.34 MB`) and dex/root trimmed (`5.31 MB → 4.63 MB`).
-  - Improved unlocked cold start on Galaxy S25 from `379 ms / 397 ms` (`beta.2`) to **`276 ms / 250 ms`** (`beta.3`) and PSS memory from `166,538 KB` to **`157,052 KB`**.
-- **Jest Open-Handle Warnings Eliminated**:
-  - Cleared and `unref()`'d the auto-dismiss timer in `src/stores/toast.ts`.
-  - Cleared `QueryClient` instances (`gcTime: Infinity` + `qc.clear()`) in `safetyGuidesAndPrivacy.test.tsx` and `screensInteraction.test.tsx`, mocked `@/api/endpoints` in `screensInteraction.test.tsx`, removed `useFakeTimers()` in `practiceSos.test.tsx`, and added `unmount()` cleanup in `finally` blocks.
-  - Both `npm test -- --watchAll=false` and `jest --runInBand --detectOpenHandles --openHandlesTimeout=1000` exit cleanly with code `0`, **`14 / 14` suites, `46 / 46` tests passed**, and **zero open-handle / force-exit warnings**.
-- **Real Physical Camera QR Scan Verified**:
-  - Galaxy S25 rear camera (`CameraId-0`, `CAMERA_STATE_OPEN → CAMERA_STATE_ACTIVE`) decoded an externally displayed synthetic `800×800` phishing QR code (`http://sbi-kyc-verify-update.xyz/otp?id=1234`) in ~1 second, displayed **`Decoded QR payload (not opened)`** with zero auto-navigation, and flagged **`Suspicious indicators found`** (`95%`, local bounded analyzer).
-- **Non-Blocking Startup Warnings Reviewed (No Fragile Upstream Patches)**:
-  - `ExpoModulesV2` (`NotificationType`, `ImpactStyle`, `HapticType` not implementing `Enumerable`): upstream `expo-haptics@58.0.8` limitation; enum classes and entries are preserved by `withR8KeepRules` with zero runtime failures.
-  - `ViewManagerPropertyUpdater` (`Could not find generated setter...`): benign React Native Fabric/New Architecture reflection fallback across `rnscreens`, `safe-area-context`, `reanimated`, and core view managers.
-  - `WindowOnBackDispatcher` (`enableOnBackInvokedCallback="false"`): intentional Expo default to preserve React Navigation / Expo Router back handling compatibility.
-  - Vendor Qualcomm/Samsung lines (`Adreno-AppProfiles`, `libpenguin.so`): device-ROM noise outside app code.
+Integrated security and contract-hardening updates across 9 mobile files (`933b5fc..9eecac0`, `335` insertions / `108` deletions):
 
-### Included from `v1.0.0-beta.2` (Phase M7) & `v1.0.0-beta.1`
+- **Atomic native credential storage (`src/security/secureStorage.ts`)**: Single Keystore entry `ss_native_credentials_v2` with legacy-read upgrade support.
+- **Session epoch guards (`src/stores/session.ts`, `src/api/client.ts`)**: Requests and token refresh rotation are bound to the active account epoch so delayed responses cannot overwrite state after logout or account switch.
+- **Server-initiated Socket.IO disconnect reauthentication (`src/api/socket.ts`, `app/_layout.tsx`)**: Explicit fresh authentication and data refetch on `io server disconnect`; revoked native families wipe credentials cleanly and return to Guest state.
+- **Contract DTO alignment (`src/api/endpoints.ts`, `src/api/types.ts`, `app/portal/soc.tsx`)**: `GET /sos/mine` uses the `SosHistoryItem[]` DTO; SOC integrity verification preserves structured `issue` (`{ at, reason } | null`) and checkpoint fields without fabricating valid states.
+- **Regression coverage (`src/__tests__/authSessionSecurity.test.ts`)**: **`14 / 14` Jest suites, `49 / 49` tests passing**, zero open handles, zero TypeScript errors.
 
-- GitHub Update Centre (`/updates`), Emergency Practice Mode (`/sos/practice`), 4 static bilingual Android launcher shortcuts (verified intact under `enableShrinkResourcesInReleaseBuilds=true`), Offline Safety Knowledge Centre (`/safety-guides`, 10 verified guides + persisted bookmarks), upgraded Privacy Centre (`/info/privacy`), persisted Dark Mode (`system` / `light` / `dark`), gallery QR decode (`Camera.scanFromURLAsync`), and `SIGNING_AND_RECOVERY.md`.
-- Full `1.1.0-expansion` API reconciliation (native refresh rotation & revocation, staff MFA TOTP, idempotent `clientRequestId` offline complaint queue, HTTP `201` AI classify DTO, Sahayak incremental merge, Cyber Centre API, admin SOC integrity verify, Aerospace `/aerial/*`), custom shield branding, `__DEV__` DCE, HTTPS-only enforcement, and fail-closed `withReleaseSigning`.
+## Physical-Device Acceptance Summary (30 Dec 2026 — Samsung Galaxy S25 `SM-S931B`, Android 17 / API 37)
 
-## Permissions Summary (`aapt2 dump permissions`)
+- **Automated baseline (`code-staging-acceptance/apps/mobile`)**: `npm run typecheck` (`0` errors), Jest `14/14` suites (`49/49` tests, `0` open handles), `npm audit` & `npm audit --omit=dev` (`0` vulnerabilities).
+- **Citizen & security acceptance (`1.0.0-beta.4-staging` vs hosted Render HTTPS staging — ALL PASS, zero runtime defects)**:
+  - Standalone cold start `405 ms / 313 ms` (Metro OFF, `adb reverse` empty); 4 static shortcuts (`Version: 10004`); HI/EN toggle; Dark → Light → Dark Appearance toggle; SOS practice mode (`SIMULATION MODE`); 10 offline safety guides / `Saved (1)`; Privacy Centre permissions (`Allowed`) and safe cache cleanup (`271 B → 0 B`, protected items untouched).
+  - Live citizen registration, active session persistence and silent Keystore refresh rotation across `am force-stop`.
+  - Photo complaint `SS-2026-000004` uploaded and verified (`HTTP/2 200` JPEG evidence) + direct `POST /complaints/classify` byte-exact SHA-256 match.
+  - Offline complaint queue (Wi-Fi + mobile data disabled) auto-synced once as `SS-2026-000005` on reconnect (zero duplicates).
+  - Live rear-camera synthetic phishing QR decode without auto-navigation + `POST /cyber/analyze` (`SUSPICIOUS`, score `14`) + `POST /cyber/feedback`.
+  - Warm Sahayak AI reply (free-tier cold-start timeout handled gracefully with draft preserved) + instant emergency keyword interception without placing calls or sending SOS.
+  - Account switch isolation to a second synthetic citizen (zero leaked complaints, RBAC `403` on `/security/incidents` and `/aerial/surveys`), remote `logout-all` → `401` refresh/me + WSS `io server disconnect` + Keystore wipe on cold restart.
+- **Skipped on physical S25**: Staff/Admin Portal (`/portal/soc`, `/portal/aerospace`, `/portal/sos` live acknowledgement, `/portal/complaints` staff transition), staff MFA login prompt on S25, and Vercel staging Web cross-client UI comparison (synthetic staging Admin credentials are not stored in the repository; Codex verified server/browser flows at `9eecac0` in `docs/coordinated-release.md`).
+- **Production-targeted `beta.4` cutover & continuity (`10003 → 10004-staging → 10004`, read-only — NO production writes)**:
+  - In-place upgrade succeeded with `firstInstallTime=2026-12-29 19:58:31` preserved and `lastUpdateTime=2026-12-30 18:06:57`.
+  - Standalone cold start: **`356 ms / 285 ms`** (`WaitTime: 357 / 286 ms`); memory **`TOTAL PSS: 158,452 KB` (`154.7 MB`)** / `TOTAL RSS: 282,060 KB` / `TOTAL SWAP PSS: 124 KB`.
+  - Retained English, `A+`, Dark Mode, `10 guides` / `Saved (1)`, and all 4 static shortcuts; Guest isolation confirmed (`Protected: 0 pending complaints · Pending SOS: No · Signed in: No`); `/updates` displayed **`v1.0.0-beta.4 (10004)`**; zero fatal crashes or uncaught JS exceptions in Logcat.
 
-Least-privilege permissions only: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CAMERA` (optional QR scan & complaint photo), `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` (optional SOS / complaint / nearby services), `VIBRATE`, `USE_BIOMETRIC` / `USE_FINGERPRINT`, and legacy storage capped at `maxSdkVersion=32`.
+## Permissions & Dependency Audit
 
-**Explicitly absent / blocked**: `SEND_SMS`, `CALL_PHONE`, `RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`, and `REQUEST_INSTALL_PACKAGES`.
-
-## Dependency Audit
-
-- **Production runtime (`npm audit --omit=dev`)**: **0 vulnerabilities**
-- **Full workspace incl. dev/test tooling (`npm audit`)**: **0 vulnerabilities** across all mobile packages (root lockfile untouched)
+- **Permissions (`aapt2 dump permissions`)**: Least-privilege only (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CAMERA`, `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`, `VIBRATE`, `USE_BIOMETRIC` / `USE_FINGERPRINT`, legacy storage capped at `maxSdkVersion=32`). Zero `SEND_SMS`, `CALL_PHONE`, `RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`, or `REQUEST_INSTALL_PACKAGES`.
+- **Dependencies**: `npm audit --omit=dev`: **0 vulnerabilities**; `npm audit`: **0 vulnerabilities**.
 
 ## Installation & Upgrade Instructions
 
-1. Download `suraksha-setu-v1.0.0-beta.3-android-signed.apk` and `suraksha-setu-v1.0.0-beta.3-android-signed.apk.sha256` from the GitHub Release page.
-2. Verify integrity:
+1. Download `suraksha-setu-v1.0.0-beta.4-android-signed.apk` and its `.sha256` checksum file from the GitHub Release page (once published after owner approval).
+2. Verify checksum:
    ```bash
-   shasum -a 256 -c suraksha-setu-v1.0.0-beta.3-android-signed.apk.sha256
-   # Expected: suraksha-setu-v1.0.0-beta.3-android-signed.apk: OK
+   shasum -a 256 -c suraksha-setu-v1.0.0-beta.4-android-signed.apk.sha256
+   # Expected: suraksha-setu-v1.0.0-beta.4-android-signed.apk: OK
    ```
 3. Optional: Verify certificate matches `f913f4a1aa3fb18ab11f1d2a0124077cfa76bd9b72b365e81105f472470f2284`:
    ```bash
-   apksigner verify --print-certs suraksha-setu-v1.0.0-beta.3-android-signed.apk
+   apksigner verify --print-certs suraksha-setu-v1.0.0-beta.4-android-signed.apk
    ```
-4. **Upgrade in place from `v1.0.0-beta.2` (`10002` → `10003`) or fresh install**:
+4. Upgrade in place from `v1.0.0-beta.3` (`10003` → `10004`) or fresh install:
    ```bash
-   adb install -r suraksha-setu-v1.0.0-beta.3-android-signed.apk
+   adb install -r suraksha-setu-v1.0.0-beta.4-android-signed.apk
    ```
-   Verified in place on Galaxy S25 (`SM-S931B`): `firstInstallTime` (`2026-12-29 19:58:31`), English language, `A+` text scale, Dark Mode, and saved safety-guide bookmarks were all preserved.
-   *(If upgrading from a local `app-debug.apk`, uninstall the debug build once first because debug and release signing certificates differ.)*
 
-## Remaining Limitations
+## Remaining Limitations & Release Gates
 
-- **Joint backend rollout gate**: Live Render production still runs `1.0-baseline` (`GET /api/v1/features` → `404`). Deploy `feat/multidisciplinary-expansion` (`1.1.0-expansion`) with `EXPANSION_ENABLED=1` before enabling full beta traffic or publishing publicly.
-- **No x86/x86_64 binaries in release APK**: Intentional for rural download size (`58.63 MB`); ARM64 and ARMv7 cover virtually all physical Android phones (use debug builds for x86 emulators if ever needed).
-- **Benign startup Logcat notices**: Upstream `expo-haptics` / `ExpoModulesV2`, Fabric `ViewManagerPropertyUpdater`, and intentional `enableOnBackInvokedCallback="false"` notices remain without patching `node_modules`.
-- **Disclaimer**: VIT Bhopal EPICS independent student project — **not a government service**. In real emergencies, always call **112**.
+- **Joint backend & production preflight gate (`HOLD`)**: Production `main` remains at `7bddbe5` (`1.0-baseline`). Do not publish publicly until owner approves promotion and preflight completes.
+- **Pillow `CVE-2026-137940`**: `pip-audit` still flags Pillow `13.0.0`; `13.1.0` not yet on PyPI. Requires patched package or explicit owner risk acceptance.
+- **Staff/Admin & Web S25 UI pass skipped**: Optionally execute on S25 before promotion if staging Admin credentials and Vercel SSO access are provided.
+- **Render free-tier AI cold start**: Staging AI sleeps when idle and can exceed initial Sahayak request timeout before warming; Android handles this cleanly and restores draft text (warm response `0.275 s`).
+- **Build-env reminder**: Export `APP_VERSION_NAME` and `APP_VERSION_CODE` during Gradle `assembleRelease` as well as `expo prebuild` for future builds.
+- **ARM-only release APK**: Intentional (`58.64 MB`); use debug builds for x86 emulators if ever needed.
+
+## Historical Milestone: `v1.0.0-beta.3` (`10003`)
+
+Built from `feat/android-mobile` (`933b5fce6f0a27edafe365d8822d5f3cd3b0f032`), `61,481,053` bytes (`58.63 MB`, ARM64+ARMv7 only), SHA-256 `3015b19acc1174096376c55c48c3ad0d0e5ac606b0966f01945eb6a78d99949b`, introducing persistent ARM-only release optimizations, R8 resource shrinking, GIF disabled, Jest open-handle cleanup (`46/46` tests), and real rear-camera QR verification. Replaced by `v1.0.0-beta.4` (`10004`).
+
+*Disclaimer: VIT Bhopal EPICS independent student project — not a government service. In real emergencies, always call **112**.*

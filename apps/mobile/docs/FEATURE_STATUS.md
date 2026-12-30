@@ -1,9 +1,9 @@
 # Mobile Feature Status & Contract Coordination Tracker
 
-- **Branch**: `feat/android-mobile` (separate git worktree `code-mobile/`)
-- **Synced Backend Contract**: `1.1.0-expansion` (Codex `feat/multidisciplinary-expansion`, commit `d873d8e632fc24d1d5332147e5c27aab67be97eb`)
+- **Branch**: `integration/coordinated-release` (verified runtime SHA `9eecac050b24395537d95ee396a6857ea5fdee08`, prior docs checkpoint `726c2751156fcf9e82451337ae7fd19f5ec84f27`; Android track `feat/android-mobile` at `933b5fce6f0a27edafe365d8822d5f3cd3b0f032`)
+- **Synced Backend Contract**: `1.1.0-expansion`
 - **Live Render Production Contract (read-only check 2026-12-29)**: `1.0-baseline` (`GET /api/v1/health` → `{"status":"ok","db":"up","ai":"unchecked"}`; `GET /api/v1/features` → `404 NOT_FOUND`)
-- **Verified Baseline Commit SHA**: `a06e0a925ad38a455d785e5957c1d78c40d4ea58` (Galaxy S25 mock-mode walkthrough fixes)
+- **Verified Baseline Commit SHA**: `9eecac050b24395537d95ee396a6857ea5fdee08` (Galaxy S25 hosted-staging acceptance complete for citizen flows; **HOLD** for release)
 
 ## Milestone Status
 
@@ -18,6 +18,7 @@
 | **M6** | Final branding, navigation warning cleanup, security hardening (`__DEV__` DCE + HTTPS-only release defaults), npm audit remediation, signed standalone release APK, upgrade retention & draft PR prep | Completed | `npm audit --omit=dev`: **0 vulnerabilities** (mobile overrides only; root lockfile untouched); 10/10 Jest suites, 33/33 tests pass; signed release APK (`com.surakshasetu.app`, `1.0.0-beta.1` / `10001`) verified locally and on Galaxy S25 |
 | **M7** | GitHub Update Centre, Emergency Practice Mode, 4 static Android shortcuts, Offline Safety Knowledge Centre, upgraded Privacy Centre, Dark Mode & UI polish, ML Kit gallery QR decode, R8 rules, dev advisory remediation, signing/recovery guide | Completed | `npm audit` & `--omit=dev`: **0 total vulnerabilities**; 14/14 Jest suites, 46/46 tests pass; signed `1.0.0-beta.2` (`10002`, 118 MB universal ABIs) upgraded in place from `beta.1`, 379 ms cold start, 162.6 MB PSS, ML Kit QR decode & all M7 flows verified on Galaxy S25; see [SIGNING_AND_RECOVERY.md](SIGNING_AND_RECOVERY.md) |
 | **M7-Opt (`beta.3`)** | Persistent ARM64/ARMv7-only build, R8 resource shrinking, GIF off, Jest open-handle fixes, startup warning review, real rear-camera QR scan | Completed | `v1.0.0-beta.3` (`10003`, **`58.63 MB`** ARM-only, zero `x86`/`x86_64`), **0** Jest open-handle warnings (`--detectOpenHandles` exit `0`), `276 ms` / `250 ms` cold start, `153.4 MB` PSS, 4 shortcuts intact, real camera QR scan verified on Galaxy S25 |
+| **Coordinated Acceptance (`beta.4`)** | Hosted HTTPS staging physical-device acceptance (Galaxy S25 `SM-S931B`, Android 17 / API 37), atomic Keystore v2, epoch guards, WSS disconnect reauth, prod `beta.4` cutover | Conditional Pass (**HOLD**) | `49/49` Jest tests (`14` suites, `0` open handles), `0` npm vulns. Citizen, photo/classify, offline idempotent sync, rear-camera QR + Cyber API/feedback, warm Sahayak + emergency intercept, account switch/RBAC `403`, `logout-all`/WSS disconnect/Keystore wipe, Dark↔Light↔Dark, safe cache cleanup, `10003→10004-staging→10004` upgrade continuity, `/updates` (`v1.0.0-beta.4 (10004)`), `356/285 ms` cold start, `154.7 MB` PSS all **PASS** (`0` runtime defects). S25 Staff/Admin Portal, staff MFA login prompt, & Staging Web cross-client UI checks **SKIPPED** (no staging Admin creds in repo; server/browser flows verified in `docs/coordinated-release.md`). |
 
 ## Contract Alignment & Discrepancies Recorded for Codex (No Backend Edits Made)
 
