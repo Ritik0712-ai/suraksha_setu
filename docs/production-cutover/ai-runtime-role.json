@@ -1,0 +1,16 @@
+{
+  "roleName": "surakshaProdAiV1",
+  "inheritedRoles": [],
+  "actions": [
+    {
+      "action": "FIND",
+      "resources": [
+        {
+          "db": "suraksha_setu",
+          "collection": "schemes",
+          "cluster": false
+        }
+      ]
+    }
+  ]
+}

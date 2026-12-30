@@ -183,3 +183,15 @@ Completed on the physical **Samsung Galaxy S25 (`SM-S931B`, Android 17 / API 37)
   3. `apps/mobile/app/(tabs)/profile.tsx`: `handleConfirmMfa` calls `setGuest()` immediately when `reauthenticate: true`, unmounting `showMfaCard` before staff can read/copy the single-use recovery codes.
 
 **Updated decision: HOLD.** All Android citizen and staff/admin staging physical-device acceptance checks are now **PASS** (zero blocking defects). Release remains **HOLD** pending Pillow `CVE-2026-137940`, real production CNN artifact/provider verification, approved production cutover preflight (identities, network, expansion keys, fresh pre-migration backup), and explicit owner approval. Production `main`, API, AI and website remain at `7bddbe5`; draft PRs #16/#17 remain open; no APK is published.
+
+## Cutover approval packet and licensed CNN intake
+
+The [production cutover approval packet](production-cutover/approval.md) specifies the exact proposed Atlas custom roles, confirmed production Render outbound CIDRs, backup connectivity options, expansion-key installation, provider checks and sequencing. The local isolated MongoDB permissions rehearsal passed for every proposed collection privilege, cross-database/DDL denial, schemes-only AI read, backup read-only and the actual audit transaction/checkpoint. The existing broad production identities and public Atlas allowlist remain pending approved cutover. Backup continuity must be proven before removing the broad network entry.
+
+The [CNN data readiness record](production-cutover/cnn-data-readiness.md) records 400 genuine, positive annotated RDD2022 India road-damage photos, with source rights and individual provenance. The actual preparation pipeline yielded 280/60/60 for this class and zero for the six other classes. No production model was trained and no performance metrics are claimed. The full seven-class release remains blocked by qualified data and evaluation.
+
+Pillow was rechecked against PyPI and pip-audit: latest 13.0.0, CVE-2026-137940 still reported, no released fix. The security gate remains active. See the previous risk assessment and [maintainer advisory](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9).
+
+Android staff physical acceptance at `496975a` has been reconciled. The [focused follow-up handoff](production-cutover/android-staff-acceptance.md) records a missing mobile rejection reason workflow, recovery codes removed before staff can save them, and a text-scaling badge issue. Recovery code visibility is an operational gate before mandatory staff MFA. AntiGravity retains device ownership and Android fixes; the API contract stays unchanged. This documentation-only update preserves the verified runtime and avoids a redundant full CI run.
+
+**Decision: HOLD.** The approved production cutover, genuine provider inference and durable upload verification, valid CNN or explicit manual-category scope decision, active Pillow gate, focused Android fixes and final release authorization remain outstanding.

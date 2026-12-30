@@ -1,0 +1,421 @@
+{
+  "roleName": "surakshaProdAppV1",
+  "inheritedRoles": [],
+  "actions": [
+    {
+      "action": "FIND",
+      "resources": [
+        {
+          "db": "suraksha_setu",
+          "collection": "audit_logs",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "blood_donors",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "chat_messages",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "chat_sessions",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "complaints",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "counters",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "cyber_feedback",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "departments",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "donor_contact_requests",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "emergency_services",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "feedback",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "integrity_entries",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "jurisdictions",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "notifications",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "password_resets",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "saved_schemes",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "schemes",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "security_incidents",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "sessions",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "sos_alerts",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "surveys",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "uploads",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "usage_events",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "users",
+          "cluster": false
+        }
+      ]
+    },
+    {
+      "action": "INSERT",
+      "resources": [
+        {
+          "db": "suraksha_setu",
+          "collection": "audit_logs",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "blood_donors",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "chat_messages",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "chat_sessions",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "complaints",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "counters",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "cyber_feedback",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "departments",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "donor_contact_requests",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "emergency_services",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "feedback",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "integrity_entries",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "jurisdictions",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "notifications",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "password_resets",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "saved_schemes",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "schemes",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "security_incidents",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "sessions",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "sos_alerts",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "surveys",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "uploads",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "usage_events",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "users",
+          "cluster": false
+        }
+      ]
+    },
+    {
+      "action": "UPDATE",
+      "resources": [
+        {
+          "db": "suraksha_setu",
+          "collection": "blood_donors",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "chat_messages",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "chat_sessions",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "complaints",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "counters",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "cyber_feedback",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "departments",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "emergency_services",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "feedback",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "jurisdictions",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "notifications",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "password_resets",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "saved_schemes",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "schemes",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "security_incidents",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "sessions",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "sos_alerts",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "surveys",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "uploads",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "users",
+          "cluster": false
+        }
+      ]
+    },
+    {
+      "action": "REMOVE",
+      "resources": [
+        {
+          "db": "suraksha_setu",
+          "collection": "blood_donors",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "chat_messages",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "chat_sessions",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "cyber_feedback",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "donor_contact_requests",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "notifications",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "password_resets",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "saved_schemes",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "schemes",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "sessions",
+          "cluster": false
+        },
+        {
+          "db": "suraksha_setu",
+          "collection": "uploads",
+          "cluster": false
+        }
+      ]
+    }
+  ]
+}
