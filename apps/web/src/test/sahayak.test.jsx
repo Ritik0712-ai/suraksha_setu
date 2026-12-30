@@ -129,7 +129,8 @@ describe("S-24 Sahayak home", () => {
         return HttpResponse.json({ data: { ok: true } });
       }),
       // Render only wakes it for traffic from outside Render, so the browser pings it via Vercel.
-      http.get("*/ai-wake", () => {
+      http.get("*/ai-wake", ({ request }) => {
+        expect(request.credentials).toBe("same-origin");
         wakes += 1;
         return HttpResponse.json({ status: "ok" });
       }),
