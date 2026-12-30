@@ -101,5 +101,10 @@ export function deploymentConfig(env) {
     `${PRODUCTION_API} ${PRODUCTION_API.replace("https:", "wss:")}`,
     api ? `${api} ${api.replace("https:", "wss:")}` : "",
   );
+  if (api)
+    csp.value = csp.value.replace(
+      "https://tile.openstreetmap.org; connect-src",
+      `https://tile.openstreetmap.org ${api}; connect-src`,
+    );
   return config;
 }

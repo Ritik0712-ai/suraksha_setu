@@ -42,4 +42,9 @@ it("accepts distinct staging services while refusing production destinations", (
     source: "/ai-wake",
     destination: "https://ai.staging.test/health",
   });
+  const csp = config.headers[0].headers.find(
+    (header) => header.key === "Content-Security-Policy",
+  ).value;
+  expect(csp.match(/img-src[^;]+/)[0]).toContain("https://api.staging.test");
+  expect(csp).not.toContain(productionApi);
 });

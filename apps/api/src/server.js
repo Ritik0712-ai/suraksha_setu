@@ -26,7 +26,7 @@ if (env.MONGODB_URI) {
       startJobs({
         realtime,
         storage,
-        publicUrl: env.RENDER_EXTERNAL_URL,
+        publicUrl: env.APP_ENV === "preview" ? undefined : env.RENDER_EXTERNAL_URL,
         retentionEnabled: env.DATA_RETENTION_ENABLED,
         auditRetentionEnabled: env.AUDIT_RETENTION_ENABLED,
       }),
