@@ -1,0 +1,66 @@
+name: Isolated staging lease expiry rehearsal
+on:
+  push:
+    branches: [verification/staging-lease-expiry]
+permissions:
+  contents: read
+concurrency:
+  group: staging-atlas-backup
+  cancel-in-progress: false
+jobs:
+  expiry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm Atlas removes an abandoned staging lease
+        env:
+          STAGING_ATLAS_CLIENT_ID: ${{ secrets.STAGING_ATLAS_CLIENT_ID }}
+          STAGING_ATLAS_CLIENT_SECRET: ${{ secrets.STAGING_ATLAS_CLIENT_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import importlib.util
+          import os
+          import time
+          from datetime import UTC, datetime, timedelta
+          from urllib.parse import quote
+          from urllib.request import urlopen
+
+          spec = importlib.util.spec_from_file_location("backup", "scripts/staging-backup.py")
+          backup = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(backup)
+          atlas = backup.AtlasAccess(backup.atlas_token())
+          with urlopen("https://api.ipify.org", timeout=15) as response:
+              address = backup.public_ipv4(response.read(64).decode())
+          if backup.covered(address, atlas.entries()):
+              raise SystemExit("Existing network rule covers runner; no entry created")
+          comment = f"staging-expiry-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
+          cidr = f"{address}/32"
+          suffix = "/" + quote(cidr, safe="")
+          expires = datetime.now(UTC) + timedelta(minutes=2)
+          body = [{"cidrBlock": cidr, "comment": comment, "deleteAfterDate": expires.isoformat(timespec="seconds").replace("+00:00", "Z")}]
+          try:
+              atlas.call(method="POST", body=body)
+              entry = atlas.entry(suffix)
+              if not entry or entry.get("comment") != comment or entry.get("cidrBlock") != cidr:
+                  raise SystemExit("Lease ownership not confirmed")
+              observed = datetime.fromisoformat(entry["deleteAfterDate"].replace("Z", "+00:00"))
+              if not datetime.now(UTC) < observed <= expires:
+                  raise SystemExit("Expiry not correctly bounded")
+              print("Owned short staging lease created with verified two-minute expiry", flush=True)
+              deadline = time.monotonic() + 310
+              while time.monotonic() < deadline:
+                  if atlas.entry(suffix) is None:
+                      if datetime.now(UTC) < observed:
+                          raise SystemExit("Lease disappeared before its expiry; cannot prove automatic expiry")
+                      print("Atlas removed the owned staging lease automatically after its expiry", flush=True)
+                      break
+                  time.sleep(10)
+              else:
+                  raise SystemExit("Automatic expiry was not observed within the test window")
+          finally:
+              entry = atlas.entry(suffix)
+              if entry and entry.get("comment") == comment and entry.get("cidrBlock") == cidr:
+                  atlas.call(suffix, "DELETE")
+                  print("Removed remaining owned lease after unsuccessful expiry drill", flush=True)
+          PY
