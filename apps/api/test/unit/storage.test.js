@@ -126,6 +126,18 @@ describe("driver selection", () => {
       BCRYPT_COST: "12",
     });
     expect(createStorage(prod)).toBeNull();
+    expect(createStorage({ ...prod, APP_ENV: "preview" })).toBeNull();
+    const preview = testEnv({
+      NODE_ENV: "production",
+      APP_ENV: "preview",
+      MONGODB_URI: "mongodb://x",
+      AI_INTERNAL_KEY: "k",
+      BCRYPT_COST: "12",
+      API_PUBLIC_URL: "https://stage.example.test",
+      PREVIEW_EPHEMERAL_STORAGE: "1",
+    });
+    expect(createStorage(preview).driver).toBe("local");
+    expect(() => testEnv({ PREVIEW_EPHEMERAL_STORAGE: "1" })).toThrow(/preview/);
   });
 });
 

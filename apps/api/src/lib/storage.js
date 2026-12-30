@@ -132,7 +132,7 @@ export function createCloudinaryStorage({ url, envName, fetchImpl = fetch }) {
   };
 }
 
-/** Development only: files on disk, served by the API itself. */
+/** Development and explicitly opted-in synthetic previews: files served by the API. */
 export function createLocalStorage({ baseUrl, dir = LOCAL_DIR }) {
   return {
     driver: "local",
@@ -199,7 +199,7 @@ export function createStorage(env, { fetchImpl } = {}) {
       envName: env.APP_ENV || env.NODE_ENV,
       fetchImpl,
     });
-  if (env.NODE_ENV === "production") {
+  if (env.NODE_ENV === "production" && !env.PREVIEW_EPHEMERAL_STORAGE) {
     logger.warn("CLOUDINARY_URL is not set: complaint photos are disabled");
     return null;
   }

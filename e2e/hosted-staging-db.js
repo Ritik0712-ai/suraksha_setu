@@ -1,6 +1,12 @@
 // One-time synthetic hosted staging setup. Refuses every host/database other than the
 // dedicated Atlas rehearsal cluster; credentials are supplied externally and never logged.
 import assert from "node:assert/strict";
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
+import { verifyIntegrity } from "../apps/api/src/modules/security/ledger.js";
+import { keyring, open } from "../apps/api/src/lib/protectedData.js";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import C from "../apps/api/src/config/constants.js";
@@ -16,7 +22,7 @@ import { ACCOUNTS } from "./accounts.js";
 
 const requireApi = createRequire(new URL("../apps/api/package.json", import.meta.url));
 const mongoose = requireApi("mongoose");
-const { MongoClient } = requireApi("mongodb");
+const { MongoClient, ObjectId, BSON } = requireApi("mongodb");
 const db = "suraksha_staging";
 const host = "suraksha-staging.ibcnodh.mongodb.net";
 function checkedUri(key) {
@@ -106,4 +112,111 @@ try {
   console.log("PASS hosted API/AI/backup scoped permissions and append-only audit denials");
 } finally {
   await Promise.all(clients.map((client) => client.close()));
+}
+
+// Hosted recovery uses temporary collections in the dedicated synthetic database. The
+// separate CI job verifies the production mongodump/GPG/mongorestore archive procedure.
+const operator = new MongoClient(maintenance);
+const reader = new MongoClient(backup);
+const restoredCollections = [];
+const probeId = new ObjectId();
+const complaintNo = `SS-STAGE-${probeId}`;
+const phone = "+919000000000";
+const prefix = `restore_${randomBytes(8).toString("hex")}_`;
+const names = Object.values(mongoose.models).map((model) => model.collection.collectionName);
+try {
+  await Promise.all([operator.connect(), reader.connect()]);
+  const source = operator.db(db);
+  const complaints = source.collection("complaints");
+  const cli = fileURLToPath(
+    new URL("../apps/api/src/scripts/protect-complaint-phones.js", import.meta.url),
+  );
+  async function migrate(apply) {
+    const result = await promisify(execFile)(
+      process.execPath,
+      [cli, "--database", db, "--direction", "encrypt", ...(apply ? ["--apply"] : [])],
+      {
+        env: { ...process.env, MONGODB_URI: maintenance },
+        timeout: 60_000,
+      },
+    );
+    return JSON.parse(result.stdout);
+  }
+  assert.equal((await migrate(false)).candidates, 0);
+  await complaints.insertOne({
+    _id: probeId,
+    complaintNo,
+    onBehalfOf: { name: "Synthetic", phone },
+  });
+  assert.equal((await migrate(false)).candidates, 1);
+  assert.equal((await migrate(true)).changed, 1);
+  assert.equal((await migrate(true)).changed, 0);
+  const row = await complaints.findOne({ _id: probeId });
+  assert.equal(row.onBehalfOf.phone, undefined);
+  assert.equal(
+    open(row.onBehalfOf.encryptedPhone, keyring(process.env), `complaint-phone:${complaintNo}`),
+    phone,
+  );
+  await complaints.deleteOne({ _id: probeId });
+  console.log("PASS hosted legacy contact dry-run, encryption, retry and decryption verification");
+
+  await mongoose.connect(runtime, { autoIndex: false, autoCreate: false });
+  const checkpoint = await verifyIntegrity(process.env.AUDIT_INTEGRITY_KEY);
+  assert.equal(checkpoint.valid, true);
+  assert.ok(checkpoint.checked > 0);
+  await mongoose.disconnect();
+  const snapshot = {};
+  const session = reader.startSession();
+  try {
+    await session.withTransaction(
+      async () => {
+        for (const name of names) {
+          snapshot[name] = await reader
+            .db(db)
+            .collection(name)
+            .find({}, { session })
+            .sort({ _id: 1 })
+            .toArray();
+        }
+      },
+      { readConcern: { level: "snapshot" } },
+    );
+  } finally {
+    await session.endSession();
+  }
+  const key = randomBytes(32);
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const archive = Buffer.concat([
+    cipher.update(BSON.EJSON.stringify(snapshot, { relaxed: false })),
+    cipher.final(),
+  ]);
+  const decipher = createDecipheriv("aes-256-gcm", key, iv);
+  decipher.setAuthTag(cipher.getAuthTag());
+  const restored = BSON.EJSON.parse(
+    Buffer.concat([decipher.update(archive), decipher.final()]).toString(),
+    { relaxed: false },
+  );
+  for (const name of names) {
+    const collection = await source.createCollection(prefix + name);
+    restoredCollections.push(collection);
+    if (restored[name].length) await collection.insertMany(restored[name]);
+    const recovered = await collection.find().sort({ _id: 1 }).toArray();
+    assert.equal(
+      BSON.EJSON.stringify(recovered, { relaxed: false }),
+      BSON.EJSON.stringify(snapshot[name], { relaxed: false }),
+    );
+  }
+  const ledger = restored.integrity_entries.find(
+    (entry) => Number(entry.seq) === checkpoint.checkpoint.seq,
+  );
+  assert.equal(ledger?.hash, checkpoint.checkpoint.hash);
+  console.log(
+    `PASS hosted encrypted logical snapshot, restoration of ${names.length} collections and checkpoint equality`,
+  );
+} finally {
+  await mongoose.disconnect();
+  await operator.db(db).collection("complaints").deleteOne({ _id: probeId });
+  for (const collection of restoredCollections) await collection.drop();
+  await Promise.all([operator.close(), reader.close()]);
 }

@@ -51,6 +51,11 @@ const schema = z.object({
     .default("1")
     .transform((value) => value === "1"),
   CLOUDINARY_URL: optional,
+  // Temporary synthetic photo storage for an isolated hosted preview only.
+  PREVIEW_EPHEMERAL_STORAGE: z
+    .enum(["0", "1"])
+    .default("0")
+    .transform((v) => v === "1"),
   SMTP_HOST: optional,
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: optional,
@@ -88,6 +93,13 @@ export function loadEnv(source = process.env) {
     throw new Error(`Invalid environment: ${issues}`);
   }
   const env = parsed.data;
+  if (
+    env.PREVIEW_EPHEMERAL_STORAGE &&
+    (env.APP_ENV !== "preview" || !env.API_PUBLIC_URL?.startsWith("https://"))
+  )
+    throw new Error(
+      "Preview ephemeral storage requires APP_ENV=preview and an HTTPS API_PUBLIC_URL",
+    );
   if (Boolean(env.DATA_ENCRYPTION_KEYS) !== Boolean(env.DATA_ENCRYPTION_ACTIVE_KEY))
     throw new Error("Configure both DATA_ENCRYPTION_KEYS and DATA_ENCRYPTION_ACTIVE_KEY");
   try {
