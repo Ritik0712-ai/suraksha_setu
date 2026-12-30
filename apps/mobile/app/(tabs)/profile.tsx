@@ -1,7 +1,7 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { normalizeApiError } from "@/api/client";
@@ -16,7 +16,7 @@ import { usePreferences, type ThemeMode } from "@/stores/preferences";
 import { isSignedInStatus, isStaffUser, useSession } from "@/stores/session";
 import { showToast } from "@/stores/toast";
 import { useUpdateCentre } from "@/stores/updateCentre";
-import { spacing, useThemeColors } from "@/theme/tokens";
+import { radii, spacing, useThemeColors } from "@/theme/tokens";
 import { useScaledTypography } from "@/theme/typography";
 
 export default function ProfileScreen() {
@@ -52,8 +52,35 @@ export default function ProfileScreen() {
   const [mfaSecret, setMfaSecret] = useState<string | null>(null);
   const [mfaConfirmCode, setMfaConfirmCode] = useState("");
   const [mfaRecoveryCodes, setMfaRecoveryCodes] = useState<string[] | null>(null);
+  const [recoverySavedAck, setRecoverySavedAck] = useState(false);
+  const [pendingMfaReauth, setPendingMfaReauth] = useState(false);
+  const [mfaReauthSignedOut, setMfaReauthSignedOut] = useState(false);
   const [mfaBusy, setMfaBusy] = useState(false);
   const [mfaError, setMfaError] = useState<string | null>(null);
+
+  // Clear one-time MFA secrets/recovery codes from memory on unmount.
+  useEffect(() => {
+    return () => {
+      setMfaRecoveryCodes(null);
+      setMfaSecret(null);
+      setMfaConfirmCode("");
+      setMfaPassword("");
+      setMfaCurrentCode("");
+      setRecoverySavedAck(false);
+      setPendingMfaReauth(false);
+      setMfaReauthSignedOut(false);
+    };
+  }, []);
+
+  // Ensure recovery codes never linger if a user signs into a new session without pressing continue.
+  useEffect(() => {
+    if (mfaReauthSignedOut && status === "authed") {
+      setMfaRecoveryCodes(null);
+      setRecoverySavedAck(false);
+      setPendingMfaReauth(false);
+      setMfaReauthSignedOut(false);
+    }
+  }, [mfaReauthSignedOut, status]);
 
   const signedIn = isSignedInStatus(status);
   const staff = isStaffUser(user);
@@ -100,18 +127,37 @@ export default function ProfileScreen() {
     setMfaError(null);
     try {
       const res = await mfaApi.confirm({ code: mfaConfirmCode.trim() });
+      // Hold one-time recovery codes strictly in component memory until staff acknowledge saving them.
+      // Never write recovery codes to AsyncStorage, SecureStore, Zustand, or logs.
       setMfaRecoveryCodes(res.recoveryCodes);
+      setRecoverySavedAck(false);
+      setPendingMfaReauth(Boolean(res.reauthenticate));
+      setMfaReauthSignedOut(false);
       setMfaSecret(null);
       setMfaConfirmCode("");
+      setMfaPassword("");
+      setMfaCurrentCode("");
       showToast(t("mfa.enabledReauth", { ns: "mobile" }), "warning");
       if (res.reauthenticate) {
         await clearOffline();
         await setGuest({ endedByUser: false });
+        setMfaReauthSignedOut(true);
       }
     } catch (err) {
       setMfaError(normalizeApiError(err).message || t("states.serverError", { ns: "common" }));
     } finally {
       setMfaBusy(false);
+    }
+  };
+
+  const handleAcknowledgeRecoveryCodes = () => {
+    const goToLogin = pendingMfaReauth;
+    setMfaRecoveryCodes(null);
+    setRecoverySavedAck(false);
+    setPendingMfaReauth(false);
+    setMfaReauthSignedOut(false);
+    if (goToLogin) {
+      router.replace("/auth/login");
     }
   };
 
@@ -159,6 +205,62 @@ export default function ProfileScreen() {
 
   return (
     <Screen title={t("header.profile", { ns: "common" })}>
+      {/* One-time MFA Recovery Codes Card — kept visible in memory after logout until acknowledged */}
+      {mfaRecoveryCodes && mfaRecoveryCodes.length > 0 ? (
+        <Card>
+          <Notice
+            kind="warning"
+            title={t("mfa.recoveryTitle", { ns: "mobile" })}
+            body={t("mfa.recoveryOnceNote", { ns: "mobile" })}
+          />
+          <Text style={[typo.bodyStrong, { color: c.navy900 }]}>
+            {t("mfa.recoveryCodesListLabel", { ns: "mobile" })}
+          </Text>
+          <View
+            testID="mfa-recovery-codes-box"
+            style={[
+              styles.recoveryBox,
+              { backgroundColor: c.canvas, borderColor: c.lineStrong },
+            ]}
+          >
+            {mfaRecoveryCodes.map((code, idx) => (
+              <Text
+                key={idx}
+                selectable
+                style={[typo.bodyStrong, styles.recoveryCodeLine, { color: c.ink900 }]}
+              >
+                {`${idx + 1}. ${code}`}
+              </Text>
+            ))}
+          </View>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityLabel={t("mfa.recoverySavedAck", { ns: "mobile" })}
+            accessibilityState={{ checked: recoverySavedAck }}
+            onPress={() => setRecoverySavedAck((v) => !v)}
+            style={styles.ackRow}
+          >
+            <MaterialIcons
+              name={recoverySavedAck ? "check-box" : "check-box-outline-blank"}
+              size={24}
+              color={recoverySavedAck ? c.green700 : c.ink600}
+            />
+            <Text style={[typo.bodySmall, { color: c.ink900, flex: 1 }]}>
+              {t("mfa.recoverySavedAck", { ns: "mobile" })}
+            </Text>
+          </Pressable>
+          <Button
+            label={
+              pendingMfaReauth
+                ? t("mfa.recoveryContinueLogin", { ns: "mobile" })
+                : t("mfa.recoveryDoneBtn", { ns: "mobile" })
+            }
+            disabled={!recoverySavedAck}
+            onPress={handleAcknowledgeRecoveryCodes}
+          />
+        </Card>
+      ) : null}
+
       {/* Accessibility, Language & Theme Settings (always available for guests too) */}
       <Card>
         <ChipGroup
@@ -218,7 +320,7 @@ export default function ProfileScreen() {
         />
       </Card>
 
-      {!signedIn ? (
+      {!signedIn && !(mfaRecoveryCodes && mfaRecoveryCodes.length > 0) ? (
         <Card>
           <Text style={[typo.body, { color: c.ink900 }]}>
             {t("account.text", {
@@ -241,7 +343,7 @@ export default function ProfileScreen() {
             />
           </View>
         </Card>
-      ) : (
+      ) : !signedIn ? null : (
         <>
           <Card>
             <View style={styles.rowBetween}>
@@ -315,8 +417,13 @@ export default function ProfileScreen() {
           {/* Staff MFA Enrollment Card (Codex W3-S /security/mfa/*) */}
           {showMfaCard ? (
             <Card>
-              <View style={styles.rowBetween}>
-                <Text style={[typo.bodyStrong, { color: c.navy900 }]}>
+              <View testID="mfa-header-row" style={styles.rowBetween}>
+                <Text
+                  style={[
+                    typo.bodyStrong,
+                    { color: c.navy900, flexGrow: 1, flexShrink: 1, minWidth: 160 },
+                  ]}
+                >
                   {t("mfa.title", { ns: "mobile" })}
                 </Text>
                 <StatusBadge
@@ -332,13 +439,6 @@ export default function ProfileScreen() {
                 {t("mfa.subtitle", { ns: "mobile" })}
               </Text>
               {mfaError ? <Notice kind="error" body={mfaError} /> : null}
-              {mfaRecoveryCodes ? (
-                <Notice
-                  kind="warning"
-                  title={t("mfa.recoveryTitle", { ns: "mobile" })}
-                  body={mfaRecoveryCodes.join("  ")}
-                />
-              ) : null}
               {mfaSecret ? (
                 <View style={{ gap: spacing.sm }}>
                   <Notice
@@ -546,9 +646,25 @@ const styles = StyleSheet.create({
   },
   rowBetween: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.sm,
+  },
+  recoveryBox: {
+    borderWidth: 1,
+    borderRadius: radii.sm,
+    padding: spacing.md,
+    gap: 6,
+  },
+  recoveryCodeLine: {
+    fontFamily: "monospace",
+  },
+  ackRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    minHeight: 44,
   },
   menuRow: {
     flexDirection: "row",

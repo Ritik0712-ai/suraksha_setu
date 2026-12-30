@@ -14,6 +14,11 @@
     "confirmBtn": "Confirm & activate MFA",
     "invalidCode": "Enter a 6-digit code.",
     "recoveryTitle": "Save these single-use recovery codes now",
+    "recoveryOnceNote": "Shown once only — not saved on this device. All active sessions have been signed out; save these codes before signing in again.",
+    "recoveryCodesListLabel": "Single-use recovery codes",
+    "recoverySavedAck": "I have saved all single-use recovery codes safely",
+    "recoveryContinueLogin": "Clear codes & sign in again",
+    "recoveryDoneBtn": "Clear codes & continue",
     "enabledReauth": "MFA enabled. All sessions were signed out; please sign in again."
   },
   "permissions": {
@@ -118,6 +123,12 @@
       "analytics": "Analytics",
       "soc": "SOC",
       "aerospace": "Aerial Survey"
+    },
+    "rejection": {
+      "reasonRequired": "Select a rejection reason before saving.",
+      "otherTextRequired": "Please explain the rejection reason when 'Other' is selected.",
+      "textTooLong": "Rejection explanation must be 300 characters or fewer.",
+      "rejectedReason": "Rejection reason"
     },
     "soc": {
       "title": "Security Operations (SOC)",

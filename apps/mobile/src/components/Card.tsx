@@ -81,7 +81,9 @@ export function StatusBadge({
         { backgroundColor: palette.bg, borderColor: palette.border },
       ]}
     >
-      <Text style={[typo.caption, { color: palette.fg, fontWeight: "700" }]}>{label}</Text>
+      <Text style={[typo.caption, { color: palette.fg, fontWeight: "700", flexShrink: 1 }]}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -152,6 +154,7 @@ const styles = StyleSheet.create({
   },
   badge: {
     alignSelf: "flex-start",
+    maxWidth: "100%",
     paddingHorizontal: spacing.md,
     paddingVertical: 4,
     borderRadius: radii.pill,

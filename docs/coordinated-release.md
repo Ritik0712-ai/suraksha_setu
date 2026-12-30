@@ -204,3 +204,13 @@ Android staff physical acceptance at `496975a` has been reconciled. The [focused
 - AntiGravity independently owns Android fixes. Integrate its verified successor once available and exercise affected mobile paths; do not duplicate the device work.
 
 **Release status: HOLD** for both full CNN and manual-category beta until their respective gates are cleared and explicitly approved.
+
+## Completed hosted backup and Android beta.5 integration
+
+- Exact integration checkpoint `ada2c36`: [CI 52848449734](https://github.com/Ritik0712-ai/suraksha_setu/actions/runs/52848449734) completed all functional jobs successfully; exclusively the Pillow dependency audit failed.
+- [Staging backup 52849501382](https://github.com/Ritik0712-ai/suraksha_setu/actions/runs/52849501382) and [expiry drill 52849916384](https://github.com/Ritik0712-ai/suraksha_setu/actions/runs/52849916384) passed the actual hosted temporary-IP workflow, encrypted backup and isolated 24-collection/163-document recovery, intentional post-ACTIVE failure cleanup and automatic two-minute expiry. See the [staging rehearsal evidence](production-cutover/staging-backup-rehearsal.md) and updated [cutover approval packet](production-cutover/approval.md). Production access remains unchanged.
+- [Pillow source remediation 52850128246](https://github.com/Ritik0712-ai/suraksha_setu/actions/runs/52850128246) verified the exact maintainer patch, supported JPEG/PNG/WebP codecs, TIFF rejection and 72 AI tests. Unmodified pip-audit still reports CVE-2026-137940 because no fixed package release is published. Keep this gate active.
+- AntiGravity's Android successor `95c114a` is integrated. Its beta.5-staging physical rejection, MFA recovery-code single use, A+ English/Hindi, upgrade and signing tests passed. Build the production-targeted beta.5 privately and verify the exact integrated candidate. No Android changes beyond the accepted fix branch.
+- Full seven-class CNN is untrained because qualified data remains incomplete. The limited manual-category beta option is documented with explicit owner scope acceptance, and the activation/provider and active dependency gates still apply.
+
+**Decision: HOLD pending final coordinated production approval, genuine CNN or explicit manual-category scope, active Pillow risk resolution, verified production provider/storage checks and production-targeted signed beta.5 verification.**

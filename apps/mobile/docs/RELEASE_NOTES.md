@@ -1,48 +1,77 @@
-# Suraksha Setu Android — Release Notes (`v1.0.0-beta.4`)
+# Suraksha Setu Android — Release Notes (`v1.0.0-beta.5-staging` Candidate & `v1.0.0-beta.4` Baseline)
 
-## Release Summary
+## Release Summary (`v1.0.0-beta.5-staging` Candidate)
 
-- **Version Name**: `1.0.0-beta.4`
-- **Version Code**: `10004` (`MAJOR * 10000 + MINOR * 100 + PATCH`)
+- **Version Name**: `1.0.0-beta.5-staging` (branch default bumped to `1.0.0-beta.5`; production-targeted `v1.0.0-beta.5` APK build pending Codex integration)
+- **Version Code**: `10005` (`MAJOR * 10000 + MINOR * 100 + PATCH`)
 - **Application ID**: `com.surakshasetu.app`
 - **SDK Levels**: `minSdk = 24` (Android 7.0) · `targetSdk = 36` · `compileSdk = 37`
 - **Architecture**: **ARM-only (`arm64-v8a`, `armeabi-v7a`)** — `x86` and `x86_64` emulator ABIs permanently excluded via `withReleaseOptimizations` in `app.config.ts`
 - **Optimization**: Hermes bytecode + R8 minification (`enableMinifyInReleaseBuilds=true`) + resource shrinking (`enableShrinkResourcesInReleaseBuilds=true`) + unused Fresco GIF decoder disabled (`expo.gif.enabled=false`) + 16 KB page-aligned JNI packaging (`expo.useLegacyPackaging=false`)
 - **Distribution Channel**: **GitHub Releases exclusively** (no Google Play Store registration, publication, or paid EAS builds)
-- **Branch / Runtime Candidate SHA**: `integration/coordinated-release` · `9eecac050b24395537d95ee396a6857ea5fdee08` (docs checkpoint `726c2751156fcf9e82451337ae7fd19f5ec84f27`; empty `apps/mobile/` diff between `9eecac05` and `726c2751`)
-- **Backend API Contract**: `1.1.0-expansion`
+- **Fix Branch / Base Commit**: `fix/android-staff-acceptance` branched from `integration/coordinated-release` (`03f0f9d2b478d6da3eb6cc3aea77c3ea42b8a997`); `apps/mobile/`-only diff
+- **Backend API Contract**: `1.1.0-expansion` (zero backend, API, web, AI, shared, or root lockfile changes)
 
 > **Release Gate — HOLD (Do Not Publish Publicly Yet)**
 >
-> Live Render production (`https://suraksha-setu-api-jrcl.onrender.com/api/v1`) and `main` remain at `7bddbe5` (`1.0-baseline`). Release status stays **HOLD** until: (1) owner approval of the joint promotion, (2) production preflight (encrypted backup + restore, independent expansion encryption/integrity keys, runtime DB role, providers, bootstrap disabled), (3) Pillow `13.1.0` (`CVE-2026-137940`) resolution or explicit owner risk acceptance, and (4) optional physical-device Staff/Admin + Staging Web cross-client pass if staging Admin credentials and Vercel SSO access are supplied.
+> Live Render production (`https://suraksha-setu-api-jrcl.onrender.com/api/v1`) and `main` remain at `7bddbe5` (`1.0-baseline`). Release status stays **HOLD** until: (1) Codex integrates `fix/android-staff-acceptance` into `integration/coordinated-release` (currently `ada2c36`) and builds the production-targeted `v1.0.0-beta.5` (`10005`) APK, (2) owner approval of the joint promotion, (3) production preflight (encrypted backup + restore, independent expansion encryption/integrity keys, runtime DB role, providers, bootstrap disabled), and (4) remaining ML/security/CNN release gates documented in `docs/production-cutover/`.
 
 ## Artifact & Signing Details
 
-### Production-Targeted Candidate APK (Unpublished)
+### Hosted Staging Verification Candidate APK (`v1.0.0-beta.5-staging`, Internal Test Only)
 
 | Field | Value |
 | --- | --- |
-| **APK Filename** | `suraksha-setu-v1.0.0-beta.4-android-signed.apk` |
-| **Size** | **58.64 MB** (`61,487,065` bytes) |
+| **APK Filename** | `suraksha-setu-v1.0.0-beta.5-staging-android-signed.apk` |
+| **Version / Code** | `1.0.0-beta.5-staging` / `10005` (`assets/app.config` verified `1.0.0-beta.5-staging` / `10005`) |
+| **Size** | **58.64 MB** (`61,492,393` bytes) |
 | **Native ABIs (`lib/`)** | `arm64-v8a` (`27.03 MB`) · `armeabi-v7a` (`18.55 MB`) · zero `x86` / `x86_64` |
 | **Alignment** | `zipalign -c -P 16 4` passed (16 KB page-size ready) |
 | **Signature Scheme** | APK Signature Scheme v2 (RSA 2048, locally held PKCS12 keystore outside git) |
-| **APK SHA-256** | `64ffa83db78b57ab3c5846c876e16bf84d113e7d8ef0c58fc2806e04917c8a3a` |
-| **Signing Cert SHA-256** | `f913f4a1aa3fb18ab11f1d2a0124077cfa76bd9b72b365e81105f472470f2284` |
+| **APK SHA-256** | `0452e0625934c694ab2d7fe0fea8154e292874cd6ab718f582b78db905775304` |
+| **Signing Cert SHA-256** | `f913f4a1aa3fb18ab11f1d2a0124077cfa76bd9b72b365e81105f472470f2284` (same cert as `beta.1`–`beta.4`) |
 | **Signing Cert SHA-1** | `aa467f6810e4a1650da4355bb5dc0d64c1ef9f64` |
-| **Embedded Endpoints / Hygiene** | Production HTTPS API host only; `0` hits across forbidden dev/mock/loopback/secret strings; `assets/app.config` version verified as `1.0.0-beta.4` |
+| **Target Endpoints / Hygiene** | Hosted HTTPS staging API/Socket.IO & Vercel preview origin only; `0` hits for `10.0.2.2`, `localhost:5000`, `localhost:5055`, demo/mock credentials, or private credential filenames |
 
-### Separate Hosted Staging Verification APK (Internal Test Only)
+> Production-targeted `v1.0.0-beta.5` (`10005`) APK is **not** built on this fix branch; Codex should build it after integrating `fix/android-staff-acceptance` into `integration/coordinated-release`, exporting `APP_VERSION_NAME="1.0.0-beta.5"` and `APP_VERSION_CODE="10005"` for **both** `expo prebuild` and `./gradlew assembleRelease`.
+
+### What Changed from `v1.0.0-beta.4` to `v1.0.0-beta.5-staging` (3 Staff Acceptance Fixes)
+
+1. **Complaint rejection reason & validation (`app/portal/complaint/[id].tsx`, `src/i18n/locales/{en,hi}/mobile.json`)**:
+   - Selecting `REJECTED` renders a `ChipGroup<RejectionReason>` backed by `CONSTANTS.rejectionReasons` and localized `complaints:rejection.*` labels plus an explanation input (`maxLength={300}`, required when reason is `other`).
+   - Client-side validation blocks missing reason, blank `other` text, and text over 300 characters before submitting the API-compliant `rejection: { code, text }` payload in `complaintsApi.setStatus()`.
+   - Rejected complaint detail displays the recorded rejection reason in a `<Notice>` banner.
+2. **MFA recovery codes retained in memory until acknowledged (`app/(tabs)/profile.tsx`, `src/i18n/locales/{en,hi}/mobile.json`)**:
+   - On `handleConfirmMfa()`, `res.recoveryCodes` is held strictly in React component state (never persisted to `AsyncStorage`, `SecureStore`, Zustand, or logs).
+   - Session revocation remains immediate (`clearOffline()` + `setGuest({ endedByUser: false })`), and an explicit `mfaReauthSignedOut` guard prevents the post-signout cleanup effect from clearing codes prematurely during sign-out transition.
+   - A top-level Recovery Codes card stays visible outside `{!signedIn}` / `{showMfaCard}` with selectable monospace lines, an accessible acknowledgement checkbox (`accessibilityRole="checkbox"` + `accessibilityLabel`), and a disabled-until-checked button that clears codes from state and routes to `/auth/login`.
+   - Recovery codes also clear automatically on component unmount or subsequent sign-in.
+3. **`MFA Enabled` / `MFA चालू` badge wrapping at `A+` scaling (`src/components/Card.tsx`, `app/(tabs)/profile.tsx`)**:
+   - Added `maxWidth: "100%"` and `flexShrink: 1` inside `StatusBadge`, plus `flexWrap: "wrap"` on `styles.rowBetween` and flexible wrapping constraints on the MFA card title so both English and Hindi badges stay cleanly within card bounds at `A+` text scaling.
+4. **Version bump & regression coverage (`app.config.ts`, `src/__tests__/themeAndShortcuts.test.tsx`, `src/__tests__/staffAcceptanceFixes.test.tsx`)**:
+   - Default `APP_VERSION_NAME` bumped to `1.0.0-beta.5` and `APP_VERSION_CODE` to `10005`.
+   - Added 3 focused regression tests covering rejection validation/payloads, in-memory recovery-code lifecycle + zero persistence, and `A+` EN/HI MFA header/badge wrapping.
+
+### `v1.0.0-beta.5-staging` Physical-Device Verification (31 Dec 2026 — Galaxy S25 `SM-S931B`, Android 17 / API 37)
+
+- **Automated checks**: `npm run typecheck` (`0` errors), Jest `15/15` suites (`52/52` tests, `0` open handles), `npm audit` & `npm audit --omit=dev` (`0` vulnerabilities).
+- **In-place upgrade (`10004 → 10005`)**: Metro OFF, `adb reverse` empty; `adb install -r` succeeded; `versionCode=10005`, `versionName=1.0.0-beta.5-staging`, preserved `firstInstallTime=2026-12-29 19:58:31`, `lastUpdateTime=2026-12-31 03:30:11`; cold launch `362 ms` (`WaitTime: 366 ms`); `/updates` displayed `v1.0.0-beta.5-staging (10005)`.
+- **Defect 1 — Complaint rejection & Web sync (`SS-2026-000007`)**: Web Citizen (`ss_rt` cookie) created `SS-2026-000007`; on S25 Authority, missing-reason and blank-`other` validation errors blocked submission; valid `other` rejection succeeded, badge & reason notice rendered on S25, and Web Citizen (`ss_rt`) confirmed `status=REJECTED` with the exact `rejection: { code, text }` payload.
+- **Defect 2 — MFA rotation, recovery codes & single-use consumption**: Authority rotated MFA secret on S25; session revoked immediately (portal/sign-out-all rows unmounted); 8 recovery codes shown in memory with continue button disabled until ack checkbox toggled; ack cleared codes from UI and navigated to `/auth/login`; recovery code #1 signed in once (`200`), subsequent reuse was rejected (`401 MFA_REQUIRED`), fresh TOTP from the rotated secret signed in, and `Sign out all devices` revoked all sessions. *(Rotated synthetic Authority secret and 7 remaining recovery codes stored privately outside git.)*
+- **Defect 3 — `A+` MFA badge accessibility**: Under `A+` scaling, EN title `(99, 1060, 616, 1228)` / `MFA Enabled` badge `(679, 1075, 942, 1141)` and HI title `(99, 925, 688, 1009)` / `MFA चालू` badge `(751, 934, 942, 1000)` both fit cleanly inside the card right edge (`981 px`) with zero clipping. Language restored to EN.
+- **Post-test cleanup & hygiene**: Login picker clean (zero staff entries), Privacy Centre safe cache cleared (`Regenerable cache: 0 B (0 items)`, `Protected: 0 pending complaints · Pending SOS: No · Signed in: No`), `adb reverse` empty, Logcat `*:E` shows zero app/JS/runtime crashes.
+
+### Prior Baseline Artifacts (`v1.0.0-beta.4`, `10004`, Unpublished)
 
 | Field | Value |
 | --- | --- |
-| **APK Filename** | `suraksha-setu-v1.0.0-beta.4-staging-android-signed.apk` |
-| **Size** | **58.64 MB** (`61,487,017` bytes) · ARM64 + ARMv7 only |
-| **APK SHA-256** | `b8a4c2e2ba80cc91c589bf6d299b185c594f43ed306da41f5fbbfde60377e3bd` |
-| **Signing Cert SHA-256** | `f913f4a1aa3fb18ab11f1d2a0124077cfa76bd9b72b365e81105f472470f2284` (same cert) |
-| **Target Endpoints** | `https://suraksha-setu-staging-api.onrender.com/api/v1` (API + Socket.IO prefix), protected Vercel preview web URL, all 4 expansion flags enabled |
+| **Production Candidate APK** | `suraksha-setu-v1.0.0-beta.4-android-signed.apk` |
+| **Size** | **58.64 MB** (`61,487,065` bytes) · ARM64 + ARMv7 only · 16 KB aligned |
+| **APK SHA-256** | `64ffa83db78b57ab3c5846c876e16bf84d113e7d8ef0c58fc2806e04917c8a3a` |
+| **Signing Cert SHA-256** | `f913f4a1aa3fb18ab11f1d2a0124077cfa76bd9b72b365e81105f472470f2284` |
+| **Staging Verification APK** | `suraksha-setu-v1.0.0-beta.4-staging-android-signed.apk` (`61,487,017` bytes, SHA-256 `b8a4c2e2ba80cc91c589bf6d299b185c594f43ed306da41f5fbbfde60377e3bd`) |
 
-> **Release Build Note**: Always export `APP_VERSION_NAME` and `APP_VERSION_CODE` during `./gradlew assembleRelease` as well as `expo prebuild`. The internal staging build only exported them during `expo prebuild`, so its `assets/app.config` baked `1.0.0-beta.3` (causing `/updates` to show `v1.0.0-beta.3 (10003)` even though native `PackageInfo` was `1.0.0-beta.4-staging` / `10004`). The production-targeted `beta.4` APK verified `v1.0.0-beta.4 (10004)` accurately on `/updates`.
+> **Release Build Note**: Always export `APP_VERSION_NAME` and `APP_VERSION_CODE` during `./gradlew assembleRelease` as well as `expo prebuild`. The earlier `beta.4-staging` build only exported them during `expo prebuild`, whereas `beta.5-staging` exported both and verified `v1.0.0-beta.5-staging (10005)` accurately on `/updates`.
 
 See [SIGNING_AND_RECOVERY.md](SIGNING_AND_RECOVERY.md) for keystore backup, verification, and rotation procedures (no credentials or private paths stored in git).
 
@@ -104,7 +133,7 @@ Integrated security and contract-hardening updates across 9 mobile files (`933b5
 
 - **Joint backend & production preflight gate (`HOLD`)**: Production `main` remains at `7bddbe5` (`1.0-baseline`). Do not publish publicly until owner approves promotion and preflight completes.
 - **Pillow `CVE-2026-137940`**: `pip-audit` still flags Pillow `13.0.0`; `13.1.0` not yet on PyPI. Requires patched package or explicit owner risk acceptance.
-- **Non-blocking mobile UI/UX polish items**: Rejection-reason picker on `portal/complaint/[id].tsx`, `MFA Enabled` badge wrapping under `A+` scale on `profile.tsx`, and keeping recovery codes visible before `reauthenticate: true` signs staff out on `profile.tsx`.
+- **Resolved in `v1.0.0-beta.5-staging` (no backend defects found)**: The 3 non-blocking mobile UI/UX items recorded during `beta.4` acceptance (rejection-reason picker/validation on `portal/complaint/[id].tsx`, in-memory MFA recovery-code retention + ack before reauth on `profile.tsx`, and `A+` `MFA Enabled` / `MFA चालू` badge wrapping) are fixed and verified on Galaxy S25.
 - **Render free-tier AI cold start**: Staging AI sleeps when idle and can exceed initial Sahayak request timeout before warming; Android handles this cleanly and restores draft text (warm response `0.275 s`).
 - **Build-env reminder**: Export `APP_VERSION_NAME` and `APP_VERSION_CODE` during Gradle `assembleRelease` as well as `expo prebuild` for future builds.
 - **ARM-only release APK**: Intentional (`58.64 MB`); use debug builds for x86 emulators if ever needed.
