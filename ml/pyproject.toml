@@ -13,4 +13,4 @@ extend-exclude = ["notebooks"]
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["common"]
+known-first-party = ["common", "dataset_gate"]

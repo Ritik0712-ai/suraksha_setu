@@ -37,3 +37,23 @@ A bounded Wikimedia Commons category metadata intake also identified 159 image-p
 The documented seven-class target requires at least 300 valid images per class, independent held-out evaluation and at least 87% test accuracy. Once all classes are qualified, run the documented MobileNetV2 training, evaluation and float16 export; report actual per-class metrics, confusion matrix, dataset provenance, model and dataset fingerprints and independent Keras/TFLite agreement (minimum 95%). Verify every class on held-out LiteRT images, since agreement on only the first sorted images cannot establish coverage across seven classes. Confirm overall and per-class held-out performance after conversion. Preserve source licensing obligations and artifact redistribution review.
 
 No production model or model card exists from this intake. Accuracy, F1, inference performance and compatibility with a genuine trained model remain unmeasured. The synthetic fixture remains strictly test-only. The current manual category flow is available if the owner explicitly approves a limited rollout.
+
+## Individual review and leakage controls (31 Dec 2026)
+
+All 159 initial Commons candidates received an individual metadata suitability decision. Downloaded and visually inspected 31 initial plausible garbage/waterlogging candidates; the other 128 were excluded at metadata review due to missing fault evidence, target-domain mismatch, artwork, or unverifiable legal encroachment. Additional targeted searches covered water leakage, water main breaks, damaged water supply and fly-tipping in India. Five additional images were visually reviewed, including a documented water-supply leak. Of 164 total individually recorded decision rows, eight were retained as qualified candidate images, 28 visually excluded or deferred, and 128 excluded at metadata review.
+
+| Class | Qualified candidate photos to date | Minimum target |
+| --- | ---: | ---: |
+| Road damage | 400 | 300 |
+| Garbage | 6 | 300 |
+| Streetlight | 0 | 300 |
+| Waterlogging | 1 | 300 |
+| Water supply | 1 | 300 |
+| Encroachment | 0 | 300 |
+| Other | 0 | 300 |
+
+The Commons additions have individually stored source URLs, image-license/attribution and download/transformed hashes, including the [Charkop self-dedicated public-domain photograph](https://commons.wikimedia.org/wiki/File:Charkop_Dumping.JPG) and [Indian water-pipeline leakage photograph](https://commons.wikimedia.org/wiki/File:Water_dripping_out_of_an_urban_water_supply_pipeline_in_India_20120311.jpg). The Chennai flood photograph has documented Flickr-license review on Commons. Correlated cow/buffalo waste and lake-waste views were reduced to one representative each; the two Jangammet school-waste captures share one group. Ambiguous mixed-class images, identifiable people, third-party images with unclear source permission, distant smoke, healthy street lamps and claims of legal encroachment without evidence were excluded or deferred. Images from UK or European tracks, African waterlogging, and other unrelated environments were excluded from the target-domain intake.
+
+Local reviewed provenance lives in `EPICS/ml-data/source-metadata/commons-reviewed-intake.json`, source capture groups in `commons-reviewed-groups.json`, image files in `raw/commons_india/`, and additional source search metadata in `commons-additional-candidates.json`. The final eight retained images were prepared as an actual grouped preview across seven groups (garbage 5 train/1 validation, waterlogging 1 train, water supply 1 train). The release validator refused this incomplete dataset, which has no independent held-out test group yet. No trained model or model card was generated.
+
+The training scripts now support reviewed capture-group assignments, keep each group in only one partition across all classes, and retain hashes and source paths in the preparation manifest. Release training, evaluation and export validate all seven class counts, coverage in each partition, exact hashes and perceptual duplicate crossings. Existing explicitly marked version-zero smoke scripts remain test-only. The full LiteRT held-out verification now recomputes Keras and LiteRT accuracy, class metrics, confusion matrix and agreement on every test image; requires 87% accuracy for each runtime and 95% agreement; and writes release artifacts only after those checks succeed. A road-image route/site grouping still requires verification before the 400-image road pool can qualify for a held-out split. No unverified or synthetic images have been used for release training.

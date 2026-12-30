@@ -1,0 +1,73 @@
+name: Isolated staging backup rehearsal
+
+on:
+  push:
+    branches: [verification/staging-backup]
+    paths:
+      - .github/workflows/staging-backup.yml
+      - scripts/staging-backup.py
+      - scripts/test_staging_backup.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-atlas-backup
+  cancel-in-progress: false
+
+jobs:
+  rehearsal:
+    if: github.ref == 'refs/heads/verification/staging-backup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test lease safety rules
+        run: python3 -m unittest discover -s scripts -p test_staging_backup.py
+      - name: Prepare tools before obtaining the lease
+        run: docker pull mongo:8
+      - name: Temporary IP lease and encrypted staging backup
+        env:
+          STAGING_ATLAS_CLIENT_ID: ${{ secrets.STAGING_ATLAS_CLIENT_ID }}
+          STAGING_ATLAS_CLIENT_SECRET: ${{ secrets.STAGING_ATLAS_CLIENT_SECRET }}
+          STAGING_MONGODB_URI_BACKUP: ${{ secrets.STAGING_MONGODB_URI_BACKUP }}
+          STAGING_BACKUP_PASSPHRASE: ${{ secrets.STAGING_BACKUP_PASSPHRASE }}
+        run: python3 scripts/staging-backup.py
+      - name: Restore into a disposable isolated database
+        env:
+          PASS: ${{ secrets.STAGING_BACKUP_PASSPHRASE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm -d --name staging-recovery --network none mongo:8
+          trap 'docker rm -f staging-recovery >/dev/null 2>&1 || true' EXIT
+          for attempt in {1..30}; do
+            if docker exec staging-recovery mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -qx 1; then
+              break
+            fi
+            sleep 2
+          done
+          gpg --batch --pinentry-mode loopback --passphrase-fd 3 --decrypt backup/staging.archive.gz.gpg 3<<<"$PASS" |
+            docker exec -i staging-recovery mongorestore --archive --gzip --nsInclude='suraksha_staging.*' --stopOnError
+          docker exec staging-recovery mongosh --quiet --eval '
+            const recovered=db.getSiblingDB("suraksha_staging");
+            const names=recovered.getCollectionNames();
+            const count=names.reduce((sum,name)=>sum+recovered.getCollection(name).countDocuments(),0);
+            if (!names.length || !count) quit(1);
+            printjson({collections:names.length,documents:count});
+          '
+      - name: Exercise real staging lease failure and cleanup
+        env:
+          STAGING_ATLAS_CLIENT_ID: ${{ secrets.STAGING_ATLAS_CLIENT_ID }}
+          STAGING_ATLAS_CLIENT_SECRET: ${{ secrets.STAGING_ATLAS_CLIENT_SECRET }}
+          STAGING_MONGODB_URI_BACKUP: ${{ secrets.STAGING_MONGODB_URI_BACKUP }}
+          STAGING_BACKUP_PASSPHRASE: ${{ secrets.STAGING_BACKUP_PASSPHRASE }}
+        run: python3 scripts/staging-backup.py --failure-drill
+      - name: Retain encrypted staging artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-encrypted-backup-${{ github.run_id }}
+          path: backup/staging.archive.gz.gpg
+          retention-days: 3
+          if-no-files-found: error

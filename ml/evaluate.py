@@ -16,6 +16,7 @@ import tensorflow as tf
 from sklearn.metrics import classification_report, confusion_matrix
 
 from common import CLASSES, IMAGE_SIZE
+from dataset_gate import validate_release_dataset, validate_smoke_dataset
 
 TARGET_ACCURACY = 0.87  # docs/01 §8.2
 
@@ -27,7 +28,12 @@ def main() -> None:
     ap.add_argument("--model", type=Path, required=True)
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--smoke-test", action="store_true", help="test-only dataset, never publish")
     args = ap.parse_args()
+    if args.smoke_test:
+        validate_smoke_dataset(args.data)
+    else:
+        validate_release_dataset(args.data)
 
     model = tf.keras.models.load_model(args.model)
     test = tf.keras.utils.image_dataset_from_directory(
@@ -44,7 +50,12 @@ def main() -> None:
 
     labels = list(range(len(CLASSES)))
     report = classification_report(
-        y_true, y_pred, labels=labels, target_names=CLASSES, output_dict=True, zero_division=0
+        y_true,
+        y_pred,
+        labels=labels,
+        target_names=CLASSES,
+        output_dict=True,
+        zero_division=0,
     )
     cm = confusion_matrix(y_true, y_pred, labels=labels)
     metrics = {
@@ -53,6 +64,7 @@ def main() -> None:
         "perClass": {c: {k: round(float(v), 4) for k, v in report[c].items()} for c in CLASSES},
         "confusionMatrix": {"labels": CLASSES, "rows": cm.tolist()},
         "testImages": int(len(y_true)),
+        "smokeTest": args.smoke_test,
     }
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")

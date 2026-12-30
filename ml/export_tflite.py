@@ -9,6 +9,7 @@ Upload both files as a GitHub Release asset; the AI service downloads them at bu
 """
 
 import argparse
+import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,19 +17,35 @@ from pathlib import Path
 import numpy as np
 import tensorflow as tf
 from ai_edge_litert.interpreter import Interpreter
+from sklearn.metrics import classification_report, confusion_matrix
 
 from common import CLASSES, IMAGE_SIZE
+from dataset_gate import validate_release_dataset, validate_smoke_dataset
 
 
-def sample_batch(data: Path, n: int = 16) -> np.ndarray:
-    ds = tf.keras.utils.image_dataset_from_directory(
+def held_out_predictions(model, tflite: bytes, data: Path):
+    test = tf.keras.utils.image_dataset_from_directory(
         data / "test",
-        labels=None,
+        labels="inferred",
+        label_mode="int",
+        class_names=CLASSES,
         image_size=(IMAGE_SIZE, IMAGE_SIZE),
-        batch_size=n,
+        batch_size=16,
         shuffle=False,
     )
-    return next(iter(ds)).numpy().astype(np.float32)
+    interpreter = Interpreter(model_content=tflite)
+    interpreter.allocate_tensors()
+    inp, out = interpreter.get_input_details()[0], interpreter.get_output_details()[0]
+    actual, keras, lite = [], [], []
+    for batch, labels in test:
+        images = batch.numpy().astype(np.float32)
+        actual.extend(labels.numpy())
+        keras.extend(np.argmax(model.predict(images, verbose=0), axis=1))
+        for image in images:
+            interpreter.set_tensor(inp["index"], image[None, ...])
+            interpreter.invoke()
+            lite.append(int(np.argmax(interpreter.get_tensor(out["index"])[0])))
+    return np.asarray(actual), np.asarray(keras), np.asarray(lite)
 
 
 def main() -> None:
@@ -41,7 +58,14 @@ def main() -> None:
     ap.add_argument("--metrics", type=Path, help="metrics.json from evaluate.py")
     ap.add_argument("--dataset-manifest", type=Path, help="defaults to <data>/manifest.json")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--smoke-test", action="store_true", help="version 0 test-only export")
     args = ap.parse_args()
+    if args.smoke_test != (args.version == 0):
+        ap.error("Version 0 is reserved for explicit smoke tests")
+    if args.smoke_test:
+        validate_smoke_dataset(args.data)
+    else:
+        validate_release_dataset(args.data)
 
     model = tf.keras.models.load_model(args.model)
     converter = tf.lite.TFLiteConverter.from_keras_model(model)
@@ -49,44 +73,65 @@ def main() -> None:
     converter.target_spec.supported_types = [tf.float16]  # ~half the size, tiny accuracy cost
     tflite = converter.convert()
 
-    name = f"civic_cnn_v{args.version}"
-    args.out.mkdir(parents=True, exist_ok=True)
-    path = args.out / f"{name}.tflite"
-    path.write_bytes(tflite)
-
-    # The served model must agree with the trained one.
-    batch = sample_batch(args.data)
-    keras_pred = np.argmax(model.predict(batch, verbose=0), axis=1)
-    it = Interpreter(model_path=str(path))
-    it.allocate_tensors()
-    inp, out = it.get_input_details()[0], it.get_output_details()[0]
-    lite_pred = []
-    for img in batch:
-        it.set_tensor(inp["index"], img[None, ...])
-        it.invoke()
-        lite_pred.append(int(np.argmax(it.get_tensor(out["index"])[0])))
-    agreement = float(np.mean(np.array(lite_pred) == keras_pred))
+    # Verify the complete held-out split before writing any release artifact.
+    actual, keras_pred, lite_pred = held_out_predictions(model, tflite, args.data)
+    agreement = float(np.mean(lite_pred == keras_pred))
+    keras_accuracy = float(np.mean(keras_pred == actual))
+    lite_accuracy = float(np.mean(lite_pred == actual))
+    labels = list(range(len(CLASSES)))
+    report = classification_report(
+        actual,
+        lite_pred,
+        labels=labels,
+        target_names=CLASSES,
+        output_dict=True,
+        zero_division=0,
+    )
     if agreement < 0.95:
-        raise SystemExit(
-            f"tflite disagrees with keras on {1 - agreement:.0%} of samples; not exporting"
-        )
+        raise SystemExit(f"tflite disagrees with keras on {1 - agreement:.0%} of held-out images")
+    if not args.smoke_test and min(keras_accuracy, lite_accuracy) < 0.87:
+        raise SystemExit("Keras and LiteRT must both meet 87% held-out accuracy")
+    if args.metrics:
+        metrics = json.loads(args.metrics.read_text())
+        if (
+            metrics.get("testImages") != len(actual)
+            or abs(metrics["accuracy"] - keras_accuracy) > 1e-6
+            or metrics.get("smokeTest", False) != args.smoke_test
+        ):
+            raise SystemExit("Evaluation metrics do not match this model and held-out split")
 
-    metrics = json.loads(args.metrics.read_text()) if args.metrics else {}
+    name = f"civic_cnn_v{args.version}"
     manifest_path = args.dataset_manifest or args.data / "manifest.json"
-    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    manifest_bytes = manifest_path.read_bytes()
+    if manifest_bytes != (args.data / "manifest.json").read_bytes():
+        raise SystemExit("Model card manifest does not match the evaluated dataset")
+    manifest = json.loads(manifest_bytes)
     card = {
         "modelVersion": name,
         "classes": CLASSES,
         "input": {"size": IMAGE_SIZE, "channels": 3, "format": "rgb_0_255"},
         "architecture": "MobileNetV2 + Dense(256)-Dropout(0.4)-Dense(128)-Dropout(0.3)-Dense(7)",
         "quantization": "float16",
-        "accuracy": metrics.get("accuracy"),
-        "perClassF1": {c: v.get("f1-score") for c, v in metrics.get("perClass", {}).items()},
+        "accuracy": lite_accuracy,
+        "kerasAccuracy": keras_accuracy,
+        "perClassF1": {c: report[c]["f1-score"] for c in CLASSES},
+        "perClass": {c: report[c] for c in CLASSES},
+        "confusionMatrix": {
+            "labels": CLASSES,
+            "rows": confusion_matrix(actual, lite_pred, labels=labels).tolist(),
+        },
+        "testImages": int(len(actual)),
+        "smokeTest": args.smoke_test,
         "datasetVersion": manifest.get("datasetVersion"),
+        "datasetManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
+        "modelSha256": hashlib.sha256(tflite).hexdigest(),
         "tfliteKerasAgreement": agreement,
         "sizeBytes": len(tflite),
-        "trainedAt": datetime.now(UTC).isoformat(),
+        "exportedAt": datetime.now(UTC).isoformat(),
     }
+    args.out.mkdir(parents=True, exist_ok=True)
+    path = args.out / f"{name}.tflite"
+    path.write_bytes(tflite)
     (args.out / "model_card.json").write_text(json.dumps(card, indent=2), encoding="utf-8")
     print(f"wrote {path} ({len(tflite) / 1e6:.1f} MB), agreement {agreement:.0%}")
 

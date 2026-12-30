@@ -63,7 +63,16 @@ def main() -> None:
         "1",
         "--no-pretrained",
     )
-    run("evaluate.py", "--model", str(runs / "best.keras"), "--data", str(data), "--out", str(runs))
+    run(
+        "evaluate.py",
+        "--model",
+        str(runs / "best.keras"),
+        "--data",
+        str(data),
+        "--out",
+        str(runs),
+        "--smoke-test",
+    )
     run(
         "export_tflite.py",
         "--model",
@@ -76,6 +85,7 @@ def main() -> None:
         str(runs / "metrics.json"),
         "--out",
         str(dist),
+        "--smoke-test",
     )
     card = json.loads((dist / "model_card.json").read_text())
     assert card["classes"] == CLASSES, "class order changed"

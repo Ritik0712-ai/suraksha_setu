@@ -19,6 +19,7 @@ import numpy as np
 import tensorflow as tf
 
 from common import CLASSES, IMAGE_SIZE, SEED
+from dataset_gate import validate_release_dataset, validate_smoke_dataset
 
 
 def datasets(data: Path, batch: int):
@@ -82,10 +83,16 @@ def main() -> None:
     ap.add_argument("--epochs2", type=int, default=15)
     ap.add_argument("--unfreeze", type=int, default=30)
     ap.add_argument(
-        "--no-pretrained", action="store_true", help="random init (smoke tests without internet)"
+        "--no-pretrained",
+        action="store_true",
+        help="random init (smoke tests without internet)",
     )
     args = ap.parse_args()
 
+    if args.no_pretrained:
+        validate_smoke_dataset(args.data)
+    else:
+        validate_release_dataset(args.data)
     tf.keras.utils.set_random_seed(SEED)
     args.out.mkdir(parents=True, exist_ok=True)
     train, val = datasets(args.data, args.batch)
@@ -107,7 +114,11 @@ def main() -> None:
         metrics=["accuracy"],
     )
     h1 = model.fit(
-        train, validation_data=val, epochs=args.epochs1, class_weight=cw, callbacks=callbacks
+        train,
+        validation_data=val,
+        epochs=args.epochs1,
+        class_weight=cw,
+        callbacks=callbacks,
     )
 
     # Phase 2: fine-tune the top of MobileNetV2 with a small learning rate.
@@ -123,7 +134,11 @@ def main() -> None:
         metrics=["accuracy"],
     )
     h2 = model.fit(
-        train, validation_data=val, epochs=args.epochs2, class_weight=cw, callbacks=callbacks
+        train,
+        validation_data=val,
+        epochs=args.epochs2,
+        class_weight=cw,
+        callbacks=callbacks,
     )
 
     model.save(args.out / "final.keras")

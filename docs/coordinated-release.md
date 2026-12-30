@@ -195,3 +195,12 @@ Pillow was rechecked against PyPI and pip-audit: latest 13.0.0, CVE-2026-137940 
 Android staff physical acceptance at `496975a` has been reconciled. The [focused follow-up handoff](production-cutover/android-staff-acceptance.md) records a missing mobile rejection reason workflow, recovery codes removed before staff can save them, and a text-scaling badge issue. Recovery code visibility is an operational gate before mandatory staff MFA. AntiGravity retains device ownership and Android fixes; the API contract stays unchanged. This documentation-only update preserves the verified runtime and avoids a redundant full CI run.
 
 **Decision: HOLD.** The approved production cutover, genuine provider inference and durable upload verification, valid CNN or explicit manual-category scope decision, active Pillow gate, focused Android fixes and final release authorization remain outstanding.
+
+### Additional independent release preparation
+
+- [CNN intake](production-cutover/cnn-data-readiness.md): 159 original Commons records individually assessed; after additional source searches, 8 new qualified candidates across garbage, waterlogging and water supply. Grouped preparation and release dataset validation refuse incomplete or leakage-prone data; full held-out export verification added. Genuine model metrics remain unavailable.
+- [Pillow remediation and optional manual beta](production-cutover/approval.md): official upstream code fix successfully reproduced on a private 13.0.0 source build, but missing WebP support and the still-active advisory prevent adoption as a release dependency. No suppression or dependency pin change.
+- [Temporary staging backup](production-cutover/staging-backup-rehearsal.md): code implemented, local safety and cleanup logic passed, actual hosted service-account/lease/restore rehearsal remains pending secure GitHub secret installation (Atlas staging account form prepared). Existing staging and production network entries remain unchanged.
+- AntiGravity independently owns Android fixes. Integrate its verified successor once available and exercise affected mobile paths; do not duplicate the device work.
+
+**Release status: HOLD** for both full CNN and manual-category beta until their respective gates are cleared and explicitly approved.

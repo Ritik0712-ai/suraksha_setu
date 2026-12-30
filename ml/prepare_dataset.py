@@ -54,7 +54,9 @@ def load_clean(path: Path) -> Image.Image | None:
         return None
 
 
-def collect(sources: list[Path]) -> tuple[dict[str, list[tuple[Path, Image.Image]]], dict]:
+def collect(
+    sources: list[Path],
+) -> tuple[dict[str, list[tuple[Path, Image.Image]]], dict]:
     by_class: dict[str, list] = defaultdict(list)
     seen: set[str] = set()
     stats = {"unreadable_or_small": 0, "duplicates": 0, "unknown_class_dirs": []}
@@ -92,6 +94,31 @@ def split(items: list, rng: random.Random) -> dict[str, list]:
     }
 
 
+def grouped_split(by_class, groups: dict[str, str], rng: random.Random) -> dict:
+    """Keep each reviewed capture/site/route group in one split, across all classes."""
+    by_group = defaultdict(list)
+    for cls, items in by_class.items():
+        for src, img in items:
+            group = groups.get(str(src.resolve()))
+            if not isinstance(group, str) or not group.strip():
+                raise ValueError(f"Missing reviewed group for {src}")
+            by_group[group].append((cls, src, img))
+    group_ids = sorted(by_group)
+    rng.shuffle(group_ids)
+    output = {cls: {name: [] for name, _ in SPLITS} for cls in CLASSES}
+    for group in group_ids:
+        members = by_group[group]
+        split_name, _ = max(
+            SPLITS,
+            key=lambda part: sum(
+                part[1] - len(output[cls][part[0]]) / len(by_class[cls]) for cls, _, _ in members
+            ),
+        )
+        for cls, src, img in members:
+            output[cls][split_name].append((src, img))
+    return output
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -99,22 +126,48 @@ def main() -> None:
     ap.add_argument("--sources", nargs="+", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--version", default=None, help="dataset version label (default: date)")
+    ap.add_argument(
+        "--reviewed-groups",
+        type=Path,
+        help="JSON mapping absolute input paths to manually reviewed capture/site/route group IDs",
+    )
     args = ap.parse_args()
+
+    groups = (
+        json.loads(args.reviewed_groups.read_text(encoding="utf-8"))
+        if args.reviewed_groups
+        else None
+    )
+    rng = random.Random(SEED)
+    by_class, stats = collect(args.sources)
+    if groups is not None:
+        grouped = grouped_split(by_class, groups, rng)
+    else:
+        grouped = {cls: split(by_class.get(cls, []), rng) for cls in CLASSES}
 
     if args.out.exists():
         shutil.rmtree(args.out)
-    rng = random.Random(SEED)
-    by_class, stats = collect(args.sources)
     counts: dict[str, dict[str, int]] = {}
+    files = []
     for cls in CLASSES:
-        parts = split(by_class.get(cls, []), rng)
+        parts = grouped[cls]
         counts[cls] = {}
         for split_name, items in parts.items():
             target = args.out / split_name / cls
             target.mkdir(parents=True, exist_ok=True)
             for src, img in items:
                 name = hashlib.sha1(str(src).encode()).hexdigest()[:16] + ".jpg"
-                img.save(target / name, "JPEG", quality=90)  # no EXIF written
+                saved = target / name
+                img.save(saved, "JPEG", quality=90)  # no EXIF written
+                if groups is not None:
+                    files.append(
+                        {
+                            "file": str(saved.relative_to(args.out)),
+                            "group": groups[str(src.resolve())],
+                            "source": str(src.resolve()),
+                            "sha256": hashlib.sha256(saved.read_bytes()).hexdigest(),
+                        }
+                    )
             counts[cls][split_name] = len(items)
 
     manifest = {
@@ -122,6 +175,8 @@ def main() -> None:
         "classes": CLASSES,
         "sources": [str(s) for s in args.sources],
         "counts": counts,
+        "grouped": groups is not None,
+        "files": files,
         "dropped": stats,
         "createdAt": datetime.now(UTC).isoformat(),
     }

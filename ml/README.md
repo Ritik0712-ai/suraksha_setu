@@ -24,7 +24,7 @@ Classes (order matters, from `shared/constants.json` `complaintCategories`): `ro
 python ml/prepare_dataset.py --sources raw/rdd2022_india raw/open_images raw/field_visit_1 --out data/v1
 ```
 
-It drops unreadable, tiny (< 128 px) and near-duplicate images, splits 70/15/15 per class (seeded) and writes `data/v1/manifest.json` with counts per class and split. Check those counts before training.
+It drops unreadable, tiny (< 128 px) and duplicate perceptual hashes, and writes `data/v1/manifest.json`. A normal split without reviewed groups is a preparation preview. For release, supply `--reviewed-groups groups.json`, a JSON mapping of absolute source-photo paths to independently reviewed capture/site/route group IDs. Every related capture must share a group even across complaint classes. This keeps each group in one partition and approximates 70/15/15 at the class level. Validate the resulting counts, licenses and groups independently. Release training requires ≥300 qualified images per class and at least 10% in each partition, agreed manifest hashes and no cross-partition exact or perceptual duplicates.
 
 ## 2. Train and evaluate (4B.2)
 
@@ -50,7 +50,7 @@ python ml/export_tflite.py --model runs/v1/best.keras --data data/v1 --version 1
 ```
 
 - Writes `dist/civic_cnn_v1.tflite` (float16, ~5 MB) and `dist/model_card.json` (version, classes, input format, metrics, dataset manifest summary).
-- It refuses to write the file if the `.tflite` and Keras models disagree on more than 5% of test images.
+- It checks every held-out image, recomputes Keras and LiteRT accuracy, LiteRT per-class metrics and confusion matrix, and writes nothing if either runtime misses 87% accuracy or agreement is below 95%. The card includes model and dataset fingerprints and actual test coverage.
 - Publish both files as assets of a GitHub Release tagged `model-v1`. Then set on the AI service (Render):
   - `MODEL_URL` → the `.tflite` asset URL
   - `MODEL_CARD_URL` → the `model_card.json` asset URL
