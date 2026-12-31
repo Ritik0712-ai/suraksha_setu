@@ -157,3 +157,9 @@ Integrated security and contract-hardening updates across 9 mobile files (`933b5
 Built from `feat/android-mobile` (`933b5fce6f0a27edafe365d8822d5f3cd3b0f032`), `61,481,053` bytes (`58.63 MB`, ARM64+ARMv7 only), SHA-256 `3015b19acc1174096376c55c48c3ad0d0e5ac606b0966f01945eb6a78d99949b`, introducing persistent ARM-only release optimizations, R8 resource shrinking, GIF disabled, Jest open-handle cleanup (`46/46` tests), and real rear-camera QR verification. Replaced by `v1.0.0-beta.4` (`10004`).
 
 *Disclaimer: VIT Bhopal EPICS independent student project — not a government service. In real emergencies, always call **112**.*
+
+## Coordinated production-targeted v1.0.0-beta.6 (10006)
+
+Owner-approved initial beta scope: citizens select one of the seven complaint categories manually, with the classifier unavailable notice in Hindi and English. Photos remain attachable, and an incomplete upload is retried at submission. The API capability is backward-compatible with the established 1.1.0-expansion contract and does not affect Sahayak. The previously accepted staff fixes, ARM-only packaging, 16 KB native alignment, Hermes, R8 and resource shrinking are preserved. Exact source `360fb1c`. The production-targeted package remains private pending coordinated approval; the previous physical beta.5 staff acceptance is retained and the new manual-category flow has focused automated coverage.
+
+Private APK verification completed: versionCode 10006; 61,493,521 bytes; applicationId `com.surakshasetu.app`; established certificate SHA-256 `f913f4a1aa3fb18ab11f1d2a0124077cfa76bd9b72b365e81105f472470f2284`; APK SHA-256 `310a401cae1039b0b80eada8da64f8910b5bbfac8632f2f3f339af404cbbf0aa`. APK v2 signature, ARM64/ARMv7, Hermes, 16 KB alignment and production endpoints verified. [Combined CI](https://github.com/Ritik0712-ai/suraksha_setu/actions/runs/52906969587) passed Android 53/53 tests and both mobile audits. The phone was left untouched and no APK was published.
