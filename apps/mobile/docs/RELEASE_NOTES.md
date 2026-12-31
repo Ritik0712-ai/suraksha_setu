@@ -2,7 +2,7 @@
 
 ## Release Summary (`v1.0.0-beta.5-staging` Candidate)
 
-- **Version Name**: `1.0.0-beta.5-staging` (branch default bumped to `1.0.0-beta.5`; production-targeted `v1.0.0-beta.5` APK build pending Codex integration)
+- **Version Name**: `1.0.0-beta.5-staging` (branch default bumped to `1.0.0-beta.5`; private production-targeted `v1.0.0-beta.5` APK built and independently verified from coordinated source)
 - **Version Code**: `10005` (`MAJOR * 10000 + MINOR * 100 + PATCH`)
 - **Application ID**: `com.surakshasetu.app`
 - **SDK Levels**: `minSdk = 24` (Android 7.0) · `targetSdk = 36` · `compileSdk = 37`
@@ -14,7 +14,7 @@
 
 > **Release Gate — HOLD (Do Not Publish Publicly Yet)**
 >
-> Live Render production (`https://suraksha-setu-api-jrcl.onrender.com/api/v1`) and `main` remain at `7bddbe5` (`1.0-baseline`). Release status stays **HOLD** until: (1) Codex integrates `fix/android-staff-acceptance` into `integration/coordinated-release` (currently `ada2c36`) and builds the production-targeted `v1.0.0-beta.5` (`10005`) APK, (2) owner approval of the joint promotion, (3) production preflight (encrypted backup + restore, independent expansion encryption/integrity keys, runtime DB role, providers, bootstrap disabled), and (4) remaining ML/security/CNN release gates documented in `docs/production-cutover/`.
+> Live Render production (`https://suraksha-setu-api-jrcl.onrender.com/api/v1`) and `main` remain at `7bddbe5` (`1.0-baseline`). Release status stays **HOLD** until: (1) the coordinated beta.5 candidate is approved for promotion (merge and private build completed at `2119722`), (2) owner approval of the joint promotion, (3) production preflight (encrypted backup + restore, independent expansion encryption/integrity keys, runtime DB role, providers, bootstrap disabled), and (4) remaining ML/security/CNN release gates documented in `docs/production-cutover/`.
 
 ## Artifact & Signing Details
 
@@ -33,7 +33,21 @@
 | **Signing Cert SHA-1** | `aa467f6810e4a1650da4355bb5dc0d64c1ef9f64` |
 | **Target Endpoints / Hygiene** | Hosted HTTPS staging API/Socket.IO & Vercel preview origin only; `0` hits for `10.0.2.2`, `localhost:5000`, `localhost:5055`, demo/mock credentials, or private credential filenames |
 
-> Production-targeted `v1.0.0-beta.5` (`10005`) APK is **not** built on this fix branch; Codex should build it after integrating `fix/android-staff-acceptance` into `integration/coordinated-release`, exporting `APP_VERSION_NAME="1.0.0-beta.5"` and `APP_VERSION_CODE="10005"` for **both** `expo prebuild` and `./gradlew assembleRelease`.
+### Private Production-Targeted Candidate (`v1.0.0-beta.5`, unpublished)
+
+| Field | Value |
+| --- | --- |
+| Coordinated source | `21197220cdc23ebf56ebe720dad4fceec529f8a5` |
+| Filename | `suraksha-setu-v1.0.0-beta.5-android-signed.apk` |
+| Version / code | `1.0.0-beta.5` / `10005` (native manifest and packaged Expo config independently verified) |
+| Size | 61,492,277 bytes |
+| Signing | APK Signature Scheme v2, one signer, unchanged certificate SHA-256 `f913f4a1aa3fb18ab11f1d2a0124077cfa76bd9b72b365e81105f472470f2284` |
+| APK SHA-256 | `dc12b33ab5ba50ca0b1ebfa520f6b6ff08444dab844158f3786f694706ee427c` |
+| Native packaging | ARM64-v8a and ARMv7 only; zipalign 16 KB check passed |
+| Endpoints | Embedded production HTTPS API, socket and website URLs independently confirmed; no staged/local endpoint strings |
+| Storage | Private project SSD integration `apps/mobile/dist/`, alongside relative checksum file |
+
+Built from both development tracks with the existing signing key and explicit version/production environment for both Expo prebuild and Gradle assembleRelease. No production API calls or device installation were performed for this private build. The separately signed beta.5-staging APK passed physical in-place upgrade and all focused staff tests. Publication remains blocked until explicit coordinated approval.
 
 ### What Changed from `v1.0.0-beta.4` to `v1.0.0-beta.5-staging` (3 Staff Acceptance Fixes)
 
