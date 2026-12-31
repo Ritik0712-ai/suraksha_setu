@@ -3,7 +3,7 @@ Django>=5.2,<5.3
 djangorestframework>=3.18.2,<3.19
 gunicorn>=23,<24
 ai-edge-litert>=1.0  # LiteRT runtime for the .tflite model (docs/02 ADR-07)
-Pillow>=13.0.0,<14
+Pillow==13.0.0  # exact upstream backport installed and verified by scripts/install_pillow_backport.py
 numpy>=1.26,<3
 google-genai>=1.0,<2  # Sahayak default LLM provider (docs/02 §4.2)
 pymongo>=4.8,<5  # read-only scheme grounding

@@ -992,6 +992,9 @@ components:
     ClassificationUpload:
       type: object
       properties:
+        classificationEnabled:
+          type: boolean
+          description: False when photo classification is disabled for the beta; image upload still succeeds.
         uploadId: &a17
           type: string
         imageUrl: *a17
@@ -2663,6 +2666,7 @@ paths:
   /complaints/classify/warmup:
     get:
       summary: GET /complaints/classify/warmup
+      description: Returns ai down and classificationEnabled false when photo classification is disabled.
       x-source: apps/api/src/modules/complaints/routes.js
       responses:
         "200":

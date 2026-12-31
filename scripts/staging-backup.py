@@ -30,9 +30,9 @@ def request(url, method="GET", headers=None, data=None):
         return json.loads(body) if body else None
 
 
-def atlas_token():
+def atlas_token(prefix="STAGING"):
     auth = base64.b64encode(
-        f"{os.environ['STAGING_ATLAS_CLIENT_ID']}:{os.environ['STAGING_ATLAS_CLIENT_SECRET']}".encode()
+        f"{os.environ[f'{prefix}_ATLAS_CLIENT_ID']}:{os.environ[f'{prefix}_ATLAS_CLIENT_SECRET']}".encode()
     ).decode()
     return request(
         "https://cloud.mongodb.com/api/oauth/token",
@@ -46,7 +46,10 @@ def atlas_token():
 
 
 class AtlasAccess:
-    def __init__(self, token):
+    def __init__(self, token, project=PROJECT):
+        self.base = (
+            f"https://cloud.mongodb.com/api/atlas/v2/groups/{project}/accessList"
+        )
         self.headers = {
             "Authorization": f"Bearer {token}",
             "Accept": MEDIA,
@@ -55,7 +58,7 @@ class AtlasAccess:
 
     def call(self, suffix="", method="GET", body=None):
         return request(
-            BASE + suffix,
+            self.base + suffix,
             method,
             self.headers,
             json.dumps(body).encode() if body is not None else None,
@@ -79,26 +82,26 @@ class AtlasAccess:
             page += 1
 
 
-def validate_uri(uri):
+def validate_uri(uri, *, host=HOST, database=DB, username="staging-backup"):
     parsed = urlsplit(uri)
     if (
         parsed.scheme != "mongodb+srv"
-        or parsed.hostname != HOST
-        or parsed.path != f"/{DB}"
-        or parsed.username != "staging-backup"
+        or parsed.hostname != host
+        or parsed.path != f"/{database}"
+        or parsed.username != username
         or not parsed.password
         or parsed.port is not None
         or parsed.fragment
     ):
         raise ValueError(
-            "Backup URI must identify the scoped staging user, cluster and database"
+            "Backup URI must identify the scoped backup user, cluster and database"
         )
     options = dict(parse_qsl(parsed.query, strict_parsing=True))
     allowed = {"authSource", "retryWrites", "w", "appName", "tls"}
     if set(options) - allowed or options.get("tls", "true").lower() != "true":
-        raise ValueError("Unexpected staging MongoDB connection option")
+        raise ValueError("Unexpected MongoDB connection option")
     if options.get("authSource", "admin") != "admin":
-        raise ValueError("Unexpected staging MongoDB authentication database")
+        raise ValueError("Unexpected MongoDB authentication database")
 
 
 def public_ipv4(value):
@@ -175,14 +178,14 @@ def dump_encrypted(uri, passphrase, target):
         or target.stat().st_size == 0
     ):
         target.unlink(missing_ok=True)
-        raise RuntimeError("Encrypted staging dump failed")
+        raise RuntimeError("Encrypted database dump failed")
     target.chmod(0o600)
 
 
-def lease_and_backup(atlas, address, run_id, backup):
+def lease_and_backup(atlas, address, run_id, backup, *, prefix="staging-backup-"):
     if not re.fullmatch(r"[A-Za-z0-9-]{1,60}", run_id):
         raise ValueError("Invalid run identifier")
-    comment = "staging-backup-" + run_id
+    comment = prefix + run_id
     suffix = "/" + quote(f"{address}/32", safe="")
     if covered(address, atlas.entries()):
         raise RuntimeError(
@@ -232,7 +235,7 @@ def lease_and_backup(atlas, address, run_id, backup):
                     backup()
                     return
             time.sleep(5)
-        raise RuntimeError("Temporary staging IP was not confirmed ACTIVE")
+        raise RuntimeError("Temporary backup IP was not confirmed ACTIVE")
     finally:
         entry = atlas.entry(suffix)
         if (

@@ -97,6 +97,8 @@ export function complaintsRouter({ env, complaints, manager, ai }) {
     "/classify/warmup",
     citizen,
     wrap(async (_req, res) => {
+      if (env.COMPLAINT_CLASSIFICATION_ENABLED === false)
+        return res.json({ data: { ai: "down", classificationEnabled: false } });
       const { ok } = await ai.health();
       res.json({ data: { ai: ok ? "up" : "down" } });
     }),

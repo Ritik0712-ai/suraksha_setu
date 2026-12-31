@@ -73,6 +73,10 @@ const schema = z.object({
   // Brevo: sends from the team's Gmail over HTTPS, no domain needed. Both must be set.
   MAIL_RELAY_URL: optional.refine((v) => !v || v.startsWith("https://"), "must be an https URL"),
   MAIL_RELAY_SECRET: optional.refine((v) => !v || v.length >= 24, "use at least 24 characters"),
+  COMPLAINT_CLASSIFICATION_ENABLED: z
+    .enum(["0", "1"])
+    .default("1")
+    .transform((v) => v === "1"),
   AI_BASE_URL: optional,
   AI_INTERNAL_KEY: optional,
   GOOGLE_PLACES_KEY: optional,

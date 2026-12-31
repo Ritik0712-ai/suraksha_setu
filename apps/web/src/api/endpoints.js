@@ -65,8 +65,10 @@ export const complaintsApi = {
     return data(api.post("/complaints/classify", form, { timeout: 45000, ...config }));
   },
   warmup: () => {
-    wakeAiService();
-    return data(api.get("/complaints/classify/warmup"));
+    return data(api.get("/complaints/classify/warmup")).then((result) => {
+      if (result.classificationEnabled !== false) wakeAiService();
+      return result;
+    });
   },
   routePreview: (params) => data(api.get("/complaints/route-preview", { params })),
   nearby: (params) => data(api.get("/complaints/nearby", { params })),

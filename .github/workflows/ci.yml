@@ -50,7 +50,9 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: apps/ai/requirements*.txt
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libjpeg-dev zlib1g-dev libwebp-dev libtiff-dev
       - run: pip install -r requirements-dev.txt
+      - run: python scripts/install_pillow_backport.py
       - run: ruff check .
       - run: black --check .
       - name: Lint the training scripts (ml/)
@@ -121,7 +123,9 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: apps/ai/requirements*.txt
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libjpeg-dev zlib1g-dev libwebp-dev libtiff-dev
       - run: pip install -r apps/ai/requirements.txt
+      - run: python apps/ai/scripts/install_pillow_backport.py
       - run: npm ci
       - uses: actions/cache@v4
         with:

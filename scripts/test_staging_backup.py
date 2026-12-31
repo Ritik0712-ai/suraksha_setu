@@ -1,6 +1,8 @@
 """Focused safety tests for the staging backup lease, with no real Atlas access."""
 
 import importlib.util
+import os
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -104,6 +106,31 @@ class StagingLeaseTests(unittest.TestCase):
         for addr in ("127.0.0.1", "192.168.1.1", "::1"):
             with self.subTest(addr=addr), self.assertRaises(ValueError):
                 backup.public_ipv4(addr)
+
+
+production_spec = importlib.util.spec_from_file_location(
+    "production_backup", Path(__file__).with_name("production-backup.py")
+)
+production = importlib.util.module_from_spec(production_spec)
+production_spec.loader.exec_module(production)
+
+
+class ProductionBackupTests(unittest.TestCase):
+    def test_wrong_branch_and_database_fail_before_dump(self):
+        with patch.dict(os.environ, {"GITHUB_REF": "refs/heads/integration/coordinated-release"}, clear=True):
+            with self.assertRaises(ValueError):
+                production.main()
+        with patch.dict(os.environ, {"GITHUB_REF": "refs/heads/main", "MONGODB_URI_BACKUP": "mongodb+srv://backup-ro:p@suraksha-staging.ibcnodh.mongodb.net/suraksha_staging"}, clear=True):
+            with self.assertRaises(ValueError):
+                production.main()
+
+    def test_default_preserves_direct_backup_and_no_atlas_token(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.dict(os.environ, {"GITHUB_REF": "refs/heads/main", "MONGODB_URI_BACKUP": "mongodb+srv://backup-ro:p@cluster0.yqe1bhg.mongodb.net/suraksha_setu", "BACKUP_PASSPHRASE": "synthetic", "GITHUB_ENV": str(Path(directory) / "env")}, clear=True), patch.object(production.backup, "dump_encrypted") as dump, patch.object(production.backup, "atlas_token") as token, patch.object(production.Path, "mkdir"):
+                production.main()
+                dump.assert_called_once()
+                token.assert_not_called()
+                self.assertIn("NAME=suraksha-setu-", (Path(directory) / "env").read_text())
 
 
 if __name__ == "__main__":

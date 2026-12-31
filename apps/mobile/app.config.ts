@@ -10,8 +10,8 @@ import type { ExpoConfig, ConfigContext } from "expo/config";
 import fs from "node:fs";
 import path from "node:path";
 
-const APP_VERSION_NAME = process.env.APP_VERSION_NAME || "1.0.0-beta.5";
-const APP_VERSION_CODE = Number(process.env.APP_VERSION_CODE || "10005");
+const APP_VERSION_NAME = process.env.APP_VERSION_NAME || "1.0.0-beta.6";
+const APP_VERSION_CODE = Number(process.env.APP_VERSION_CODE || "10006");
 
 export const RELEASE_ARCHITECTURES = "armeabi-v7a,arm64-v8a";
 export const RELEASE_GRADLE_PROPERTIES: Record<string, string> = {

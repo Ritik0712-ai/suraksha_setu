@@ -86,6 +86,32 @@ async function officer({ departmentId = null, jurisdictionIds = [j.gp._id] } = {
 }
 
 describe("POST /complaints/classify (docs/02 §8.2)", () => {
+  it("manual beta keeps photo evidence and explicit category without calling the classifier", async () => {
+    const disabled = makeApp({ env: { ...ctx.env, COMPLAINT_CLASSIFICATION_ENABLED: false } });
+    disabled.ai.next = SUGGESTION;
+    const citizenRequest = await loginAs(disabled.api, "9876543210");
+    const warm = await citizenRequest("get", "/complaints/classify/warmup");
+    expect(warm.body.data).toEqual({ ai: "down", classificationEnabled: false });
+    const res = await citizenRequest("post", "/complaints/classify").attach(
+      "image",
+      JPEG,
+      "proof.jpg",
+    );
+    expect(res.status).toBe(201);
+    expect(res.body.data.classificationEnabled).toBe(false);
+    expect(res.body.data.suggestion).toBeNull();
+    expect(disabled.ai.calls).toHaveLength(0);
+    const created = await citizenRequest("post", "/complaints").send({
+      uploadId: res.body.data.uploadId,
+      category: "garbage",
+      location: HERE,
+    });
+    expect(created.status).toBe(201);
+    const saved = await Complaint.findById(created.body.data.id);
+    expect(saved.category).toBe("garbage");
+    expect(saved.categorySource).toBe("user_selected");
+  });
+
   it("stores the photo, asks the AI and returns the suggestion", async () => {
     ctx.ai.next = SUGGESTION;
     const res = await classify();

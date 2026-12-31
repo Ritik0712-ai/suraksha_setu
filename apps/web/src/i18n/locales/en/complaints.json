@@ -19,7 +19,7 @@
     "notImage": "Please choose a photo.",
     "uploadFailed": "Couldn't upload the photo.",
     "continueWithout": "Continue without photo",
-    "checking": "AI is checking the photo…",
+    "checking": "Uploading photo…",
     "previewAlt": "Your photo"
   },
   "category": {
@@ -30,7 +30,9 @@
     "yes": "Yes, correct",
     "chooseAnother": "Choose another",
     "aiBadge": "AI",
-    "pick": "Choose a category"
+    "pick": "Choose a category",
+    "manualBeta": "Automatic photo classification is unavailable in this beta. Choose the problem category manually.",
+    "noSuggestion": "No automatic category suggestion is available. Choose a category manually."
   },
   "details": {
     "heading": "Where is it?",

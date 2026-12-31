@@ -31,12 +31,14 @@ export default function NewComplaintScreen() {
   const user = useSession((s) => s.user);
   const enqueueComplaint = useOfflineQueue((s) => s.enqueueComplaint);
 
+  const [manualOnly, setManualOnly] = useState(false);
+  const [photoMime, setPhotoMime] = useState("image/jpeg");
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [uploadId, setUploadId] = useState<string | undefined>(undefined);
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [classifying, setClassifying] = useState(false);
 
-  const [category, setCategory] = useState<ComplaintCategory>("road_damage");
+  const [category, setCategory] = useState<ComplaintCategory | null>(null);
   const [landmark, setLandmark] = useState("");
   const [description, setDescription] = useState("");
   const [fix, setFix] = useState<GeoFix | null>(null);
@@ -44,15 +46,18 @@ export default function NewComplaintScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    complaintsApi.warmup().catch(() => {});
+    complaintsApi.warmup().then((result) => {
+      if (result.classificationEnabled === false) setManualOnly(true);
+    }).catch(() => {});
     captureLocation({ skipRationale: true, timeoutMs: 5000 }).then(setFix);
   }, []);
 
   const routeQuery = useQuery({
     queryKey: ["complaints", "route", category, fix?.lat, fix?.lng],
+    enabled: category !== null,
     queryFn: () =>
       complaintsApi.routePreview({
-        category,
+        category: category!,
         lat: fix?.source !== "village" ? fix?.lat : undefined,
         lng: fix?.source !== "village" ? fix?.lng : undefined,
       }),
@@ -60,9 +65,10 @@ export default function NewComplaintScreen() {
 
   const nearbyQuery = useQuery({
     queryKey: ["complaints", "nearby", category, fix?.lat, fix?.lng],
+    enabled: category !== null,
     queryFn: () =>
       complaintsApi.nearby({
-        category,
+        category: category!,
         lat: fix?.source !== "village" ? fix?.lat : undefined,
         lng: fix?.source !== "village" ? fix?.lng : undefined,
       }),
@@ -72,12 +78,16 @@ export default function NewComplaintScreen() {
     const picked = source === "camera" ? await pickPhotoFromCamera() : await pickPhotoFromGallery();
     if (!picked) return;
     setPhotoUri(picked.uri);
+    setPhotoMime(picked.mimeType ?? "image/jpeg");
+    setUploadId(undefined);
     setClassifying(true);
     setAiNote(null);
     try {
       const res = await complaintsApi.classify(picked.uri, picked.mimeType);
       setUploadId(res.uploadId);
-      if (res.aiSuggestion?.confident) {
+      if (res.classificationEnabled === false) {
+        setManualOnly(true);
+      } else if (res.aiSuggestion?.confident) {
         setCategory(res.aiSuggestion.category);
         setAiNote(
           lang === "hi"
@@ -95,8 +105,8 @@ export default function NewComplaintScreen() {
       // Offline or AI unreachable: keep photo locally for manual category & offline queue
       setAiNote(
         lang === "hi"
-          ? "फ़ोटो जुड़ गई (AI अभी उपलब्ध नहीं — श्रेणी नीचे चुनें)।"
-          : "Photo attached (AI unavailable right now — pick category manually).",
+          ? "फ़ोटो इस डिवाइस पर सुरक्षित है। शिकायत भेजते समय फिर से अपलोड की जाएगी।"
+          : "Photo kept on this device. Upload will be retried when you submit.",
       );
     } finally {
       setClassifying(false);
@@ -117,6 +127,7 @@ export default function NewComplaintScreen() {
   };
 
   const submit = async () => {
+    if (!category || classifying) return;
     setError(null);
     setSubmitting(true);
     const idempotencyKey = Crypto.randomUUID();
@@ -125,10 +136,16 @@ export default function NewComplaintScreen() {
         ? { lat: fix.lat, lng: fix.lng, accuracyM: fix.accuracyM ?? undefined }
         : undefined;
 
+    let pendingUploadId = uploadId;
     try {
+      if (photoUri && !pendingUploadId) {
+        const uploaded = await complaintsApi.classify(photoUri, photoMime);
+        pendingUploadId = uploaded.uploadId;
+        setUploadId(pendingUploadId);
+      }
       const created = await complaintsApi.create(
         {
-          uploadId,
+          uploadId: pendingUploadId,
           category,
           description: description.trim() || undefined,
           landmark: landmark.trim() || undefined,
@@ -145,7 +162,7 @@ export default function NewComplaintScreen() {
         await enqueueComplaint({
           userId: user.id,
           idempotencyKey,
-          uploadId,
+          uploadId: pendingUploadId,
           category,
           description: description.trim() || undefined,
           landmark: landmark.trim() || undefined,
@@ -189,6 +206,7 @@ export default function NewComplaintScreen() {
           />
         </View>
         {photoUri ? <Image source={{ uri: photoUri }} style={[styles.preview, { backgroundColor: tc.canvas }]} /> : null}
+        {manualOnly ? <Notice kind="info" body={t("category.manualBeta", { ns: "complaints" })} /> : null}
         {aiNote ? <Notice kind="info" body={aiNote} /> : null}
       </Card>
 
@@ -289,6 +307,7 @@ export default function NewComplaintScreen() {
         <Button
           label={lang === "hi" ? "शिकायत दर्ज करें" : "Submit complaint"}
           loading={submitting}
+          disabled={!category || classifying}
           onPress={submit}
         />
       </Card>

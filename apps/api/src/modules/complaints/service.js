@@ -70,11 +70,13 @@ export function createComplaintService({ realtime, storage, ai, env }) {
       height: stored.height,
     });
 
-    const suggestion = await ai.classify(stored.url);
+    const enabled = env?.COMPLAINT_CLASSIFICATION_ENABLED !== false;
+    const suggestion = enabled ? await ai.classify(stored.url) : null;
     if (suggestion) await Upload.updateOne({ _id: upload._id }, { aiSuggestion: suggestion });
     return {
       uploadId: String(upload._id),
       imageUrl: stored.url,
+      ...(!enabled && { classificationEnabled: false }),
       suggestion: suggestion && {
         category: suggestion.category,
         confidence: suggestion.confidence,
@@ -145,7 +147,8 @@ export function createComplaintService({ realtime, storage, ai, env }) {
       throw new AppError("CONFLICT", "no_department");
     }
 
-    const ai = upload?.aiSuggestion ?? null;
+    const ai =
+      env?.COMPLAINT_CLASSIFICATION_ENABLED === false ? null : (upload?.aiSuggestion ?? null);
     const accepted =
       ai && ai.category === input.category && ai.confidence >= AI_ACCEPT_MIN_CONFIDENCE;
     const now = new Date();

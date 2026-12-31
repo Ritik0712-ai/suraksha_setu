@@ -41,7 +41,7 @@ const SHOW_AI_FROM = 0.6; // docs/03 S-10 step 2
 
 // --- Step 1: photo --------------------------------------------------------------------------
 
-function PhotoStep({ onDone }) {
+function PhotoStep({ onDone, manualOnly, onManualOnly }) {
   const { t } = useTranslation("complaints");
   const { photo, upload, offlinePhoto, setPhoto, update } = useComplaintDraft();
   const camera = useRef(null);
@@ -68,6 +68,7 @@ function PhotoStep({ onDone }) {
       if (typeof navigator !== "undefined" && navigator.onLine === false)
         throw new Error("offline");
       const res = await complaintsApi.classify(file);
+      if (res.classificationEnabled === false) onManualOnly();
       update({
         upload: { uploadId: res.uploadId, imageUrl: res.imageUrl, at: Date.now() },
         suggestion: res.suggestion,
@@ -100,6 +101,7 @@ function PhotoStep({ onDone }) {
   return (
     <Stack spacing={2.5}>
       <Typography variant="h2">{t("photo.heading")}</Typography>
+      {manualOnly && <Notice kind="info" title={t("category.manualBeta")} />}
       <input
         ref={camera}
         type="file"
@@ -238,10 +240,10 @@ function CategoryTile({ category, selected, ai, onSelect }) {
   );
 }
 
-function CategoryStep({ onDone }) {
+function CategoryStep({ onDone, manualOnly }) {
   const { t } = useTranslation("complaints");
-  const { suggestion, category, update } = useComplaintDraft();
-  const confident = suggestion && suggestion.confidence >= SHOW_AI_FROM;
+  const { suggestion, category, update, aiChecked } = useComplaintDraft();
+  const confident = !manualOnly && suggestion && suggestion.confidence >= SHOW_AI_FROM;
   const [grid, setGrid] = useState(!confident || (category && category !== suggestion.category));
   const label = suggestion ? confidenceLabel(suggestion.confidence) : null;
 
@@ -291,6 +293,11 @@ function CategoryStep({ onDone }) {
       <Typography variant="h2" id="category-label">
         {t("category.pick")}
       </Typography>
+      {manualOnly ? (
+        <Notice kind="info" title={t("category.manualBeta")} />
+      ) : aiChecked && !suggestion ? (
+        <Notice kind="info" title={t("category.noSuggestion")} />
+      ) : null}
       <Box
         role="radiogroup"
         aria-labelledby="category-label"
@@ -577,13 +584,19 @@ export default function NewComplaintPage() {
   const { t } = useTranslation("complaints");
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
+  const [manualOnly, setManualOnly] = useState(false);
   const submitted = useRef(false);
   const dirty = useComplaintDraft(isDraftDirty);
   const reset = useComplaintDraft((s) => s.reset);
 
   // Wake the AI service while the citizen takes the photo (docs/02 §12).
   useEffect(() => {
-    complaintsApi.warmup().catch(() => {});
+    complaintsApi
+      .warmup()
+      .then((result) => {
+        if (result.classificationEnabled === false) setManualOnly(true);
+      })
+      .catch(() => {});
   }, []);
 
   // Leaving with unsaved data asks first (docs/03 S-10 "Discard this complaint?").
@@ -628,8 +641,14 @@ export default function NewComplaintPage() {
   return (
     <Box sx={{ maxWidth: 640, mx: "auto" }}>
       <WizardFrame title={t("title")} step={step} total={TOTAL} onBack={back}>
-        {step === 1 && <PhotoStep onDone={goNext} />}
-        {step === 2 && <CategoryStep onDone={goNext} />}
+        {step === 1 && (
+          <PhotoStep
+            onDone={goNext}
+            manualOnly={manualOnly}
+            onManualOnly={() => setManualOnly(true)}
+          />
+        )}
+        {step === 2 && <CategoryStep onDone={goNext} manualOnly={manualOnly} />}
         {step === 3 && <DetailsStep onDone={goNext} />}
         {step === 4 && (
           <ReviewStep

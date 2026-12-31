@@ -57,10 +57,10 @@ describe("Theme persistence, dark contrast & Android launcher shortcuts", () => 
     expect(usePreferences.getState().themeMode).toBe("dark");
   });
 
-  test("app.config.ts sets beta.5 versioning, ARM-only release optimizations, automatic theme, blocks install perm, and defines 4 safe shortcuts", () => {
+  test("app.config.ts sets beta.6 versioning, ARM-only release optimizations, automatic theme, blocks install perm, and defines 4 safe shortcuts", () => {
     const cfg = configFactory({ config: {} as never, projectRoot: "", staticConfigPath: null, packageJsonPath: null });
-    expect(cfg.version).toBe("1.0.0-beta.5");
-    expect(cfg.android?.versionCode).toBe(10005);
+    expect(cfg.version).toBe("1.0.0-beta.6");
+    expect(cfg.android?.versionCode).toBe(10006);
     expect(cfg.userInterfaceStyle).toBe("automatic");
     expect(RELEASE_ARCHITECTURES).toBe("armeabi-v7a,arm64-v8a");
     expect(RELEASE_ARCHITECTURES).not.toContain("x86");

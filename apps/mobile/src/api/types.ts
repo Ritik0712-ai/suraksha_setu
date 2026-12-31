@@ -324,6 +324,7 @@ export interface ClassifyResult {
     modelVersion?: string;
   } | null;
   aiUnavailable?: boolean;
+  classificationEnabled?: boolean;
 }
 
 export interface ComplaintRoutePreview {

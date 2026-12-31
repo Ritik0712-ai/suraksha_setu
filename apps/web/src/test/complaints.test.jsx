@@ -87,13 +87,20 @@ const detail = (over = {}) => ({
 });
 
 /** Backend for the wizard: records classify calls and create bodies. */
-function wizardBackend({ suggestion = SUGGESTION, classifyStatus = 201, createError } = {}) {
+function wizardBackend({
+  suggestion = SUGGESTION,
+  classifyStatus = 201,
+  createError,
+  manualOnly = false,
+} = {}) {
   const state = { classified: 0, created: [], warmups: 0 };
   server.use(
     http.get("*/api/v1/users/me/contacts", () => HttpResponse.json({ data: [] })),
     http.get("*/api/v1/complaints/classify/warmup", () => {
       state.warmups += 1;
-      return HttpResponse.json({ data: { ai: "up" } });
+      return HttpResponse.json({
+        data: manualOnly ? { ai: "down", classificationEnabled: false } : { ai: "up" },
+      });
     }),
     http.post("*/api/v1/complaints/classify", () => {
       state.classified += 1;
@@ -104,6 +111,7 @@ function wizardBackend({ suggestion = SUGGESTION, classifyStatus = 201, createEr
             uploadId: "up1",
             imageUrl: "https://res.cloudinary.com/demo/up1.jpg",
             suggestion,
+            ...(manualOnly && { classificationEnabled: false }),
           },
         },
         { status: 201 },
@@ -187,12 +195,17 @@ describe("S-10 new complaint wizard", () => {
 
   it("shows the 7 category tiles when the AI has no suggestion, with Next disabled until one is picked", async () => {
     loggedInAs(citizen());
-    wizardBackend({ suggestion: null });
+    wizardBackend({ suggestion: null, manualOnly: true });
     renderApp("/complaints/new");
     await userEvent.upload(await screen.findByTestId("gallery-input"), photo());
     await next();
     const group = await screen.findByRole("radiogroup", { name: "श्रेणी चुनें" });
     expect(within(group).getAllByRole("radio")).toHaveLength(7);
+    expect(
+      screen.getByText(
+        "इस बीटा में फ़ोटो से अपने-आप श्रेणी चुनने की सुविधा उपलब्ध नहीं है। समस्या की श्रेणी खुद चुनें।",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "आगे" })).toBeDisabled();
     await userEvent.click(within(group).getByRole("radio", { name: /स्ट्रीट लाइट/ }));
     expect(screen.getByRole("button", { name: "आगे" })).toBeEnabled();

@@ -45,7 +45,7 @@ export function createAiClient({
 
   /** → { category, confidence, top3, modelVersion, inferenceMs } or null */
   async function classify(imageUrl) {
-    if (!configured) return null;
+    if (!configured || env.COMPLAINT_CLASSIFICATION_ENABLED === false) return null;
     const deadline = Date.now() + timeoutMs;
     const init = {
       method: "POST",

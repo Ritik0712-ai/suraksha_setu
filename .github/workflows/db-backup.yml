@@ -17,39 +17,26 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: production-atlas-backup
+  cancel-in-progress: false
+
 jobs:
   backup:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Check secrets
+      - uses: actions/checkout@v4
+      - name: Prepare database tools before obtaining lease
+        run: docker pull mongo:8
+      - name: Encrypted database backup (lease opt-in after approved cutover)
         env:
-          URI: ${{ secrets.MONGODB_URI_BACKUP }}
-          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
-        run: |
-          test -n "$URI" || { echo "::error::Missing MONGODB_URI_BACKUP"; exit 1; }
-          test -n "$PASS" || { echo "::error::Missing BACKUP_PASSPHRASE"; exit 1; }
-
-      - name: Dump database
-        env:
-          URI: ${{ secrets.MONGODB_URI_BACKUP }}
-        run: |
-          mkdir -p backup
-          # The official image ships mongodump, so no tool version to pin or download here.
-          docker run --rm -e URI -v "$PWD/backup:/backup" mongo:8 \
-            sh -c 'mongodump --uri="$URI" --archive=/backup/dump.archive.gz --gzip'
-          test -s backup/dump.archive.gz
-
-      - name: Encrypt archive
-        env:
-          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
-        run: |
-          name="suraksha-setu-$(date -u +%Y-%m-%dT%H%MZ).archive.gz.gpg"
-          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
-            --symmetric --cipher-algo AES256 \
-            --output "backup/$name" backup/dump.archive.gz <<< "$PASS"
-          rm backup/dump.archive.gz
-          echo "NAME=$name" >> "$GITHUB_ENV"
+          MONGODB_URI_BACKUP: ${{ secrets.MONGODB_URI_BACKUP }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          PRODUCTION_BACKUP_LEASE_ENABLED: ${{ vars.PRODUCTION_BACKUP_LEASE_ENABLED || '0' }}
+          PRODUCTION_ATLAS_CLIENT_ID: ${{ secrets.PRODUCTION_ATLAS_CLIENT_ID }}
+          PRODUCTION_ATLAS_CLIENT_SECRET: ${{ secrets.PRODUCTION_ATLAS_CLIENT_SECRET }}
+        run: python3 scripts/production-backup.py
 
       - name: Upload encrypted backup
         uses: actions/upload-artifact@v4

@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render } from "@testing-library/react-native";
+import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import React from "react";
 import * as Linking from "expo-linking";
+import { complaintsApi } from "@/api/endpoints";
+import NewComplaintScreen from "../../app/complaints/new";
 import i18n from "@/i18n";
 import { usePreferences } from "@/stores/preferences";
 import { useToast } from "@/stores/toast";
@@ -10,9 +12,20 @@ import FakeCallScreen from "../../app/fake-call";
 import PortalAerospaceScreen from "../../app/portal/aerospace";
 
 jest.mock("@/api/endpoints", () => ({
+  complaintsApi: {
+    warmup: jest.fn(async () => ({ ai: "down", classificationEnabled: false })),
+    routePreview: jest.fn(async () => ({})),
+    nearby: jest.fn(async () => []),
+    classify: jest.fn(async () => ({ uploadId: "synthetic-upload", classificationEnabled: false, suggestion: null })),
+    create: jest.fn(async () => ({ id: "synthetic", complaintNo: "SS-TEST" })),
+  },
   aerialApi: { surveys: jest.fn(async () => []) },
   cyberApi: { analyze: jest.fn(), feedback: jest.fn() },
 }));
+
+jest.mock("@/utils/geo", () => ({ captureLocation: jest.fn(async () => ({ source: "village", approximate: true })) }));
+jest.mock("@/utils/image", () => ({ pickPhotoFromGallery: jest.fn(async () => ({ uri: "file:///synthetic.jpg", mimeType: "image/jpeg" })), pickPhotoFromCamera: jest.fn() }));
+jest.mock("expo-crypto", () => ({ randomUUID: () => "synthetic-idempotency" }));
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
@@ -95,6 +108,23 @@ describe("End-to-end screen interactions (Cyber Centre, Fake Call, Aerospace)", 
 
   afterEach(() => {
     useToast.getState().clear();
+  });
+
+  test("Manual beta keeps photo evidence and requires a citizen-selected category", async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    const screen = await render(<QueryClientProvider client={qc}><NewComplaintScreen /></QueryClientProvider>);
+    try {
+      await waitFor(() => expect(screen.getByText(/Automatic photo classification is unavailable/)).toBeTruthy());
+      expect(screen.getByRole("button", { name: "Submit complaint" })).toBeDisabled();
+      await fireEvent.press(screen.getByText("Gallery"));
+      await waitFor(() => expect(complaintsApi.classify).toHaveBeenCalled());
+      await fireEvent.press(screen.getByText("Garbage"));
+      await fireEvent.press(screen.getByText("Submit complaint"));
+      await waitFor(() => expect(complaintsApi.create).toHaveBeenCalledWith(expect.objectContaining({ category: "garbage", uploadId: "synthetic-upload" }), "synthetic-idempotency"));
+    } finally {
+      await screen.unmount();
+      qc.clear();
+    }
   });
 
   test("Cyber Suraksha Centre analyzes synthetic phishing SMS without opening any URL", async () => {

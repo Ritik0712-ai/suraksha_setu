@@ -305,9 +305,9 @@ export const complaintsApi = {
     return raw;
   },
 
-  warmup: async (): Promise<{ ai: string }> => {
+  warmup: async (): Promise<{ ai: string; classificationEnabled?: boolean }> => {
     if (__DEV__ && env.useMocks) return { ai: "mock" };
-    return unwrap<{ ai: string }>(http.get("/complaints/classify/warmup"));
+    return unwrap<{ ai: string; classificationEnabled?: boolean }>(http.get("/complaints/classify/warmup"));
   },
 
   routePreview: async (params: {

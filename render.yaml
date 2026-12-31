@@ -58,6 +58,9 @@ services:
         sync: false
       - key: PUBLIC_APP_URL # https://<app>.vercel.app (links in SOS SMS/email)
         sync: false
+      # Initial beta uses manual categories; photo evidence and Sahayak remain available.
+      - key: COMPLAINT_CLASSIFICATION_ENABLED
+        value: "0"
       - key: AI_BASE_URL
         value: https://suraksha-setu-ai.onrender.com
       - key: CLOUDINARY_URL
@@ -102,7 +105,7 @@ services:
     branch: main
     autoDeploy: true
     # The model is a GitHub Release asset, downloaded at build time (docs/02 §9.2).
-    buildCommand: pip install -r apps/ai/requirements.txt && cd apps/ai && python scripts/fetch_model.py
+    buildCommand: pip install -r apps/ai/requirements.txt && cd apps/ai && python scripts/install_pillow_backport.py && python scripts/fetch_model.py
     # 1 process × 4 threads fits the free plan's 512 MB (the classifier is guarded by a lock)
     startCommand: cd apps/ai && gunicorn config.wsgi -w 1 --threads 4 -b 0.0.0.0:$PORT --timeout 30
     healthCheckPath: /health
