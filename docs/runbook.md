@@ -1,5 +1,7 @@
 # Suraksha Setu — Operations runbook
 
+**Current beta.6 operations:** See [production outcome](production-cutover/outcome.md) for the verified migration, database identities, restricted network, backup lease, security findings and current rollback sequence. Use UTC for independent integrity verification.
+
 How to set up the external services, deploy, roll back, rotate keys and restore a backup
 (docs/06 Phase 5 and Phase 7). Keep this file up to date whenever something here changes.
 

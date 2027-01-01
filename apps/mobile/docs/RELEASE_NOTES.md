@@ -1,5 +1,9 @@
 # Suraksha Setu Android — Release Notes (`v1.0.0-beta.5-staging` Candidate & `v1.0.0-beta.4` Baseline)
 
+## Latest production beta.6
+
+Version 1.0.0-beta.6 / 10006. Signed production APK, in-place Galaxy S25 upgrade, citizen and staff MFA, Cloudinary evidence, cross-client complaint closure, bilingual manual categorisation and contract 1.1.0-expansion verified. CNN deferred. Distribution via [GitHub Releases](https://github.com/Ritik0712-ai/suraksha_setu/releases/tag/v1.0.0-beta.6). See the [coordinated production outcome](../../../docs/production-cutover/outcome.md) for checksums and evidence. Earlier beta notes follow.
+
 ## Release Summary (`v1.0.0-beta.5-staging` Candidate)
 
 - **Version Name**: `1.0.0-beta.5-staging` (branch default bumped to `1.0.0-beta.5`; private production-targeted `v1.0.0-beta.5` APK built and independently verified from coordinated source)

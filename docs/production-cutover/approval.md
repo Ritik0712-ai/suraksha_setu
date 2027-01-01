@@ -1,5 +1,7 @@
 # Production cutover approval packet
 
+**Latest status:** Owner authorization received and production cutover verified. See [production outcome](outcome.md). The following packet describes the earlier preparation and is retained for audit history.
+
 Status: HOLD. These are proposed changes for owner approval. The existing production deployment, database contents, runtime users and network rules have not been changed by this preparation. The earlier explicitly approved backup identity and encrypted recovery remain in place.
 
 ## Exact Atlas permissions

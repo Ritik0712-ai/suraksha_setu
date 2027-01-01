@@ -1,5 +1,7 @@
 # Expansion progress tracker
 
+**Latest beta.6 status:** The coordinated website, API, AI and Android production verification passed. Native sessions, cyber centre, security operations and aerial monitoring are enabled. Seven-category manual complaint selection is live; CNN is a future milestone. Staff MFA works; global enforcement awaits staff enrollment. See [production outcome](production-cutover/outcome.md).
+
 Baseline: 29 Dec 2026, SSD and GitHub `main` `7bddbe5f63dc2c1b7738775e703b7f73c993fc3d`, clean and equal. Branch `feat/multidisciplinary-expansion`. Baseline contract published in `72c8d9e`; implementation checkpoint `8742e19`, draft review [PR #16](https://github.com/Ritik0712-ai/suraksha_setu/pull/16). Current contract revision `1.1.0-expansion`. Initial implementation verification commit `be7d5f2`; follow-up code checkpoint `54b7c19`. Production release requires explicit authorization.
 
 | Feature | Owner | Status | Evidence / remaining checks |
