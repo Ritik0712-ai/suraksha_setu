@@ -1,5 +1,7 @@
 # Multidisciplinary release security review
 
+**Current beta.6 security position:** Scoped production identities and restricted network, encrypted backup/restore, genuine provider paths, staff MFA and trusted audit checkpoint verified. Raw Pillow advisory retained with the owner-approved pinned upstream fix independently verified at build and startup. Root development-only findings remain tracked. See [production outcome](production-cutover/outcome.md). The original review below records staging findings.
+
 Reviewed feature branch from `d873d8e` on 29 December 2026. Testing used synthetic users, a disposable authenticated MongoDB replica set, test imagery and fake AI/SMS/email paths. The production website and database were excluded from mutation.
 
 | Area | Findings and remediation | Verification / remaining exposure |

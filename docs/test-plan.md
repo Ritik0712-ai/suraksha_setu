@@ -1,5 +1,7 @@
 # Suraksha Setu — Test plan (Phase 6)
 
+**Latest verification:** 716 functional tests passed on [release CI](https://github.com/Ritik0712-ai/suraksha_setu/actions/runs/52906969587); the raw Python audit still reported the documented Pillow finding. Physical device acceptance, production integration and encrypted backup recovery were verified. Evidence and residual risks are in the [production outcome](production-cutover/outcome.md).
+
 | | |
 |---|---|
 | **Owner** | R5 (Portal & QA), with R1 |

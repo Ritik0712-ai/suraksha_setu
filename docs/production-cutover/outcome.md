@@ -15,7 +15,7 @@ Owner authorized the coordinated release. Production runtime and release tag tar
 
 ## Publication and automation
 
-Published prerelease `v1.0.0-beta.6` on GitHub at the exact production source. Both uploaded assets are in the uploaded state, and GitHub independently reports the same APK digest and checksum-file SHA-256 `4f32a75828607c57da96bf8c42960901f09e4d074825548d273da9d3d6c236c1`. Render API and AI automatic deployments restored to On Commit; Vercel automatic production-domain assignment re-enabled.
+Published prerelease `v1.0.0-beta.6` on GitHub at the exact production source. Both uploaded assets are in the uploaded state, and GitHub independently reports the same APK digest and checksum-file SHA-256 `4f32a75828607c57da96bf8c42960901f09e4d074825548d273da9d3d6c236c1`. Render API and AI automatic deployments restored to On Commit; Vercel automatic production-domain assignment re-enabled. The documentation-only evidence commit `b1f4f9a` then deployed automatically, with AI `dep-dcrqa4afngtc73egl870`, API `dep-dcrqa4afngtc73egl7kg`, and web `dpl_9finyK5F7oEf78k7GNgJmwAzhafa`. The AI backport verifier passed again at build and startup; API database health and all four enabled feature flags were confirmed. The signed release tag remains at the original verified runtime source.
 
 ## Security and rollback
 

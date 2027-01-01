@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-labelledby="title desc">
+  <title id="title">Suraksha Setu — Engineering Projects in Community Service</title>
+  <desc id="desc">Blue banner featuring the existing Suraksha Setu shield and bridge logo.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#003366"/>
+      <stop offset="1" stop-color="#0C456D"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="280" rx="18" fill="url(#bg)"/>
+  <rect x="0" y="0" width="400" height="5" fill="#FF6600"/>
+  <path d="M400 0h400v5H400z" fill="#fff"/>
+  <path d="M800 0h382q18 0 18 5H800z" fill="#12832F"/>
+  <g fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2">
+    <path d="M850 275c55-146 159-175 350-170M935 275c55-105 138-130 265-130M1015 275c41-61 99-81 185-81"/>
+  </g>
+  <g transform="translate(62 52) scale(2.6)">
+    <path d="M32 4 8 12v18c0 15 10.5 25.5 24 30 13.5-4.5 24-15 24-30V12L32 4Z" fill="#003366" stroke="#fff" stroke-width="1.5"/>
+    <path d="M14 42h36M18 42c2-10 8-16 14-16s12 6 14 16M24 42v-7M40 42v-7" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M29 20h6l-1 6h-4l-1-6Z" fill="#FF6600"/>
+  </g>
+  <g font-family="system-ui,Arial,sans-serif" fill="#fff">
+    <text x="275" y="86" font-size="19" font-weight="600" letter-spacing="2">VIT BHOPAL · EPICS</text>
+    <text x="270" y="155" font-size="62" font-weight="700">Suraksha Setu</text>
+    <text x="275" y="207" font-size="24" fill="#DCE9F2">Safety, civic services and community participation</text>
+    <text x="275" y="247" font-size="17" fill="#DCE9F2">Bilingual web platform · Native Android</text>
+  </g>
+</svg>

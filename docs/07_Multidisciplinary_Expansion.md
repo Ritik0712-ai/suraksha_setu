@@ -1,5 +1,7 @@
 # Multidisciplinary expansion
 
+**Current status (beta.6):** The approved work packages are integrated and production verified, except the separately deferred seven-class CNN classifier and staff MFA enforcement pending enrollment. The original approval/scope below is preserved for academic traceability. See [production outcome](production-cutover/outcome.md) for live flags, provider verification and remaining milestones.
+
 Approved 29 December 2026. Baseline `7bddbe5` (web, API, AI). The expansion is developed on `feat/multidisciplinary-expansion` with isolated synthetic test data. Main and production are release-gated.
 
 | ID | Discipline | Deliverable |

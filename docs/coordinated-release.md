@@ -2,7 +2,7 @@
 
 **Latest status (beta.6):** Owner-authorized production cutover verified on the integrated release source, both PRs merged. See [production outcome](production-cutover/outcome.md). Historical readiness gates are retained below as preparation evidence.
 
-Owner approval is required before merging, altering production, migrating production data or publishing an APK. Both draft PRs remain open. GitHub Releases is the exclusive Android distribution channel.
+Owner approval is required before merging, altering production, migrating production data or publishing an APK. PRs #16 and #17 are merged under the beta.6 authorization. Future production changes require review. GitHub Releases is the exclusive Android distribution channel.
 
 ## Release candidate and evidence
 

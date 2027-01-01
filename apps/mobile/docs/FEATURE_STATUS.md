@@ -1,9 +1,11 @@
 # Mobile Feature Status & Contract Coordination Tracker
 
-- **Branch**: `fix/android-staff-acceptance` (branched from `integration/coordinated-release` at `03f0f9d2b478d6da3eb6cc3aea77c3ea42b8a997`; prior runtime baseline `9eecac050b24395537d95ee396a6857ea5fdee08`; Android track `feat/android-mobile` at `933b5fce6f0a27edafe365d8822d5f3cd3b0f032`)
-- **Synced Backend Contract**: `1.1.0-expansion`
-- **Live Render Production Contract (read-only check 2026-12-29)**: `1.0-baseline` (`GET /api/v1/health` → `{"status":"ok","db":"up","ai":"unchecked"}`; `GET /api/v1/features` → `404 NOT_FOUND`)
-- **Verified Candidate**: `1.0.0-beta.5-staging` (`10005`, ARM-only signed APK; production-targeted `beta.5` build pending Codex integration into `integration/coordinated-release`; **HOLD** on external/production release gates)
+**Current production status:** beta.6 released, version code 10006, contract 1.1.0-expansion. Native Auth, Cyber Centre, SOC and aerial monitoring enabled. Signed Galaxy S25 upgrade, citizen/staff MFA, manual category reporting, Cloudinary evidence and cross-client complaint status verified. CNN deferred; staff MFA enforcement pending existing staff onboarding. Historical candidate records below describe earlier development checkpoints. See [production outcome](../../../docs/production-cutover/outcome.md).
+
+- **Integrated branch**: `integration/coordinated-release`, production release tag `v1.0.0-beta.6` at `4462b72`.
+- **Shared backend contract**: `1.1.0-expansion` (live feature response version `1.1`).
+- **Live production features**: nativeAuth, cyberCentre, securityOperations and aerialMonitoring all enabled.
+- **Released artifact**: version `1.0.0-beta.6`, version code `10006`, signed standalone ARM-only APK distributed via GitHub Releases. See [production acceptance evidence](../../../docs/production-cutover/outcome.md).
 
 ## Milestone Status
 

@@ -1,5 +1,16 @@
 # Suraksha Setu (सुरक्षा सेतु) — Native Android Client
 
+## Production beta.6 — install the signed APK
+
+[Download beta.6 APK](https://github.com/Ritik0712-ai/suraksha_setu/releases/download/v1.0.0-beta.6/suraksha-setu-v1.0.0-beta.6-android-signed.apk) · [Release and checksum](https://github.com/Ritik0712-ai/suraksha_setu/releases/tag/v1.0.0-beta.6).
+
+Version 1.0.0-beta.6 / 10006, ARM-only signed standalone Android build (61,493,521 bytes). No Metro connection is required. The production API base is `https://suraksha-setu-api-jrcl.onrender.com/api/v1` ([health status](https://suraksha-setu-api-jrcl.onrender.com/api/v1/health)), and the shared contract is 1.1.0-expansion. Download the APK and its checksum from the same GitHub Release, verify with `shasum -a 256 -c suraksha-setu-v1.0.0-beta.6-android-signed.apk.sha256`, then open the APK on Android and allow installation from your chosen source if prompted. For ADB, use `adb install -r suraksha-setu-v1.0.0-beta.6-android-signed.apk` to upgrade without uninstalling.
+
+Expected APK SHA-256: `310a401cae1039b0b80eada8da64f8910b5bbfac8632f2f3f339af404cbbf0aa`. Certificate SHA-256: `f913f4a1aa3fb18ab11f1d2a0124077cfa76bd9b72b365e81105f472470f2284`. Existing signed upgrades were verified on Galaxy S25. See [release evidence](../../docs/production-cutover/outcome.md).
+
+Manual selection is required for all seven complaint categories; CNN classification is deferred. Native authentication, cyber, security operations and aerial monitoring are live. Staff MFA enrollment and recovery work; mandatory enforcement is pending existing staff onboarding. Android distribution is exclusively GitHub Releases. The remainder of this guide covers development and isolated testing.
+
+
 Native Android mobile application for **Suraksha Setu**, built with **React Native + Expo + TypeScript** (`apps/mobile/`). It connects to the existing single backend (`/api/v1` and `/socket.io`), MongoDB database, AI service (through the API only), and unified identity model owned by Codex.
 
 > Suraksha Setu is an **independent student project** of VIT Bhopal (DSN3099 — Engineering Projects in Community Service). It is **not** a government service.
@@ -70,7 +81,7 @@ adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
 
 ## Rollout, Rollback & Controlled Demo Notes (M6)
 
-- **Controlled Demo Distribution Only**: Install the debug/preview APK via `adb install -r` or direct signed internal test APK on verified pilot devices. Do **not** submit to Google Play Store or point automated tests at production (`https://suraksha-setu-api-jrcl.onrender.com/api/v1`).
+- **Isolated development distribution**: Install the debug/preview APK via `adb install -r` or direct signed internal test APK on verified pilot devices. Do **not** submit to Google Play Store or point automated tests at production (`https://suraksha-setu-api-jrcl.onrender.com/api/v1`).
 - **Feature Flag Rollout (Contract `1.1`)**:
   - `EXPO_PUBLIC_FF_NATIVE_AUTH=true` enables `/auth/native/*` rotating Android Keystore sessions once Codex's `feat/multidisciplinary-expansion` API is deployed to staging.
   - `EXPO_PUBLIC_FF_CYBER_API=true`, `EXPO_PUBLIC_FF_SOC_API=true`, `EXPO_PUBLIC_FF_AEROSPACE_API=true` enable server-backed Cyber Centre (`/cyber/*`), SOC (`/security/*`), and Aerial Monitoring (`/aerial/*`) endpoints; when `false`, the app cleanly degrades to offline local safety analysis or honest preview/unavailable states.
@@ -79,9 +90,9 @@ adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
   2. Rolling back a mobile build requires distributing the prior versioned APK (`versionCode` incremented for upgrade path) or revoking compromised native session families via `POST /auth/logout-all` / `DELETE /auth/native/sessions/:familyId`.
 - **No Paid External Services**: Maps render native OpenStreetMap tiles with offline coordinate fallback (`NativeOsmMap`), TTS uses Android system `expo-speech`, printing uses Android `expo-print`, and SMS/calling use OS intents (`tel:` / `sms:`).
 
-## Security & Safety Guarantees
+## Security and safety controls
 
-- **Zero secrets in APK**: No MongoDB URI, AI internal key, Cloudinary secret, or privileged keys.
+- **Server credential boundary**: No MongoDB URI, AI internal key, Cloudinary secret, or privileged keys.
 - **OS-backed Secure Storage**: Native refresh tokens (`refreshToken`, `familyId`) are stored exclusively in Android Keystore via `expo-secure-store`, never in unencrypted `AsyncStorage`. Access tokens live strictly in memory.
 - **Concurrency-safe Refresh**: Single-flight refresh mutex prevents duplicate token rotation races and clears local credentials immediately on 401/reuse failure.
 - **User-controlled Emergency Intents**: Calls (`tel:`) and prefilled SMS (`sms:`) open the Android system dialer/messaging app for explicit user confirmation. No silent SMS or automatic calling.

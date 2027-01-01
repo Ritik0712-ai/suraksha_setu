@@ -1,5 +1,7 @@
 # Suraksha Setu — Native Android Architecture
 
+**Current baseline:** Integrated beta.6 production release and contract 1.1.0-expansion. See [shared architecture](../../../docs/architecture.md), [production outcome](../../../docs/production-cutover/outcome.md) and [Android installation](../README.md). Earlier development architecture descriptions remain historical.
+
 ## 1. System Boundary
 
 Suraksha Setu uses **one backend, one database, one AI service, and one identity model**:
